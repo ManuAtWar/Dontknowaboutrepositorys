@@ -89,15 +89,15 @@ button, input, select { font: inherit; color: inherit; }
 
 #powers { position: absolute; right: var(--gut-r); top: 12px; width: 230px; z-index: 3; background: rgba(16,30,43,.88); border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; font-size: 12.5px; }
 #powers:empty { display: none; }
-#powers .ph { font-family: var(--f-display); font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-size: 12px; display: flex; justify-content: space-between; margin-bottom: 4px; }
-#powers .pw { display: grid; grid-template-columns: 10px minmax(0,1fr) auto; gap: 7px; align-items: center; padding: 3px 0; }
-#powers .pw i { width: 10px; height: 10px; border-radius: 2px; }
-#powers .pw .n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#powers .pw .v { font-family: var(--f-mono); font-variant-numeric: tabular-nums; color: var(--muted); }
-#powers .pw.me .n { color: var(--gold); font-weight: 600; }
-#powers .goal { height: 4px; background: var(--panel-2); border-radius: 2px; margin-top: 2px; grid-column: 2 / -1; position: relative; overflow: hidden; }
-#powers .goal b { position: absolute; inset: 0 auto 0 0; background: currentColor; opacity: .8; }
-#powers .foot { color: var(--dim); font-size: 11px; margin-top: 6px; }
+:is(#powers, .log-powers) .ph { font-family: var(--f-display); font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-size: 12px; display: flex; justify-content: space-between; margin-bottom: 4px; }
+:is(#powers, .log-powers) .pw { display: grid; grid-template-columns: 10px minmax(0,1fr) auto; gap: 7px; align-items: center; padding: 3px 0; }
+:is(#powers, .log-powers) .pw i { width: 10px; height: 10px; border-radius: 2px; }
+:is(#powers, .log-powers) .pw .n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(#powers, .log-powers) .pw .v { font-family: var(--f-mono); font-variant-numeric: tabular-nums; color: var(--muted); }
+:is(#powers, .log-powers) .pw.me .n { color: var(--gold); font-weight: 600; }
+:is(#powers, .log-powers) .goal { height: 4px; background: var(--panel-2); border-radius: 2px; margin-top: 2px; grid-column: 2 / -1; position: relative; overflow: hidden; }
+:is(#powers, .log-powers) .goal b { position: absolute; inset: 0 auto 0 0; background: currentColor; opacity: .8; }
+:is(#powers, .log-powers) .foot { color: var(--dim); font-size: 11px; margin-top: 6px; }
 #panel.open ~ #powers, #stage.panel-open #powers { display: none; }
 #sndBtn[aria-pressed="false"] { opacity: .45; }
 #btnEnd.busy { background: var(--panel-2); color: var(--gold); border-color: var(--gold); }
@@ -260,6 +260,20 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
 .econ .btn[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
 .scroll-x { overflow-x: auto; }
 
+/* ---------- Simple mode: slim HUD, bottom navigation ---------- */
+:root[data-ui="simple"] .pro-only { display: none !important; }
+:root:not([data-ui="simple"]) .simple-only { display: none !important; }
+:root[data-ui="simple"] #app { grid-template-rows: auto 1fr auto; }
+#hudMoneyInc { font-size: 11.5px; color: var(--ok); }
+#bnav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--panel); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); z-index: 7; padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+#bnav button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 9px 4px 8px; min-height: 56px; background: none; border: 0; color: var(--muted); font: 600 12px var(--f-body); cursor: pointer; }
+#bnav button:hover, #bnav button:focus-visible { color: var(--ink); }
+#bnav svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+@media (min-width: 861px) {
+  #bnav { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); width: min(440px, calc(100% - 32px)); border: 1px solid var(--line); border-radius: 14px; background: rgba(16,30,43,.94); box-shadow: 0 10px 30px rgba(0,0,0,.4); padding: 0; }
+  #stage.panel-open ~ #bnav { left: calc(50% - 195px); width: min(440px, calc(100% - 422px)); }
+}
+
 /* ---------- Phone ---------- */
 @media (max-width: 860px) {
   .hide-s { display: none !important; }
@@ -282,6 +296,9 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
     box-shadow: 0 -10px 40px rgba(0,0,0,.45);
   }
   #panel.open { transform: none; }
+  :root[data-ui="simple"] #panel { max-height: 45%; padding-bottom: 16px; }
+  :root[data-ui="simple"] .hud-name { max-width: none; white-space: normal; overflow: visible; text-overflow: clip; }
+  :root[data-ui="simple"] .hud-stats { justify-content: flex-start; gap: 22px; }
   #panel::before { content: ""; display: block; width: 40px; height: 4px; border-radius: 2px; background: var(--line); margin: -8px auto 10px; }
   .p-title { font-size: 26px; }
   #legend { display: none; }
@@ -378,16 +395,16 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
       </div>
     </div>
     <div class="hud-stats">
-      <div class="stat"><span class="lbl">Kasse</span><span class="val" id="hudMoney">–</span></div>
-      <div class="stat"><span class="lbl">Einnahmen/Monat</span><span class="val" id="hudIncome">–</span></div>
-      <div class="stat"><span class="lbl">Länder</span><span class="val" id="hudLands">–</span></div>
-      <div class="stat hide-s"><span class="lbl">Weltbevölkerung</span><span class="val" id="hudPop">–</span></div>
-      <div class="stat"><span class="lbl">Stärkster Rivale</span><span class="val" id="hudRival">–</span></div>
+      <div class="stat st-money"><span class="lbl">Kasse</span><span class="val"><span id="hudMoney">–</span> <small id="hudMoneyInc" class="simple-only">–</small></span></div>
+      <div class="stat st-income pro-only"><span class="lbl">Einnahmen/Monat</span><span class="val" id="hudIncome">–</span></div>
+      <div class="stat st-lands"><span class="lbl">Länder</span><span class="val" id="hudLands">–</span></div>
+      <div class="stat st-pop hide-s pro-only"><span class="lbl">Weltbevölkerung</span><span class="val" id="hudPop">–</span></div>
+      <div class="stat st-rival pro-only"><span class="lbl">Stärkster Rivale</span><span class="val" id="hudRival">–</span></div>
     </div>
     <div class="hud-actions">
-      <button class="btn ghost" id="btnForces" type="button">Streitkräfte</button>
-      <button class="btn ghost hide-s" id="btnLog" type="button">Lagebericht</button>
-      <button class="btn ghost icon" id="btnCfg" type="button" aria-label="Einstellungen">⚙</button>
+      <button class="btn ghost pro-only" id="btnForces" type="button">Streitkräfte</button>
+      <button class="btn ghost hide-s pro-only" id="btnLog" type="button">Lagebericht</button>
+      <button class="btn ghost icon pro-only" id="btnCfg" type="button" aria-label="Einstellungen">⚙</button>
       <button class="btn primary" id="btnEnd" type="button">Runde beenden</button>
     </div>
   </header>
@@ -395,16 +412,16 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
     <canvas id="map" aria-hidden="true"></canvas>
     <canvas id="fx" role="img" aria-label="Weltkarte – ziehen zum Verschieben, zwei Finger oder Mausrad zum Zoomen, tippen zum Auswählen"></canvas>
     <div id="ticker" aria-live="polite"></div>
-    <div id="powers"></div>
+    <div id="powers" class="pro-only"></div>
     <div id="tip" hidden></div>
-    <div id="legend">
+    <div id="legend" class="pro-only">
       <span><i class="sw me"></i>Dein Reich</span>
       <span><i class="sw tgt"></i>Angreifbar</span>
       <span><i class="sw tgts"></i>Per Seeweg</span>
       <span><i class="sw war"></i>Im Krieg</span>
       <span><i class="sw wall"></i>Befestigt</span>
     </div>
-    <div id="zoomctl">
+    <div id="zoomctl" class="pro-only">
       <button type="button" id="zIn" aria-label="Hineinzoomen">+</button>
       <button type="button" id="zOut" aria-label="Herauszoomen">−</button>
       <button type="button" id="zHome" aria-label="Zum eigenen Reich">⌖</button>
@@ -412,6 +429,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
     </div>
     <aside id="panel" aria-live="polite"></aside>
   </main>
+  <nav id="bnav" class="simple-only" aria-label="Hauptmenü" hidden><button type="button" data-nav="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span>Karte</span></button><button type="button" data-nav="army"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6l-8-3z"/></svg><span>Armee</span></button><button type="button" data-nav="log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7M9 7h3"/></svg><span>Bericht</span></button><button type="button" data-nav="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menü</span></button></nav>
 </div>
 
 <div id="start" class="overlay">
@@ -1530,22 +1548,26 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
     el.innerHTML = `<span class="txt">${esc(text)}</span>${rep ? '<button type="button">Bericht</button>' : ''}`;
     if (rep) el.querySelector('button').addEventListener('click', () => showReport(rep));
     tickerEl.prepend(el);
-    while (tickerEl.children.length > (cw < 860 ? 3 : 6)) tickerEl.lastChild.remove();
+    while (tickerEl.children.length > (CFG.ui === 'simple' ? 2 : cw < 860 ? 3 : 6)) tickerEl.lastChild.remove();
     setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 420); }, type === 'bad' ? 9000 : 6000);
   }
   function renderPowers() {
     if (!S) { $('#powers').innerHTML = ''; return; }
+    $('#powers').innerHTML = powersHtml();
+    const rival = powersRanking().find(p => p.o !== S.P);
+    $('#hudRival').textContent = rival ? `${C[rival.o].n} ${rival.n}` : '–';
+  }
+  // world powers ranking (map box in pro mode, top of the report in simple mode)
+  function powersHtml() {
     const r = powersRanking();
     const top = r.slice(0, 5);
     if (!top.some(p => p.o === S.P)) { const me = r.find(p => p.o === S.P); if (me) top.push(me); }
     const goal = Math.ceil(N * WIN_SHARE);
-    $('#powers').innerHTML = `<div class="ph"><span>Weltmächte</span><span>Ziel ${goal}</span></div>` + top.map(p => `
+    return `<div class="ph"><span>Weltmächte</span><span>Ziel ${goal}</span></div>` + top.map(p => `
       <div class="pw ${p.o === S.P ? 'me' : ''}" style="color:${colorOf(p.o)}"><i style="background:${colorOf(p.o)}"></i>
       <span class="n">${esc(p.o === S.P ? C[p.o].n + ' (Du)' : C[p.o].n)}</span><span class="v">${p.n}</span>
       <span class="goal"><b style="width:${Math.min(100, p.n / goal * 100)}%"></b></span></div>`).join('') +
       `<div class="foot">${r.length} unabhängige Mächte · Spannung ${tensionTxt()}</div>`;
-    const rival = r.find(p => p.o !== S.P);
-    $('#hudRival').textContent = rival ? `${C[rival.o].n} ${rival.n}` : '–';
   }
   const tensionTxt = () => S.tension < 3 ? 'gering' : S.tension < 10 ? 'erhöht' : S.tension < 20 ? 'hoch' : 'extrem';
 
@@ -1734,7 +1756,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
           <div class="sp-vs" role="img" aria-label="Deine Stärke ${Math.round(w)} %"><i style="width:${w}%"></i></div>
           <div class="sp-stages" role="group" aria-label="Einsatz">${Object.keys(STAGES).map(k => `<button type="button" data-stage="${k}" aria-pressed="${cur === k}">${STAGES[k].label}</button>`).join('')}</div>
           <button class="btn sp-attack amp-${e.cls}" type="button" data-act="attack" ${off ? 'disabled' : ''}>Angreifen · ${e.word}</button>
-          <div class="note sp-gain">+${pct(e.gain)} Fortschritt</div>`;
+          <div class="note sp-gain">${e.gain >= 0.5 ? `+${pct(e.gain)} Fortschritt` : `Kaum Fortschritt – stärkere Stufe oder mehr Truppen helfen`}</div>`;
       } else if (r.landlocked) h += `<div class="route" style="margin-top:12px">Binnenland: nur über eine gemeinsame Landgrenze angreifbar. Erobere zuerst ein Nachbarland.</div>`;
       else h += `<div class="route" style="margin-top:12px">Außer Reichweite (${nf0.format(r.d)} km, deine Seereichweite ${nf0.format(seaRange(S.P))} km).</div>`;
       const ac = quickCommit('air'), hasAir = AIR.some(k => ac[k] > 0);
@@ -1933,6 +1955,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
   function showLog() {
     const TAG = { good: 'Erfolg', bad: 'Alarm', info: 'Welt', me: 'Info' };
     openModal(`<div class="eyebrow">Kriegstagebuch</div><h2>Lagebericht</h2>
+      ${CFG.ui === 'simple' ? `<div class="log-powers">${powersHtml()}</div>` : ''}
       <div>${S.log.map((e, idx) => `<div class="ev ${e.type}"><span class="tag2">${dateStr(e.turn).replace(/ \d{4}$/, '')}</span><span class="txt">${esc(e.text)}${e.rep ? ` <button class="btn sm ghost" type="button" data-rep="${idx}">Bericht</button>` : ''}</span></div>`).join('')}</div>
       <div class="actions" style="justify-content:space-between;margin-top:16px"><button class="btn ghost" type="button" id="newGame">Neues Spiel</button><button class="btn primary" type="button" id="logOk">Schließen</button></div>`);
     $('#logOk').addEventListener('click', closeModal);
@@ -2002,6 +2025,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
     $('#hudDate').textContent = dateStr(S.turn);
     $('#hudMoney').textContent = money(S.money);
     $('#hudIncome').textContent = '+' + money(income());
+    $('#hudMoneyInc').textContent = `(+${money(income())})`;
     $('#hudLands').textContent = `${mine.length} / ${Math.ceil(N * WIN_SHARE)}`;
     $('#hudPop').textContent = pct(mine.reduce((s, t) => s + C[t].pop, 0) / WORLD_POP * 100);
     const be = $('#btnEnd');
@@ -2018,6 +2042,14 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
   $('#zIn').addEventListener('click', () => fxSel.transition().duration(250).call(zoom.scaleBy, 1.6));
   $('#zOut').addEventListener('click', () => fxSel.transition().duration(250).call(zoom.scaleBy, 1 / 1.6));
   $('#zHome').addEventListener('click', () => S && zoomTo(S.P, 4));
+  $('#bnav').addEventListener('click', e => {
+    const b = e.target.closest('[data-nav]'); if (!b || !S) return;
+    const k = b.dataset.nav;
+    if (k === 'map') { select(null); zoomTo(S.P, 4); }
+    else if (k === 'army') showForces();
+    else if (k === 'log') showLog();
+    else if (k === 'menu') showSettings();
+  });
 
   // =====================================================================
   //  START SCREEN
@@ -2026,6 +2058,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
   let openRow = null;
   function showStart() {
     startEl.hidden = false;
+    $('#bnav').hidden = true;
     shown = C.map((_, i) => i); requestDraw();
     renderPowers();
     const sv = loadSave();
@@ -2089,6 +2122,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
     afterStart(true);
   }
   function afterStart(fresh) {
+    $('#bnav').hidden = false;
     resize();
     homeZoom();
     renderAll();
@@ -3003,6 +3037,8 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
 
   let rzT = 0;
   window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(resize, 80); });
+  // the map area also changes when the bottom navigation appears or the view mode switches
+  if (window.ResizeObserver) new ResizeObserver(() => { clearTimeout(rzT); rzT = setTimeout(resize, 80); }).observe(stage);
 
   // initial background map behind the start screen
   resize(); homeZoom();
@@ -3010,7 +3046,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
   // debugging / testing hook
   window.__td = { get TB() { return TB; }, get S() { return S; }, pick, endTurn, get busy() { return busy; }, C, screen: i => T.apply(MAIN[i].c), idx: n => C.findIndex(c => c.n === n), get fx() { return FX.length; },
     startGame, select, showForces, showLog, showSettings, startTactical, launch, get CFG() { return CFG; },
-    ui: { STAGES, stageOf, setStage, ampel, estimate, mapOdds: () => Object.fromEntries(oddsCache) } };
+    ui: { STAGES, stageOf, setStage, ampel, estimate, mapOdds: () => Object.fromEntries(oddsCache), ticker } };
 })();
 </script>
 
