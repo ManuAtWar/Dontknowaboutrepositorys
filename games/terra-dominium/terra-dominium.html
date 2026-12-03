@@ -190,6 +190,19 @@ table.mil tr.zero td { color: var(--dim); }
 details.sp-more { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 8px; }
 details.sp-more > summary { cursor: pointer; color: var(--muted); font-size: 13.5px; font-weight: 600; list-style: none; padding: 6px 0; }
 details.sp-more > summary::-webkit-details-marker { display: none; }
+.pk-auto { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-top: 14px; }
+.pk-auto b { font-family: var(--f-mono); padding: 2px 10px; border-radius: 999px; background: var(--panel-2); color: var(--muted); }
+.pk-auto[aria-pressed="true"] { border-color: var(--ok); }
+.pk-auto[aria-pressed="true"] b { background: var(--ok); color: #0b1620; }
+.pks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 10px; margin-top: 10px; }
+.pk { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); }
+.pk-h { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; }
+.pk-h span { font-family: var(--f-mono); font-weight: 500; color: var(--gold); white-space: nowrap; }
+.pk-c { list-style: none; margin: 0; padding: 0; font-size: 12.5px; color: var(--muted); flex: 1; }
+.pk-c li { overflow-wrap: anywhere; }
+.pk-c b { font-family: var(--f-mono); color: var(--ink); font-weight: 500; }
+.pk-b { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+.pk-q { margin-top: 10px; }
 details.sp-more > summary::after { content: ' ▾'; }
 details.sp-more[open] > summary::after { content: ' ▴'; }
 .sp-choice .btn { flex: 1 1 140px; padding: 12px; }
@@ -888,6 +901,8 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
       S.queue = [];
     }
     const inc = income(); S.money += inc;
+    const ar = autoRestock();
+    if (ar) events.push({ type: 'good', text: `Automatisch nachgerüstet für ${money(ar.cost)}: ${ar.text}.` });
 
     const battles = [];
     aiTurn(battles, events);
@@ -1977,7 +1992,99 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
   }
 
   // ---------- Forces / shop ----------
-  function showForces() {
+  // simple-mode purchase packages (bombers, carriers and destroyers stay in the pro shop)
+  const PKG = {
+    inf: { n: 'Infanterie', mix: { sol: 1 }, main: 'sol' },
+    armor: { n: 'Panzer', mix: { tank: 0.45, afv: 0.35, art: 0.10, mlrs: 0.10 }, main: 'tank' },
+    air: { n: 'Luftwaffe', mix: { ftr: 0.70, heli: 0.30 }, main: 'ftr' },
+    navy: { n: 'Marine', mix: { amph: 0.35, ff: 0.35, cor: 0.15, ss: 0.15 }, main: 'ff' },
+  };
+  const AUTO_MIX = { inf: 0.30, armor: 0.35, air: 0.25, navy: 0.10 };
+  const pkgValue = () => Number(Math.max(0.3, income() * 0.25).toPrecision(2));
+  function pkgContents(kind, value, minMain = true) {
+    const p = PKG[kind], out = {};
+    for (const [k, share] of Object.entries(p.mix)) {
+      let n = value * share / U[k].cost + 1e-9;
+      n = k === 'sol' ? Math.floor(n * 10) / 10 : Math.floor(n);
+      if (n > 0) out[k] = n;
+    }
+    if (minMain && !out[p.main]) out[p.main] = 1;
+    return out;
+  }
+  const pkgCost = contents => Object.entries(contents).reduce((s, [k, n]) => s + n * U[k].cost, 0);
+  const hasCoast = () => terrOf(S.P).some(t => COAST[t]);
+  function queueAdd(contents, times = 1) {
+    for (const [k, n] of Object.entries(contents)) {
+      const ex = S.queue.find(o => o.k === k);
+      if (ex) ex.n = roundUnit(k, ex.n + n * times); else S.queue.push({ k, n: roundUnit(k, n * times) });
+    }
+  }
+  function buyPkg(kind, times = 1) {
+    if (!S || !PKG[kind] || (kind === 'navy' && !hasCoast())) return false;
+    const c = pkgContents(kind, pkgValue()), cost = pkgCost(c) * times;
+    if (S.money + 1e-9 < cost) return false;
+    S.money = Math.max(0, S.money - cost); queueAdd(c, times);
+    save(); renderHud(); return true;
+  }
+  // spends half the treasury, balanced over the packages; returns what was ordered
+  function autoRestock() {
+    if (!S || !S.autoBuy) return null;
+    const budget = S.money * 0.5, coast = hasCoast(), all = {};
+    for (const [kind, share] of Object.entries(AUTO_MIX)) {
+      if (kind === 'navy' && !coast) continue;
+      const s = share + (kind === 'armor' && !coast ? AUTO_MIX.navy : 0);
+      for (const [k, n] of Object.entries(pkgContents(kind, budget * s, false))) all[k] = (all[k] || 0) + n;
+    }
+    const cost = pkgCost(all);
+    if (cost <= 0) return null;
+    S.money = Math.max(0, S.money - cost); queueAdd(all);
+    return { cost, text: Object.entries(all).map(([k, n]) => `${fmtUnit(k, n)} ${U[k].n}`).join(', ') };
+  }
+  function showShopSimple() {
+    const P = S.P, pool = S.pools[P], v = pkgValue(), coast = hasCoast();
+    const modCost = Math.max(0.3, ownerBud(P) * 0.06);
+    const ECON = [[1, 'Friedensetat'], [1.5, 'Aufrüstung'], [2, 'Kriegswirtschaft'], [3, 'Totaler Krieg']];
+    const cards = Object.keys(PKG).map(kind => {
+      const c = pkgContents(kind, v), cost = pkgCost(c), noSea = kind === 'navy' && !coast;
+      const btn = (times, label) => {
+        const poor = S.money + 1e-9 < cost * times;
+        return `<button class="btn${times === 1 ? ' primary' : ''}" type="button" data-pk-buy data-times="${times}" ${noSea || poor ? 'disabled' : ''}${noSea ? ' title="Nur mit Küstenland"' : poor ? ' title="Zu wenig Geld"' : ''}>${label}</button>`;
+      };
+      return `<div class="pk" data-pk="${kind}"><div class="pk-h">${PKG[kind].n}<span>${money(cost)}</span></div>
+        <ul class="pk-c">${Object.entries(c).map(([k, n]) => `<li><b>${fmtUnit(k, n)}</b> ${U[k].n}</li>`).join('')}</ul>
+        ${noSea ? '<div class="note">Nur mit Küstenland</div>' : ''}
+        <div class="pk-b">${btn(1, 'Kaufen')}${btn(5, '5×')}</div></div>`;
+    }).join('');
+    const ordered = S.queue.length ? `<p class="note pk-q">Bestellt: ${S.queue.map(o => `${fmtUnit(o.k, o.n)} ${U[o.k].n}`).join(', ')} – kommt nächste Runde.</p>` : '';
+    openModal(`<div class="eyebrow">Oberkommando · ${dateStr(S.turn)}</div><h2>Armee verstärken</h2>
+      <p class="sub">Kasse <b>${money(S.money)}</b> · +${money(income())} pro Runde · Lieferung zur nächsten Runde.</p>
+      ${powerBox(pool.m, pool.t)}
+      <button class="btn pk-auto" type="button" id="autoBuy" aria-pressed="${!!S.autoBuy}"><span>Automatisch nachrüsten</span><b>${S.autoBuy ? 'an' : 'aus'}</b></button>
+      <p class="note">Gibt jede Runde die Hälfte deines Geldes ausgewogen aus.</p>
+      <div class="pks">${cards}</div>${ordered}
+      <h3 class="sec">Modernisierung <small>Technologie ${Math.round(pool.t * 100)}/100</small></h3>
+      <div class="actions" style="align-items:center"><button class="btn" type="button" id="modBtn" ${S.money < modCost || pool.t >= 1 ? 'disabled' : ''}>+2 Technologie für ${money(modCost)}</button><span class="note">Besseres Gerät macht alle Einheiten stärker.</span></div>
+      <details class="sp-more"><summary>Mehr</summary>
+        <h3 class="sec">Rüstungsetat <small>höher = mehr Geld, aber mehr Aufstände</small></h3>
+        <div class="econ">${ECON.map(([e, l]) => `<button class="btn sm" type="button" data-econ="${e}" aria-pressed="${S.econ === e}">${l} ×${nf1.format(e)}</button>`).join('')}</div>
+        <div class="actions"><button class="btn" type="button" id="proShop">Einzeln einkaufen (Profi)</button></div>
+      </details>
+      <div class="actions" style="justify-content:flex-end;margin-top:14px"><button class="btn primary" type="button" id="frcOk">Fertig</button></div>`);
+    $('#frcOk').addEventListener('click', closeModal);
+    $('#autoBuy').addEventListener('click', () => { S.autoBuy = !S.autoBuy; save(); showShopSimple(); });
+    modalBody.querySelectorAll('[data-pk-buy]').forEach(b => b.addEventListener('click', () => {
+      if (buyPkg(b.closest('.pk').dataset.pk, +b.dataset.times)) showShopSimple();
+    }));
+    modalBody.querySelectorAll('[data-econ]').forEach(b => b.addEventListener('click', () => { S.econ = +b.dataset.econ; save(); renderHud(); showShopSimple(); }));
+    $('#proShop').addEventListener('click', () => showForces(true));
+    $('#modBtn').addEventListener('click', () => {
+      if (S.money < modCost) return;
+      S.money -= modCost; pool.t = Math.min(1, Math.round((pool.t + 0.02) * 100) / 100);
+      save(); renderAll(); showShopSimple();
+    });
+  }
+  function showForces(pro = false) {
+    if (!pro && CFG.ui === 'simple') return showShopSimple();
     const P = S.P, pool = S.pools[P], av = avail();
     const queued = zero(); S.queue.forEach(o => { queued[o.k] += o.n; });
     const modCost = Math.max(0.3, ownerBud(P) * 0.06);
@@ -2004,13 +2111,13 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
       if (S.money < cost) return;
       S.money -= cost;
       const ex = S.queue.find(o => o.k === k); if (ex) ex.n += n; else S.queue.push({ k, n });
-      save(); renderHud(); showForces();
+      save(); renderHud(); showForces(true);
     }));
-    modalBody.querySelectorAll('[data-econ]').forEach(b => b.addEventListener('click', () => { S.econ = +b.dataset.econ; save(); renderHud(); showForces(); }));
+    modalBody.querySelectorAll('[data-econ]').forEach(b => b.addEventListener('click', () => { S.econ = +b.dataset.econ; save(); renderHud(); showForces(true); }));
     $('#modBtn').addEventListener('click', () => {
       if (S.money < modCost) return;
       S.money -= modCost; pool.t = Math.min(1, Math.round((pool.t + 0.02) * 100) / 100);
-      save(); renderHud(); showForces();
+      save(); renderAll(); showForces(true);
     });
   }
 
@@ -3046,7 +3153,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
   // debugging / testing hook
   window.__td = { get TB() { return TB; }, get S() { return S; }, pick, endTurn, get busy() { return busy; }, C, screen: i => T.apply(MAIN[i].c), idx: n => C.findIndex(c => c.n === n), get fx() { return FX.length; },
     startGame, select, showForces, showLog, showSettings, startTactical, launch, get CFG() { return CFG; },
-    ui: { STAGES, stageOf, setStage, ampel, estimate, mapOdds: () => Object.fromEntries(oddsCache), ticker } };
+    ui: { STAGES, stageOf, setStage, ampel, estimate, mapOdds: () => Object.fromEntries(oddsCache), ticker, PKG, pkgValue, pkgContents, pkgCost, buyPkg, autoRestock, hasCoast, income } };
 })();
 </script>
 
