@@ -456,10 +456,12 @@ table.mil tr.zero td { color: var(--dim); }
   const SEA = ['cv','amph','dd','ff','cor','ss'];
   const BUYABLE = [...LAND, ...AIR, ...SEA];
   // ---- player settings (persisted per browser) ----
-  const CFG_DEF = { v: 4, tempo: 'normal', aiShow: 'all', aggr: 1, win: 0.6, money: 1, name: '', color: '#f0b43c' };
+  const CFG_DEF = { v: 4, tempo: 'normal', aiShow: 'all', aggr: 1, win: 0.6, money: 1, name: '', color: '#f0b43c', ui: 'simple', battle: 'ask' };
   let CFG = { ...CFG_DEF };
   try { Object.assign(CFG, JSON.parse(localStorage.getItem('td-cfg')) || {}); } catch (e) { /* ignore */ }
   if (CFG.v !== 4) { CFG.v = 4; CFG.tempo = 'normal'; } // v4: smoother default pacing
+  if (!['simple', 'pro'].includes(CFG.ui)) CFG.ui = CFG_DEF.ui;
+  if (!['ask', 'watch', 'quick'].includes(CFG.battle)) CFG.battle = CFG_DEF.battle;
   const saveCfg = () => { try { localStorage.setItem('td-cfg', JSON.stringify(CFG)); } catch (e) { /* ignore */ } };
   const TEMPO = { normal: 1, fast: 1.6, blitz: 3 };
   const tempo = () => TEMPO[CFG.tempo] || 2;
@@ -1362,7 +1364,8 @@ table.mil tr.zero td { color: var(--dim); }
   const sndBtn = $('#sndBtn');
   const syncSnd = () => sndBtn.setAttribute('aria-pressed', String(soundOn));
   syncSnd();
-  sndBtn.addEventListener('click', () => { soundOn = !soundOn; syncSnd(); try { localStorage.setItem('td-sound', soundOn ? 'on' : 'off'); } catch (e) { /* ignore */ } });
+  const toggleSound = () => { soundOn = !soundOn; syncSnd(); try { localStorage.setItem('td-sound', soundOn ? 'on' : 'off'); } catch (e) { /* ignore */ } };
+  sndBtn.addEventListener('click', toggleSound);
   function audio() {
     if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } }
     if (actx && actx.state === 'suspended') actx.resume();
@@ -2827,6 +2830,12 @@ table.mil tr.zero td { color: var(--dim); }
   function showSettings() {
     const opt = (key, val, label) => `<button class="btn sm" type="button" data-cfg="${key}" data-v="${val}" aria-pressed="${String(CFG[key]) === String(val)}">${label}</button>`;
     openModal(`<div class="eyebrow">Anpassen</div><h2>Spieleinstellungen</h2>
+      <h3 class="sec">Ansicht <small>Profi zeigt alle Regler und Tabellen</small></h3>
+      <div class="econ">${opt('ui', 'simple', 'Einfach')}${opt('ui', 'pro', 'Profi')}</div>
+      <h3 class="sec">Schlachten</h3>
+      <div class="econ">${opt('battle', 'ask', 'Jedes Mal fragen')}${opt('battle', 'watch', 'Immer ansehen')}${opt('battle', 'quick', 'Sofort auswerten')}</div>
+      <h3 class="sec">Ton</h3>
+      <div class="econ"><button class="btn sm" type="button" id="cfgSnd" aria-pressed="${soundOn}">${soundOn ? 'Ton an' : 'Ton aus'}</button></div>
       <h3 class="sec">Dein Reich</h3>
       <input id="cfgName" type="text" maxlength="28" placeholder="${S ? esc('Reich ' + C[S.P].n) : 'Name deines Reiches'}" value="${esc(CFG.name)}" class="inp">
       <div class="swatches">${SWATCHES.map(c => `<button type="button" class="sw-btn" data-cfg="color" data-v="${c}" aria-pressed="${CFG.color === c}" style="background:${c}" aria-label="Farbe ${c}"></button>`).join('')}</div>
@@ -2848,17 +2857,20 @@ table.mil tr.zero td { color: var(--dim); }
     }));
     $('#cfgName').addEventListener('input', e => { CFG.name = e.target.value.slice(0, 28); saveCfg(); if (S) renderHud(); });
     $('#cfgReset').addEventListener('click', () => { CFG = { ...CFG_DEF }; applyCfg(); showSettings(); });
+    $('#cfgSnd').addEventListener('click', () => { toggleSound(); showSettings(); });
     $('#cfgOk').addEventListener('click', closeModal);
   }
   function applyCfg() {
     saveCfg();
     WIN_SHARE = CFG.win;
     document.documentElement.style.setProperty('--me', CFG.color);
+    document.documentElement.dataset.ui = CFG.ui;
     if (S) { if (S.over && S.won && S.endReason === 'share' && WIN_SHARE > terrOf(S.P).length / N) S.over = false; renderAll(); }
   }
   $('#btnCfg').addEventListener('click', showSettings);
   $('#btnCfgStart').addEventListener('click', showSettings);
   document.documentElement.style.setProperty('--me', CFG.color);
+  document.documentElement.dataset.ui = CFG.ui;
 
   let rzT = 0;
   window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(resize, 80); });
