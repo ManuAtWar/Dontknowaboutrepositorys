@@ -133,7 +133,7 @@ Mehr ▾ (Rüstungsetat · Profi-Einkauf)
   2. „Drück auf **Angreifen**“ (Knopf im Länderfenster).
   3. Nach der Schlacht: „Jetzt sind die anderen dran: **Runde beenden**.“
   4. Nach der KI-Runde: „Unter **Armee** kaufst du Nachschub.“ Danach ist die Führung vorbei.
-- **Empfohlenes Ziel**: das erreichbare Land mit dem besten Probelauf-Verhältnis bei Stufe „Normal“; ist keines grün, wird automatisch „Alles rein“ geprüft und, falls besser, vorgeschlagen. Gibt es kein erreichbares Ziel, beginnt die Führung bei Schritt 4.
+- **Empfohlenes Ziel** (verfeinert beim Planen, meine Entscheidung): Unter den erreichbaren Ländern, die bei Stufe „Normal“ grün sind, gewinnt eines mit Landgrenze oder Meerenge vor einem über See, danach das bevölkerungsreichste (für Deutschland: Niederlande statt Monaco über See oder Luxemburg). Ist keines grün, dasselbe mit „Alles rein“ (dann wird diese Stufe eingestellt). Ist auch dann keines grün, das gelbe Land mit dem besten Verhältnis. Ist alles rot oder nichts erreichbar (z. B. Costa Rica, Island), beginnt die Führung bei Schritt 4 mit dem Hinweis, dass die Armee noch zu schwach ist.
 - Fortschritt in `S.tut` (Zahl oder `'done'`), damit ein Neuladen mitten in der Führung weitermacht.
 - Im Profi-Modus bleibt das heutige Textfenster.
 
