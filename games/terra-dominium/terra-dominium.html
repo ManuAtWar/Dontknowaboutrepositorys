@@ -1875,7 +1875,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
   const modal = $('#modal'), modalBody = $('#modalBody');
   let onModalClose = null;
   function openModal(html, onClose) { modalBody.innerHTML = html; modal.hidden = false; modal.scrollTop = 0; onModalClose = onClose || null; }
-  function closeModal() { modal.hidden = true; modalBody.innerHTML = ''; const f = onModalClose; onModalClose = null; if (f) f(); }
+  function closeModal() { modal.hidden = true; modalBody.innerHTML = ''; const f = onModalClose; onModalClose = null; if (f) f(); if (S) tourShow(); }
   $('#modalX').addEventListener('click', closeModal);
   modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
   document.addEventListener('keydown', e => {
@@ -2055,6 +2055,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
     S.money = Math.max(0, S.money - cost); queueAdd(all);
     return { cost, text: Object.entries(all).map(([k, n]) => `${fmtUnit(k, n)} ${U[k].n}`).join(', ') };
   }
+  let shopMoreOpen = false;
   function showShopSimple() {
     const P = S.P, pool = S.pools[P], v = pkgValue(), coast = hasCoast();
     const modCost = Math.max(0.3, ownerBud(P) * 0.06);
@@ -2079,13 +2080,14 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
       <div class="pks">${cards}</div>${ordered}
       <h3 class="sec">Modernisierung <small>Technologie ${Math.round(pool.t * 100)}/100</small></h3>
       <div class="actions" style="align-items:center"><button class="btn" type="button" id="modBtn" ${S.money < modCost || pool.t >= 1 ? 'disabled' : ''}>+2 Technologie für ${money(modCost)}</button><span class="note">Besseres Gerät macht alle Einheiten stärker.</span></div>
-      <details class="sp-more"><summary>Mehr</summary>
+      <details class="sp-more"${shopMoreOpen ? ' open' : ''}><summary>Mehr</summary>
         <h3 class="sec">Rüstungsetat <small>höher = mehr Geld, aber mehr Aufstände</small></h3>
         <div class="econ">${ECON.map(([e, l]) => `<button class="btn sm" type="button" data-econ="${e}" aria-pressed="${S.econ === e}">${l} ×${nf1.format(e)}</button>`).join('')}</div>
         <div class="actions"><button class="btn" type="button" id="proShop">Einzeln einkaufen (Profi)</button></div>
       </details>
       <div class="actions" style="justify-content:flex-end;margin-top:14px"><button class="btn primary" type="button" id="frcOk">Fertig</button></div>`);
     $('#frcOk').addEventListener('click', closeModal);
+    modalBody.querySelector('details.sp-more').addEventListener('toggle', e => { shopMoreOpen = e.target.open; });
     $('#autoBuy').addEventListener('click', () => { S.autoBuy = !S.autoBuy; save(); showShopSimple(); });
     modalBody.querySelectorAll('[data-pk-buy]').forEach(b => b.addEventListener('click', () => {
       if (buyPkg(b.closest('.pk').dataset.pk, +b.dataset.times)) showShopSimple();
@@ -2268,7 +2270,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
     const t = S.tutTarget;
     if (S.tut === 1) return `Tippe auf <b>${esc(C[t].n)}</b>. Grün umrandete Länder kannst du gut erobern, rot umrandete sind gefährlich.`;
     if (S.tut === 2) return 'Drück auf <b>Angreifen</b>.' + (stageOf(S.prefs) === 'all' ? ' Wir greifen mit voller Kraft an.' : '');
-    if (S.tut === 3) return 'Stark! Jetzt sind die anderen Mächte dran: <b>Runde beenden</b>.';
+    if (S.tut === 3) return 'Angriff ausgeführt! Jetzt sind die anderen Mächte dran: <b>Runde beenden</b>.';
     return t != null ? 'Unter <b>Armee</b> kaufst du Nachschub. Viel Erfolg!' : 'Deine Armee ist noch zu schwach für einen sicheren Angriff. Unter <b>Armee</b> kaufst du Nachschub.';
   }
   function tourAnchor() {
@@ -2291,8 +2293,9 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
     let x = vw / 2 - bw / 2, y = vh / 2 - bh / 2;
     if (a) {
       x = Math.max(12, Math.min(vw - bw - 12, a.x + a.w / 2 - bw / 2));
-      y = a.y + a.h + 12 + bh < vh - 8 ? a.y + a.h + 12 : Math.max(8, a.y - 12 - bh);
+      y = a.y + a.h + 12 + bh < vh - 8 ? a.y + a.h + 12 : a.y - 12 - bh;
     }
+    y = Math.min(Math.max(8, y), vh - bh - 8); // Überspringen stays reachable
     coachBub.style.left = x + 'px'; coachBub.style.top = y + 'px';
   }
   function tourShow() {
@@ -2309,7 +2312,8 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
       tourPlace();
     }
     // keep following the map and the panel while the tour runs
-    if (tourActive() && !coachRaf) coachRaf = requestAnimationFrame(() => { coachRaf = 0; tourShow(); });
+    // (only while the bubble is shown; renderAll, closeModal and the tour events wake it up again)
+    if (vis && !coachRaf) coachRaf = requestAnimationFrame(() => { coachRaf = 0; tourShow(); });
   }
   function tourEnd() { if (!S) return; S.tut = 'done'; tourWait = false; save(); tourShow(); }
   function tourOnEvent(ev, arg) {
@@ -2343,7 +2347,8 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
     renderAll();
     const tour = CFG.ui === 'simple' && (fresh || typeof S.tut === 'number');
     if (tour && fresh) tourStart(); else if (!tour) select(S.P);
-    const focus = S.tut === 1 && S.tutTarget != null ? S.tutTarget : S.P;
+    else if (S.tut === 2 && S.tutTarget != null) select(S.tutTarget); // resume: reopen the target's panel
+    const focus = (S.tut === 1 || S.tut === 2) && S.tutTarget != null ? S.tutTarget : S.P;
     setTimeout(() => zoomTo(focus, focus === S.P ? 4 : 6, 900), 60);
     tourShow();
     if (fresh && !tour) setTimeout(() => {

@@ -71,3 +71,24 @@ test('Alter Spielstand ohne neue Felder', async () => {
   assert.deepEqual(g.errors, []);
   await g.close();
 });
+
+test('Neu laden in Schritt 2 öffnet das Zielland wieder', async () => {
+  const g = await openGame(); await startAs(g.page, 'Deutschland');
+  await g.page.evaluate(() => __td.select(__td.S.tutTarget));
+  assert.equal(await g.page.evaluate(() => __td.S.tut), 2);
+  await g.page.reload(); await g.page.waitForFunction(() => window.__td);
+  await g.page.click('#resume'); await g.page.waitForTimeout(800);
+  assert.equal(await g.page.locator('#panel .sp-attack').count(), 1);
+  assert.match(await coachText(g.page), /Angreifen/);
+  await g.close();
+});
+
+test('Sprechblase bleibt im Bild, auch wenn das Ziel aus dem Bild geschoben wird', async () => {
+  const g = await openGame({ width: 390, height: 844 }); await startAs(g.page, 'Deutschland');
+  await g.page.waitForTimeout(1000);
+  for (let i = 0; i < 2; i++) { await g.page.mouse.move(200, 600); await g.page.mouse.down(); await g.page.mouse.move(200, 150, { steps: 8 }); await g.page.mouse.up(); }
+  await g.page.waitForTimeout(300);
+  const r = await g.page.evaluate(() => document.querySelector('.coach-bubble').getBoundingClientRect().toJSON());
+  assert.ok(r.top >= 0 && r.bottom <= 844, JSON.stringify(r));
+  await g.close();
+});
