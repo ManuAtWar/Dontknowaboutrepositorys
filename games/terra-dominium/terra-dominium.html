@@ -328,6 +328,16 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
 
 /* ---------- Tactical battle (2D side view, floating HUD) ---------- */
 #battle { position: fixed; inset: 0; z-index: 18; background: #0a1219; }
+/* guided first round */
+#coach { position: fixed; inset: 0; z-index: 15; pointer-events: none; overflow: hidden; }
+.coach-hole { position: absolute; border-radius: 12px; box-shadow: 0 0 0 200vmax rgba(4,10,16,.5); border: 2px solid var(--gold); transition: left .15s, top .15s, width .15s, height .15s; }
+.coach-hole.round { border-radius: 50%; animation: coachPulse 1.4s ease-in-out infinite; }
+.coach-hole.none { border: 0; width: 0; height: 0; }
+@keyframes coachPulse { 50% { transform: scale(1.12); } }
+.coach-bubble { position: absolute; pointer-events: auto; width: min(320px, calc(100vw - 24px)); background: var(--panel); border: 1px solid var(--gold); border-radius: 12px; padding: 12px 14px; box-shadow: 0 10px 30px rgba(0,0,0,.45); font-size: 14.5px; line-height: 1.45; }
+.coach-bubble p { margin: 0 0 10px; }
+.coach-bubble .actions { justify-content: flex-end; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .coach-hole, .coach-hole.round { animation: none; transition: none; } }
 .bt-field { position: absolute; inset: 0; }
 #bt3d { position: absolute; inset: 0; }
 #bt3d::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,.38) 100%); }
@@ -467,6 +477,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
   </div>
 </div>
 
+<div id="coach" hidden><div class="coach-hole"></div><div class="coach-bubble" role="dialog" aria-live="polite"></div></div>
 <div id="battle" hidden>
   <div class="bt-field"><div id="bt3d"></div><div id="btHint" hidden></div><div id="btResult" hidden></div></div>
   <div class="bt-top">
@@ -981,6 +992,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
       shown = S.owner.slice(); requestDraw();
       renderAll();
       if (S.over) showEnd();
+      tourOnEvent('turnEnd');
     });
   }
 
@@ -1595,6 +1607,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
     if (i !== sel) moreOpen = false;
     sel = i;
     requestDraw();
+    tourOnEvent('select', i);
     if (i == null) { panel.classList.remove('open'); stage.classList.remove('panel-open'); return; }
     renderPanel();
     panel.classList.add('open'); stage.classList.add('panel-open');
@@ -1837,6 +1850,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
     $('#chQuick').addEventListener('click', () => pick('quick'));
   }
   function afterPlayerBattle(rep, t, kind, tp) {
+    if (kind === 'invade') tourOnEvent('attack', t);
     const text = rep.conquered ? `${C[t].n} kapituliert und gehört nun zu deinem Reich.` : rep.repulsed ? `Landung in ${C[t].n} auf See abgewehrt.` : `${kind === 'invade' ? 'Angriff' : 'Luftschlag'} auf ${C[t].n}: Fortschritt ${pct(rep.progress)}.`;
     const type = rep.conquered ? 'good' : (rep.gain > 0 ? 'info' : 'bad');
     log(type, text, rep);
@@ -1851,6 +1865,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
       if (rep.conquered) { shown[t] = S.P; }
       renderAll();
       if (S.over) showEnd();
+      tourOnEvent('battleDone', t);
     });
   }
 
@@ -2140,7 +2155,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
     be.textContent = busy ? 'Überspringen ⏩' : 'Runde beenden';
     be.classList.toggle('busy', busy);
   }
-  function renderAll() { computeAttackable(); requestDraw(); renderHud(); renderPowers(); if (sel != null) renderPanel(); }
+  function renderAll() { computeAttackable(); requestDraw(); renderHud(); renderPowers(); if (sel != null) renderPanel(); tourShow(); }
 
   $('#btnEnd').addEventListener('click', () => { audio(); endTurn(); });
   $('#btnForces').addEventListener('click', () => S && showForces());
@@ -2221,6 +2236,99 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
   $('#sortSel').addEventListener('change', renderList);
   $('#btnRandom').addEventListener('click', () => { openRow = Math.floor(Math.random() * N); $('#search').value = ''; renderList(); const el = listEl.querySelector(`.crow[data-i="${openRow}"]`); if (el) el.scrollIntoView({ block: 'center' }); });
 
+  // ---------- guided first round (simple mode, new games only) ----------
+  // pick a target the player can actually beat: green at "Normal", then green at "Alles rein", then the best yellow
+  function recommendTarget() {
+    if (!S) return null;
+    const cand = [...attackable, ...seaOnly];
+    const est = (st, ok) => cand.map(t => ({ t, e: estimate(t, st) })).filter(x => x.e && ok(x.e));
+    const landFirst = (a, b) => (a.e.rtype === 'sea') - (b.e.rtype === 'sea');
+    for (const st of ['normal', 'all']) {
+      const g = est(st, e => e.cls === 'g').sort((a, b) => landFirst(a, b) || C[b.t].pop - C[a.t].pop);
+      if (g.length) return { t: g[0].t, stage: st };
+    }
+    for (const st of ['normal', 'all']) {
+      const y = est(st, e => e.cls === 'y').sort((a, b) => landFirst(a, b) || b.e.rep.ratio - a.e.rep.ratio);
+      if (y.length) return { t: y[0].t, stage: st };
+    }
+    return null;
+  }
+  const coachEl = $('#coach'), coachHole = coachEl.querySelector('.coach-hole'), coachBub = coachEl.querySelector('.coach-bubble');
+  let tourWait = false, coachStep = null, coachRaf = 0;
+  const tourActive = () => !!S && typeof S.tut === 'number';
+  function tourStart() {
+    const rec = recommendTarget();
+    S.tutTarget = rec ? rec.t : null;
+    S.tut = rec ? 1 : 4;
+    tourWait = false;
+    if (rec && rec.stage === 'all') setStage('all');
+    save(); tourShow();
+  }
+  function tourText() {
+    const t = S.tutTarget;
+    if (S.tut === 1) return `Tippe auf <b>${esc(C[t].n)}</b>. Grün umrandete Länder kannst du gut erobern, rot umrandete sind gefährlich.`;
+    if (S.tut === 2) return 'Drück auf <b>Angreifen</b>.' + (stageOf(S.prefs) === 'all' ? ' Wir greifen mit voller Kraft an.' : '');
+    if (S.tut === 3) return 'Stark! Jetzt sind die anderen Mächte dran: <b>Runde beenden</b>.';
+    return t != null ? 'Unter <b>Armee</b> kaufst du Nachschub. Viel Erfolg!' : 'Deine Armee ist noch zu schwach für einen sicheren Angriff. Unter <b>Armee</b> kaufst du Nachschub.';
+  }
+  function tourAnchor() {
+    if (S.tut === 1) {
+      if (S.tutTarget == null) return null;
+      const p = T.apply(MAIN[S.tutTarget].c), r = stage.getBoundingClientRect();
+      return { x: r.left + p[0] - 34, y: r.top + p[1] - 34, w: 68, h: 68, round: true };
+    }
+    const el = S.tut === 2 ? $('#panel .sp-attack') : S.tut === 3 ? $('#btnEnd') : $('#bnav [data-nav="army"]');
+    if (!el || !el.offsetParent) return null;
+    const r = el.getBoundingClientRect();
+    return { x: r.left - 6, y: r.top - 6, w: r.width + 12, h: r.height + 12 };
+  }
+  function tourPlace() {
+    const a = tourAnchor(), vw = innerWidth, vh = innerHeight;
+    coachHole.className = 'coach-hole' + (a ? (a.round ? ' round' : '') : ' none');
+    if (a) Object.assign(coachHole.style, { left: a.x + 'px', top: a.y + 'px', width: a.w + 'px', height: a.h + 'px' });
+    else Object.assign(coachHole.style, { left: vw / 2 + 'px', top: vh / 2 + 'px' });
+    const bw = coachBub.offsetWidth, bh = coachBub.offsetHeight;
+    let x = vw / 2 - bw / 2, y = vh / 2 - bh / 2;
+    if (a) {
+      x = Math.max(12, Math.min(vw - bw - 12, a.x + a.w / 2 - bw / 2));
+      y = a.y + a.h + 12 + bh < vh - 8 ? a.y + a.h + 12 : Math.max(8, a.y - 12 - bh);
+    }
+    coachBub.style.left = x + 'px'; coachBub.style.top = y + 'px';
+  }
+  function tourShow() {
+    const vis = tourActive() && CFG.ui === 'simple' && !tourWait && !busy && !S.over && modal.hidden && startEl.hidden && $('#battle').hidden;
+    if (coachEl.hidden === vis) coachEl.hidden = !vis;
+    if (!vis) { coachStep = null; }
+    else {
+      if (coachStep !== S.tut) {
+        coachStep = S.tut;
+        coachBub.innerHTML = `<p>${tourText()}</p><div class="actions">${S.tut === 4
+          ? '<button class="btn primary sm" type="button" id="coachDone">Verstanden</button>'
+          : '<button class="btn ghost sm" type="button" id="coachSkip">Überspringen</button>'}</div>`;
+      }
+      tourPlace();
+    }
+    // keep following the map and the panel while the tour runs
+    if (tourActive() && !coachRaf) coachRaf = requestAnimationFrame(() => { coachRaf = 0; tourShow(); });
+  }
+  function tourEnd() { if (!S) return; S.tut = 'done'; tourWait = false; save(); tourShow(); }
+  function tourOnEvent(ev, arg) {
+    if (!tourActive()) return;
+    const s = S.tut;
+    if (ev === 'select') {
+      if (s === 1 && arg != null && arg === S.tutTarget) S.tut = 2;
+      else if (s === 2 && arg !== S.tutTarget) S.tut = 1;
+    } else if (ev === 'attack' && s === 2) { S.tut = 3; tourWait = true; }
+    else if (ev === 'battleDone') tourWait = false;
+    else if (ev === 'turnEnd') {
+      if (s === 3) S.tut = 4;
+      else if ((s === 1 || s === 2) && !estimate(S.tutTarget)) S.tut = 4; // target gone in the meantime
+    }
+    if (S.tut !== s || ev === 'battleDone') save();
+    tourShow();
+  }
+  coachBub.addEventListener('click', e => { if (e.target.closest('#coachSkip, #coachDone')) tourEnd(); });
+
   function startGame(i) {
     newGame(i);
     save();
@@ -2233,9 +2341,12 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
     resize();
     homeZoom();
     renderAll();
-    select(S.P);
-    setTimeout(() => zoomTo(S.P, 4, 900), 60);
-    if (fresh) setTimeout(() => {
+    const tour = CFG.ui === 'simple' && (fresh || typeof S.tut === 'number');
+    if (tour && fresh) tourStart(); else if (!tour) select(S.P);
+    const focus = S.tut === 1 && S.tutTarget != null ? S.tutTarget : S.P;
+    setTimeout(() => zoomTo(focus, focus === S.P ? 4 : 6, 900), 60);
+    tourShow();
+    if (fresh && !tour) setTimeout(() => {
       openModal(`<div class="eyebrow">Einsatzbefehl · ${dateStr(0)}</div><h2>Oberkommando ${esc(C[S.P].n)}</h2>
       <p class="sub">Deine Streitkräfte entsprechen dem realen Stand. Alle anderen Mächte spielen ebenfalls auf Weltherrschaft: Wer zuerst ${Math.ceil(N * WIN_SHARE)} Länder (60 %) kontrolliert, gewinnt.</p>
       <div class="ev"><span class="tag2">1</span><span class="txt">Tippe ein rot umrandetes Land an und drücke <b>Angreifen!</b> Deine Panzer rollen über die Grenze. Mit <b>Planen…</b> stellst du Heer, Luftwaffe und Marine selbst ein.</span></div>
@@ -3153,7 +3264,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
   // debugging / testing hook
   window.__td = { get TB() { return TB; }, get S() { return S; }, pick, endTurn, get busy() { return busy; }, C, screen: i => T.apply(MAIN[i].c), idx: n => C.findIndex(c => c.n === n), get fx() { return FX.length; },
     startGame, select, showForces, showLog, showSettings, startTactical, launch, get CFG() { return CFG; },
-    ui: { STAGES, stageOf, setStage, ampel, estimate, mapOdds: () => Object.fromEntries(oddsCache), ticker, PKG, pkgValue, pkgContents, pkgCost, buyPkg, autoRestock, hasCoast, income } };
+    ui: { STAGES, stageOf, setStage, ampel, estimate, mapOdds: () => Object.fromEntries(oddsCache), ticker, recommendTarget, PKG, pkgValue, pkgContents, pkgCost, buyPkg, autoRestock, hasCoast, income } };
 })();
 </script>
 
