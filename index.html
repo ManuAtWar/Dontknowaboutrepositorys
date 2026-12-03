@@ -240,6 +240,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 await new Promise(r => requestAnimationFrame(() => setTimeout(r, 30))); // Ladebildschirm zeigen, bevor Texturen erzeugt werden
 
 // =====================================================================
@@ -1116,10 +1117,43 @@ function hitmarker(type) { const h = $('hitmarker'); h.className = type; h.style
 //  Zombies
 // =====================================================================
 const zMatCache = new Map();
-function zmat(color, emissive = 0) { const k = color + '_' + emissive; if (!zMatCache.has(k)) zMatCache.set(k, new THREE.MeshStandardMaterial({ color, roughness: .85, emissive, emissiveIntensity: emissive ? 6 : 0 })); return zMatCache.get(k); }
+function zmat(color, emissive = 0, ei = 6, rough = .85, metal = 0) { const k = [color, emissive, ei, rough, metal].join('_'); if (!zMatCache.has(k)) zMatCache.set(k, new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, emissive, emissiveIntensity: emissive ? ei : 0 })); return zMatCache.get(k); }
 function zSkin(color) { const k = 's' + color; if (!zMatCache.has(k)) zMatCache.set(k, pbrMat(SET_SKIN, 1, 1, { color })); return zMatCache.get(k); }
-function zCloth(color, f = 1) { const k = 'c' + color + f; if (!zMatCache.has(k)) zMatCache.set(k, pbrMat(SET_CLOTH, 1, 1, { color: new THREE.Color(color).multiplyScalar(1.6 * f) })); return zMatCache.get(k); }
+function zCloth(color, f = 1, dbl = false) { const k = 'c' + color + '_' + f + dbl; if (!zMatCache.has(k)) zMatCache.set(k, pbrMat(SET_CLOTH, 1, 1, { color: new THREE.Color(color).multiplyScalar(1.3 * f), side: dbl ? THREE.DoubleSide : THREE.FrontSide })); return zMatCache.get(k); }
 const zGeo = new Map(); const ZG = (k, f) => { if (!zGeo.has(k)) zGeo.set(k, f()); return zGeo.get(k); };
+const V2 = pts => pts.map(([r, y]) => new THREE.Vector2(r, y));
+const TORSO_P = [[.001, -.05], [.13, -.024], [.145, .07], [.15, .17], [.16, .29], [.178, .38], [.185, .46], [.17, .52], [.12, .57], [.06, .6], [.001, .606]];
+const ZGEO = {
+  sph: (w = 10, h = 8) => ZG('sph' + w + '_' + h, () => new THREE.SphereGeometry(1, w, h)),
+  box: () => ZG('box', () => new THREE.BoxGeometry(1, 1, 1)),
+  cyl: () => ZG('cyl', () => new THREE.CylinderGeometry(1, 1, 1, 10)),
+  neck: () => ZG('neck', () => new THREE.CylinderGeometry(.85, 1, 1, 10)),
+  cone: () => ZG('cone', () => new THREE.ConeGeometry(1, 1, 6)),
+  cap: () => ZG('cap', () => new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, 1.45)),
+  cap1: () => ZG('cap1', () => new THREE.CapsuleGeometry(1, 2, 3, 8).scale(1, .25, 1)), // Gesamthöhe 1, Radius 1
+  torso: () => ZG('torso', () => new THREE.LatheGeometry(V2(TORSO_P), 16)),
+  vest: () => ZG('vest', () => new THREE.LatheGeometry(V2(TORSO_P.slice(2, 8)), 16, .5, Math.PI * 2 - 1)),
+  coat: () => ZG('coat', () => new THREE.LatheGeometry(V2([[.215, -.62], [.2, -.3], [.172, -.02], [.165, .12], [.175, .26], [.192, .38], [.198, .46], [.18, .52]]), 16, .35, Math.PI * 2 - .7)),
+  band: () => ZG('band', () => new THREE.CylinderGeometry(.155, .155, .035, 16, 1, true, .5, Math.PI * 2 - 1)),
+  rib: () => ZG('rib', () => new THREE.TorusGeometry(1, .09, 4, 10, 1.6).rotateX(Math.PI / 2).rotateY(.8 - Math.PI / 2)),
+  link: () => ZG('link', () => new THREE.TorusGeometry(1, .25, 5, 8)),
+  hook: () => ZG('hook', () => new THREE.TorusGeometry(1, .12, 5, 10, 4.2)),
+};
+// Sammelt Teile pro Gelenk und Material und verschmilzt sie (wenige Draw-Calls pro Zombie)
+const _zm4 = new THREE.Matrix4(), _zq = new THREE.Quaternion(), _ze = new THREE.Euler(), _zv = new THREE.Vector3(), _zs = new THREE.Vector3();
+class ZBuilder {
+  constructor() { this.L = new Map(); }
+  add(par, mat, geo, x, y, z, sx = 1, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) {
+    const g = geo.clone(); _zm4.compose(_zv.set(x, y, z), _zq.setFromEuler(_ze.set(rx, ry, rz)), _zs.set(sx, sy, sz)); g.applyMatrix4(_zm4); g.clearGroups();
+    let e = this.L.get(par); if (!e) this.L.set(par, e = new Map());
+    let l = e.get(mat); if (!l) e.set(mat, l = []); l.push(g);
+  }
+  finish(out) {
+    for (const [par, mm] of this.L) for (const [mat, list] of mm) {
+      const geo = mergeGeometries(list, false); list.forEach(g => g.dispose()); out.push(geo); par.add(new THREE.Mesh(geo, mat));
+    }
+  }
+}
 // ---------- Echte, animierte Zombie-Modelle (optional, aus models/zombie-data.js) ----------
 let ZMODEL = null;
 const ZCLIP_FALLBACK = { run: ['walk'], attack: ['scream', 'walk'], scream: ['idle', 'walk'], idle: ['walk'], rise: ['scream', 'idle', 'walk'], crawl: ['walk'], walk: [] };
@@ -1175,11 +1209,11 @@ class Zombie {
     this.maxHp = this.hp = hp; this.speed = speed; this.pos = new THREE.Vector3(x, rising ? -1.9 : 0, z);
     this.state = rising ? 'rise' : 'move'; this.t = 0; this.attackCd = 0; this.phase = Math.random() * 6; this.groanT = rand(1, 6);
     this.dead = false; this.deathT = 0; this.r = 0.33 * this.scale; this.yaw = 0; this.hitFlash = 0; this.special = 0; this.enraged = false;
-    this.dmg = T.dmg * diff().dmg; this.tearT = 0; this.window = null;
+    this.dmg = T.dmg * diff().dmg; this.tearT = 0; this.window = null; this.phase0 = Math.random() * 6; this.stag = 0; this.wind = .45;
     this.build();
   }
   buildRig() {
-    const g = new THREE.Group(); this.mesh = g;
+    const g = new THREE.Group(); this.mesh = g; g.rotation.order = 'YXZ';
     const inst = SkeletonUtils.clone(ZMODEL.template); g.add(inst);
     const wide = { bomber: 1.4, koloss: 1.3, boss: 1.15, sprinter: .9 }[this.type] || 1; inst.scale.x *= wide; inst.scale.z *= wide;
     const tint = { sprinter: 0xd0d0d0, spitter: 0xa8d880, bomber: 0xe8b080, koloss: 0xb89080, boss: 0xa04848 }[this.type];
@@ -1203,56 +1237,157 @@ class Zombie {
   }
   build() {
     if (ZMODEL) return this.buildRig();
-    const T = this.T, s = this.scale, g = new THREE.Group(); this.mesh = g;
-    const skin = zSkin(pick(T.skin)), cloth = zCloth(pick(T.cloth)), pants = zCloth(pick(T.cloth), .7), eyeM = zmat(0x000000, T.eye), dark = zmat(0x140808);
-    const fat = this.type === 'bomber' ? 1.5 : this.type === 'koloss' ? 1.35 : 1, thin = this.type === 'sprinter' ? .85 : 1;
-    const add = (geo, mat, x, y, z, par = g, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); par.add(m); return m; };
-    // Rumpf (leicht vorgebeugt)
-    this.body = new THREE.Group(); this.body.position.y = .86; this.body.rotation.x = .12; g.add(this.body);
-    add(ZG('pelvis', () => new THREE.CapsuleGeometry(.15, .16, 4, 12)), pants, 0, 0, 0, this.body, fat * thin, 1, .85 * fat).rotation.z = Math.PI / 2;
-    this.torso = add(ZG('torso', () => new THREE.CapsuleGeometry(.2, .32, 6, 14)), cloth, 0, .32, 0, this.body, fat * thin * 1.05, 1, .68 * fat);
-    add(ZG('chest', () => new THREE.SphereGeometry(.2, 14, 10)), cloth, 0, .44, .02, this.body, 1.15 * fat * thin, .7, .75 * fat);
-    if (this.type === 'bomber') { this.belly = add(ZG('belly', () => new THREE.SphereGeometry(.3, 18, 14)), zmat(0x2a0d00, 0xff3300), 0, .22, .17, this.body);
-      for (let i = 0; i < 3; i++) add(ZG('pipe', () => new THREE.CylinderGeometry(.04, .04, .4, 8)), M.metal, -.15 + i * .15, .24, .4, this.body).rotation.x = Math.PI / 2; }
-    if (this.type === 'koloss' || this.type === 'boss') { add(ZG('plate', () => new THREE.BoxGeometry(.75, .18, .45)), M.metal, 0, .58, 0, this.body, fat, 1, fat); add(ZG('plate2', () => new THREE.BoxGeometry(.5, .35, .08)), M.metal, 0, .3, .27, this.body, fat, 1, 1); }
-    add(ZG('neck', () => new THREE.CylinderGeometry(.06, .075, .14, 10)), skin, 0, .64, 0, this.body);
-    // Kopf
+    const T = this.T, ty = this.type, g = new THREE.Group(); this.mesh = g; this.geos = []; g.rotation.order = 'YXZ';
+    const B = new ZBuilder();
+    const outfit = ty === 'walker' ? pick(['arbeiter', 'soldat', 'arzt', 'anzug', 'zivil', 'zivil', 'zivil']) : ty; this.outfit = outfit;
+    const OUT = { arbeiter: [0x46546a, 0x2f3646], soldat: [0x4a5236, 0x3f4630], arzt: [0xc8c4b8, 0x3a4a5a], anzug: [0x24242a, 0x1e1e24],
+      zivil: [pick([0x7a2a2a, 0x2a4a6a, 0x5a5a3a, 0x7a6a5a, 0x3a5a4a]), pick([0x2c3550, 0x3a3226, 0x2a2a2a])],
+      sprinter: [0x2a2a2a, 0x34302c], spitter: [0x3a4428, 0x2c3420], bomber: [0x5a3a1a, 0x3a2a1a], koloss: [0x2a2622, 0x1c1a18], boss: [0x3a1414, 0x1a1010] }[outfit];
+    const skinC = new THREE.Color(pick(T.skin)).multiplyScalar(rand(.88, 1.1)).getHex();
+    const skin = zSkin(skinC), shirt = zCloth(OUT[0]), pants = zCloth(OUT[1], .8), eyeM = zmat(0x000000, T.eye), dark = zmat(0x0e0505),
+      gore = zmat(0x5a0808, 0, 0, .25), bone = zmat(0xcfc3a0, 0, 0, .55), leather = zmat(0x2a1c12, 0, 0, .6), metal = M.metal;
+    const fat = ty === 'bomber' ? 1.45 : ty === 'koloss' ? 1.4 : ty === 'boss' ? 1.3 : ty === 'spitter' ? 1.05 : rand(.92, 1.12),
+      thin = ty === 'sprinter' ? .8 : 1, W = fat * thin, hulk = ty === 'koloss' || ty === 'boss', A = hulk ? 1.55 : ty === 'sprinter' ? .82 : 1;
+    const S = ZGEO;
+    // ---------- Rumpf ----------
+    this.body = new THREE.Group(); this.body.position.y = .86; g.add(this.body);
+    B.add(this.body, pants, S.sph(), 0, .02, 0, .17 * W, .13, .125 * fat);
+    const bare = outfit === 'sprinter' || outfit === 'koloss' || (outfit === 'zivil' && Math.random() < .2);
+    B.add(this.body, bare ? skin : shirt, S.torso(), 0, 0, 0, 1.12 * W * (hulk ? 1.12 : 1), hulk ? 1.06 : 1, .68 * fat);
+    for (const sx of [-1, 1]) B.add(this.body, bare ? skin : shirt, S.sph(), sx * .19 * W * (hulk ? 1.25 : 1), .5, -.01, .1 * W * A, .075 * A, .085 * A);
+    B.add(this.body, leather, S.cyl(), 0, .07, 0, .178 * W * 1.12, .045, .18 * .68 * fat * 1.12);
+    B.add(this.body, metal, S.box(), 0, .07, .125 * fat, .05, .035, .02);
+    if (ty === 'sprinter' || (bare && ty !== 'koloss') || Math.random() < .35) { // aufgerissene Brust mit Rippen
+      const side = Math.random() < .5 ? -1 : 1;
+      B.add(this.body, gore, S.sph(), side * .06 * W, .3, .1 * fat, .085 * W, .11, .03);
+      for (let i = 0; i < 4; i++) B.add(this.body, bone, S.rib(), side * .03, .23 + i * .05, -.005, .118 * W, .12, .095 * fat);
+    }
+    if (ty === 'sprinter') for (let i = 0; i < 4; i++) for (const sx of [-1, 1]) B.add(this.body, skin, S.rib(), 0, .2 + i * .055, 0, .13 * W * (sx > 0 ? 1 : .99), .1, .085, 0, sx > 0 ? 0 : Math.PI, 0);
+    // Kleidung
+    if (outfit === 'arbeiter') {
+      B.add(this.body, zCloth(0xd06010, 1, true), S.vest(), 0, 0, 0, 1.2 * W, 1, .74 * fat);
+      for (const [y, r] of [[.22, .158], [.33, .176]]) B.add(this.body, zmat(0xd8d8b8, 0x303020, .4, .5), S.band(), 0, y, 0, 1.25 * W * r / .155, 1, .77 * fat * r / .155);
+    } else if (outfit === 'soldat') {
+      for (const sx of [-1, 0, 1]) B.add(this.body, zCloth(0x3c4228), S.box(), sx * .08, .1, .14 * fat, .06, .07, .04);
+      B.add(this.body, leather, S.box(), 0, .27, 0, .05, .5, .32 * fat, .9, 0, 0);
+    } else if (outfit === 'arzt') {
+      B.add(this.body, zCloth(0xc8c4b8, 1, true), S.coat(), 0, .05, 0, 1.05 * W, 1, .82 * fat);
+      B.add(this.body, gore, S.sph(), .05, .2, .14 * fat, .07, .09, .012);
+    } else if (outfit === 'anzug') {
+      B.add(this.body, zCloth(0xb8b4a8), S.sph(), 0, .36, .1 * fat, .06, .14, .035);
+      B.add(this.body, zCloth(0x6a1010), S.box(), 0, .3, .128 * fat, .035, .26, .012, -.12, 0, 0);
+    }
+    if (ty === 'bomber') {
+      this.belly = new THREE.Mesh(S.sph(), zmat(0x5a2a10, 0xff3300, 1.2, .4)); this.belly.position.set(0, .2, .14); this.belly.scale.set(.3, .27, .27); this.body.add(this.belly);
+      for (let i = 0; i < 7; i++) { const a = rand(-1, 1), b = rand(-.6, .6); B.add(this.body, zmat(0xa07020, 0xff6600, .9, .3), S.sph(), Math.sin(a) * .27, .2 + b * .22, .14 + Math.cos(a) * .25, rand(.025, .045)); }
+      for (let i = 0; i < 3; i++) B.add(this.body, zmat(0x7a1a10, 0, 0, .5, .3), S.cyl(), -.12 + i * .12, .44, .19, .03, .2, .03, Math.PI / 2, 0, 0);
+      B.add(this.body, zmat(0x6a1a14, 0, 0, .4, .6), S.cyl(), 0, .3, -.24, .1, .42, .1);
+      B.add(this.body, zmat(0x6a1a14, 0, 0, .4, .6), S.sph(), 0, .51, -.24, .1, .06, .1);
+      B.add(this.body, leather, S.box(), 0, .35, 0, .5, .04, .5, 0, 0, .7);
+    }
+    if (hulk) {
+      for (const sx of [-1, 1]) { B.add(this.body, metal, S.box(), sx * .3 * W, .56, 0, .26, .06, .3, 0, 0, sx * -.35);
+        if (ty === 'boss') for (let i = 0; i < 3; i++) B.add(this.body, metal, S.cone(), sx * (.24 + i * .07) * W, .64 - i * .02, 0, .03, .14, .03, 0, 0, sx * -.4); }
+      B.add(this.body, metal, S.box(), 0, .32, .15 * fat, .36, .3, .04);
+      for (let i = 0; i < 9; i++) B.add(this.body, metal, S.link(), -.22 + i * .055, .1 + i * .052, .17 * fat - Math.abs(i - 4) * .006, .03, .03, .03, 0, i % 2 ? Math.PI / 2 : 0, .8);
+      if (ty === 'boss') B.add(this.body, zmat(0x3a2418, 0, 0, .5), S.box(), 0, .05, .19 * fat, .42, .78, .02);
+    }
+    if (ty === 'spitter') { B.add(this.body, zmat(0x6a8a2a, 0x66cc11, .5, .35), S.sph(), 0, .6, .09, .1, .09, .09);
+      for (let i = 0; i < 6; i++) B.add(this.body, zmat(0x9ab030, 0x88ff22, 1.5, .3), S.sph(), rand(-.15, .15), rand(.1, .55), .12 * fat, rand(.018, .03)); }
+    // Hals
+    B.add(this.body, skin, S.neck(), 0, .64, 0, .062 * (hulk ? 1.6 : 1), .15, .062 * (hulk ? 1.5 : 1));
+    this.neckStump = new THREE.Mesh(S.sph(), gore); this.neckStump.position.set(0, .7, .01); this.neckStump.scale.set(.07, .025, .07); this.neckStump.visible = false; this.body.add(this.neckStump);
+    // ---------- Kopf ----------
     this.headG = new THREE.Group(); this.headG.position.set(0, .7, .02); this.body.add(this.headG);
-    const hs = this.type === 'spitter' ? 1.25 : 1;
-    this.head = new THREE.Group(); this.headG.add(this.head);
-    add(ZG('skull', () => new THREE.SphereGeometry(.145, 20, 16)), skin, 0, .15, 0, this.head, hs, 1.12 * hs, 1.05 * hs);
-    this.jaw = add(ZG('jaw', () => new THREE.SphereGeometry(.1, 14, 10)), skin, 0, .04, .045, this.head, hs, .55, hs); this.jaw.rotation.x = .25;
-    add(ZG('mouth', () => new THREE.SphereGeometry(.06, 10, 8)), dark, 0, .07, .12 * hs, this.head, 1, .5, .4);
-    for (const sx of [-1, 1]) { add(ZG('sock', () => new THREE.SphereGeometry(.035, 10, 8)), dark, sx * .055 * hs, .17, .125 * hs, this.head, 1.1, .8, .5);
-      add(ZG('eye', () => new THREE.SphereGeometry(.018, 8, 6)), eyeM, sx * .055 * hs, .17, .14 * hs, this.head); }
-    if (this.type === 'walker' && Math.random() < .5) add(ZG('hair', () => new THREE.SphereGeometry(.15, 14, 10, 0, Math.PI * 2, 0, 1.3)), zmat(0x1a140e), 0, .17, -.01, this.head, hs * 1.02, 1.1 * hs, 1.07 * hs);
-    // Arme mit Ellbogen
-    const arm = (sx) => { const sh = new THREE.Group(); sh.position.set(sx * .27 * fat * thin, .5, 0); this.body.add(sh);
-      add(ZG('uarm', () => new THREE.CapsuleGeometry(.062, .2, 4, 10)), Math.random() < .6 ? cloth : skin, 0, -.15, 0, sh, fat * thin, 1, fat * thin);
+    const hs = ty === 'spitter' ? 1.2 : hulk ? 1.08 : 1;
+    this.head = new THREE.Group(); this.head.scale.setScalar(hs); this.headG.add(this.head);
+    const H = this.head;
+    B.add(H, skin, S.sph(16, 12), 0, .155, -.005, .132, .152, .148);
+    B.add(H, skin, S.sph(), 0, .2, .108, .112, .03, .04);
+    for (const sx of [-1, 1]) {
+      B.add(H, skin, S.sph(), sx * .062, .118, .095, .042, .032, .04);
+      B.add(H, dark, S.sph(), sx * .048, .168, .112, .034, .026, .02);
+      B.add(H, eyeM, S.sph(), sx * .048, .168, .121, .016);
+      B.add(H, skin, S.sph(), sx * .132, .152, 0, .016, .04, .03);
+    }
+    if (Math.random() < .3) B.add(H, dark, S.sph(), 0, .14, .135, .018, .026, .012); else B.add(H, skin, S.sph(), 0, .145, .135, .021, .036, .03);
+    B.add(H, dark, S.sph(), 0, .088, .112, .052, .03, .03);
+    for (let i = 0; i < 6; i++) if (Math.random() < .85) B.add(H, bone, S.box(), -.028 + i * .0112, .092, .123 - Math.abs(i - 2.5) * .004, .009, .016, .008, 0, 0, rand(-.2, .2));
+    this.jaw = new THREE.Group(); this.jaw.position.set(0, .095, .01); H.add(this.jaw);
+    B.add(this.jaw, skin, S.sph(), 0, -.035, .055, .085, .038, .07);
+    for (let i = 0; i < 6; i++) if (Math.random() < .8) B.add(this.jaw, bone, S.box(), -.026 + i * .0104, -.012, .105 - Math.abs(i - 2.5) * .004, .008, .014, .007);
+    // Haare / Kopfbedeckung
+    const hairM = zmat(pick([0x1a140e, 0x2e2418, 0x4a3a28, 0x5a5650, 0x1a1a1a]));
+    const hat = outfit === 'soldat' ? 'helm' : outfit === 'arbeiter' && Math.random() < .5 ? 'bau' : ty === 'boss' ? 'sack' : null;
+    if (hat === 'helm') { const hm = zmat(0x3f4630, 0, 0, .6, .3); B.add(H, hm, S.cap(), 0, .19, -.005, .165, .15, .175); B.add(H, hm, S.cyl(), 0, .19, -.005, .182, .012, .19); }
+    else if (hat === 'bau') { const hm = zmat(0xd0a020, 0, 0, .35); B.add(H, hm, S.cap(), 0, .2, -.005, .155, .13, .165); B.add(H, hm, S.cyl(), 0, .2, .02, .17, .01, .2); }
+    else if (hat === 'sack') { const sm = zCloth(0x6a5a40); B.add(H, sm, S.sph(14, 10), 0, .16, 0, .16, .18, .165); B.add(H, sm, S.cone(), 0, .3, -.02, .06, .1, .06);
+      for (const sx of [-1, 1]) { B.add(H, dark, S.sph(), sx * .05, .17, .15, .028, .022, .015); B.add(H, eyeM, S.sph(), sx * .05, .17, .158, .015); }
+      B.add(H, dark, S.box(), 0, .085, .155, .07, .012, .01); }
+    else if (ty !== 'sprinter' && ty !== 'spitter' && ty !== 'koloss') {
+      const st = Math.random();
+      if (st < .35) B.add(H, hairM, S.cap(), 0, .165, -.012, .14, .158, .155);
+      else if (st < .6) { B.add(H, hairM, S.cap(), 0, .165, -.012, .14, .158, .155);
+        for (let i = 0; i < 7; i++) { const a = -1.2 + i * .4; B.add(H, hairM, S.box(), Math.sin(a) * .12, .04, Math.cos(a) * -.1 - .02, .03, .2, .014, .15, a, 0); } }
+      else B.add(H, gore, S.sph(), rand(-.06, .06), .27, rand(-.04, .04), .055, .016, .05);
+    }
+    if (ty === 'koloss') { B.add(H, metal, S.box(), 0, .15, .13, .2, .17, .04);
+      for (const sx of [-1, 1]) B.add(H, eyeM, S.box(), sx * .045, .175, .152, .045, .01, .01);
+      for (let i = 0; i < 4; i++) B.add(H, metal, S.cyl(), -.06 + i * .04, .1, .153, .006, .05, .006); }
+    // ---------- Arme ----------
+    const sleeveLong = !bare && (outfit === 'arzt' || outfit === 'anzug' || outfit === 'soldat' || outfit === 'arbeiter');
+    const arm = (sx) => {
+      const sh = new THREE.Group(); sh.position.set(sx * .24 * W * (hulk ? 1.3 : 1), .5, 0); this.body.add(sh);
+      B.add(sh, bare ? skin : shirt, S.cap1(), 0, -.15, 0, .062 * W * A, .33, .062 * W * A);
       const el = new THREE.Group(); el.position.y = -.31; sh.add(el); el.rotation.x = -.35;
-      add(ZG('farm', () => new THREE.CapsuleGeometry(.052, .2, 4, 10)), skin, 0, -.14, 0, el, fat * thin, 1, fat * thin);
-      add(ZG('hand', () => new THREE.SphereGeometry(.055, 10, 8)), skin, 0, -.3, .01, el, .9, 1.2, .6);
-      if (this.type === 'boss' && sx > 0) { add(ZG('handle', () => new THREE.CylinderGeometry(.025, .025, .25, 8)), zmat(0x2a1a10), 0, -.33, .08, el).rotation.x = Math.PI / 2;
-        add(ZG('blade', () => new THREE.BoxGeometry(.02, .32, .42)), M.metal, 0, -.5, .2, el); }
-      sh.elbow = el; return sh; };
+      B.add(el, sleeveLong ? shirt : skin, S.cap1(), 0, -.14, 0, .052 * W * A, .3, .052 * W * A);
+      if (sleeveLong) B.add(el, skin, S.cyl(), 0, -.235, 0, .04 * A, .03, .04 * A);
+      B.add(el, skin, S.sph(), 0, -.29, .01, .045 * A, .058 * A, .024 * A);
+      const claw = ty === 'sprinter' || ty === 'boss';
+      for (let i = 0; i < 4; i++) { const fx = (-.024 + i * .016) * A, fl = (i === 1 || i === 2 ? .062 : .052) * A;
+        B.add(el, skin, S.cap1(), fx, -.33 * A - fl * .5 + .01, .02, .009 * A, fl, .009 * A, .35, 0, 0);
+        if (claw) B.add(el, bone, S.cone(), fx, -.33 * A - fl - .01, .04, .006 * A, .035 * A, .006 * A, Math.PI + .5, 0, 0); }
+      B.add(el, skin, S.cap1(), sx * -.035 * A, -.3, .03, .01 * A, .04 * A, .01 * A, .6, 0, sx * .5);
+      if (!sleeveLong && Math.random() < .25) B.add(el, bone, S.cyl(), .02, -.1, .03, .012, .14, .012);
+      if (ty === 'boss' && sx > 0) { B.add(el, zmat(0x2a1a10), S.cyl(), 0, -.33, .08, .025, .25, .025, Math.PI / 2, 0, 0);
+        B.add(el, metal, S.box(), 0, -.47, .24, .018, .3, .44); B.add(el, zmat(0x4a0808, 0, 0, .3), S.box(), .002, -.6, .26, .02, .05, .4); }
+      if (ty === 'boss' && sx < 0) B.add(el, metal, S.hook(), 0, -.42, .05, .1, .1, .1, 0, Math.PI / 2, 0);
+      const stump = new THREE.Mesh(S.sph(), gore); stump.scale.set(.05 * A, .03, .05 * A); stump.visible = false; el.add(stump);
+      sh.elbow = el; sh.stump = stump; return sh;
+    };
     this.armL = arm(-1); this.armR = arm(1);
-    // Beine mit Knien
-    const leg = (sx) => { const hip = new THREE.Group(); hip.position.set(sx * .11 * fat, .8, 0); g.add(hip);
-      add(ZG('thigh', () => new THREE.CapsuleGeometry(.08, .26, 4, 10)), pants, 0, -.19, 0, hip, fat * thin, 1, fat * thin);
+    // ---------- Beine ----------
+    const bareFoot = ty === 'sprinter' || ty === 'spitter' || Math.random() < .12, torn = Math.random() < .35;
+    const leg = (sx) => {
+      const hip = new THREE.Group(); hip.position.set(sx * .1 * W, .8, 0); g.add(hip);
+      const LA = hulk ? 1.4 : 1;
+      B.add(hip, pants, S.cap1(), 0, -.19, 0, .078 * W * LA, .42, .08 * W * LA);
       const kn = new THREE.Group(); kn.position.y = -.4; hip.add(kn);
-      add(ZG('shin', () => new THREE.CapsuleGeometry(.065, .26, 4, 10)), pants, 0, -.17, 0, kn, fat * thin, 1, fat * thin);
-      add(ZG('foot', () => new THREE.BoxGeometry(.11, .07, .24)), Math.random() < .3 ? skin : dark, 0, -.37, .05, kn);
-      hip.knee = kn; return hip; };
+      B.add(kn, torn && sx > 0 ? skin : pants, S.cap1(), 0, -.17, 0, .062 * W * LA, .39, .064 * W * LA);
+      if (torn && sx > 0) B.add(kn, pants, S.cyl(), 0, -.02, 0, .075 * W * LA, .08, .077 * W * LA);
+      if (bareFoot) { B.add(kn, skin, S.sph(), 0, -.37, .04, .05, .035, .11); for (let i = 0; i < 4; i++) B.add(kn, skin, S.sph(), -.03 + i * .02, -.38, .14, .012, .012, .02); }
+      else { B.add(kn, leather, S.box(), 0, -.37, .045, .11 * LA, .075, .25 * LA); B.add(kn, leather, S.cyl(), 0, -.31, 0, .068 * W * LA, .08, .07 * W * LA); }
+      hip.knee = kn; return hip;
+    };
     this.legL = leg(-1); this.legR = leg(1);
-    g.scale.setScalar(s); scene.add(g);
+    B.finish(this.geos);
+    g.scale.setScalar(this.scale); scene.add(g);
     if (GFX >= 2) g.traverse(o => { if (o.isMesh) o.castShadow = true; });
     // Materialien pro Zombie klonen (für Treffer-Aufblitzen)
     const clones = new Map(); this.mats = [];
     g.traverse(o => { if (!o.isMesh) return; if (!clones.has(o.material)) { const c = o.material.clone(); c.userData.c0 = c.emissive.clone(); c.userData.e0 = c.emissiveIntensity; clones.set(o.material, c); this.mats.push(c); } o.material = clones.get(o.material); });
-    if (this.belly) this.belly = this.belly; // gleiche Mesh-Referenz, Material ist schon der Klon
+    // Persönlichkeit für die Animation
+    this.limp = ty === 'walker' && Math.random() < .3 ? (Math.random() < .5 ? -1 : 1) : 0;
+    this.armStyle = ty === 'walker' ? pick(['reach', 'reach', 'hang', 'one', 'one']) : ty === 'spitter' || ty === 'bomber' ? 'hang' : hulk ? 'brute' : 'reach';
+    this.hunch = ty === 'sprinter' ? .25 : ty === 'spitter' ? .2 : rand(0, .15);
+    this.twT = rand(.3, 2); this.tw = new THREE.Vector3();
   }
-  get headPos() { if (this.headBone) { this.headBone.getWorldPosition(_hp); _hp.y += ZMODEL.headOffset * this.scale; return _hp; } return _hp.set(this.pos.x, this.pos.y + 1.72 * this.scale, this.pos.z); }
-  remove() { scene.remove(this.mesh); this.mats.forEach(m => m.dispose()); }
+  get headPos() {
+    if (this.headBone) { this.headBone.getWorldPosition(_hp); _hp.y += ZMODEL.headOffset * this.scale; return _hp; }
+    if (this.head) { this.head.updateWorldMatrix(true, false); return this.head.localToWorld(_hp.set(0, .15, .02)); }
+    return _hp.set(this.pos.x, this.pos.y + 1.72 * this.scale, this.pos.z);
+  }
+  remove() { scene.remove(this.mesh); this.mats.forEach(m => m.dispose()); this.geos?.forEach(g => g.dispose()); }
 }
 const _hp = new THREE.Vector3();
 
@@ -1297,12 +1432,14 @@ function updateZombie(z, dt) {
   if (z.dead) {
     z.deathT += dt; const k = Math.min(1, z.deathT / .45);
     if (z.rig) { if (!z.deathAnim) z.deathAnim = z.anim('death', 1, .12) ? 1 : -1; z.rig.mixer.update(dt); }
-    if (!z.rig || z.deathAnim < 0) m.rotation.x = -k * Math.PI / 2 * z.fallDir; m.position.y = z.pos.y + Math.sin(k * Math.PI) * .2 * z.scale - (z.deathT > 3 ? (z.deathT - 3) * .6 : 0);
+    if (z.spurt > 0) { z.spurt -= dt; if (Math.random() < dt * 30) { z.neckStump.getWorldPosition(_hp); blood.emit(_hp.x, _hp.y, _hp.z, rand(-.6, .6), rand(1.5, 3.5), rand(-.6, .6), rand(.3, .55), 0, 0, rand(.5, 1.1)); } }
+    if (!z.rig) poseDeathZ(z, dt);
+    else { if (z.deathAnim < 0) m.rotation.x = k * Math.PI / 2 * z.fallDir; m.position.y = z.pos.y + Math.sin(k * Math.PI) * .2 * z.scale - (z.deathT > 3 ? (z.deathT - 3) * .6 : 0); }
     if (z.deathT > 5) { z.remove(); return false; } return true;
   }
   z.t += dt;
   if (z.state === 'rise') { z.pos.y = Math.min(0, -1.9 + z.t * 1.9); if (z.t > 0.2 && Math.random() < dt * 8) dust(new THREE.Vector3(z.pos.x, .05, z.pos.z), 2);
-    if (z.rig) { z.anim('rise', 1); z.rig.mixer.update(dt); } else z.armL.rotation.x = z.armR.rotation.x = -2.6 + Math.sin(z.t * 8) * .3; if (z.pos.y >= 0) { z.state = 'move'; z.pos.y = 0; } syncZ(z); return true; }
+    if (z.rig) { z.anim('rise', 1); z.rig.mixer.update(dt); } else poseZ(z, dt, false, 0); if (z.pos.y >= 0) { z.state = 'move'; z.pos.y = 0; } syncZ(z); return true; }
   const dx = P.pos.x - z.pos.x, dz = P.pos.z - z.pos.z, dist = Math.hypot(dx, dz);
   z.attackCd -= dt; z.special -= dt;
   let mv = 0, faceX = dx, faceZ = dz, speed = z.speed;
@@ -1326,13 +1463,13 @@ function updateZombie(z, dt) {
     if (z.at > 1.3) { z.state = 'move'; z.special = rand(5, 8); }
   } else if (z.state === 'tear') {
     const w = z.window; faceX = cellC(w.x) - z.pos.x; faceZ = cellC(w.z) - z.pos.z;
-    z.tearT -= dt; if (!z.rig) { z.armL.rotation.x = -1.8 + Math.sin(z.t * 10) * .5; z.armR.rotation.x = -1.8 - Math.sin(z.t * 10) * .5; }
+    z.tearT -= dt;
     if (w.boards <= 0) z.state = 'move';
     else if (z.tearT <= 0) { z.tearT = z.type === 'sprinter' ? .7 : 1.1; removeBoard(w); }
   } else { // move
     const range = z.type === 'boss' ? 2.8 : 1.35 * Math.max(1, z.scale * .8);
     const seeNear = dist < 7 && losZ(z);
-    if (dist < range && z.attackCd <= 0 && seeNear && !P.down) { z.state = 'attack'; z.at = 0; z.hitDone = false; z.attackCd = z.type === 'boss' ? 1.6 : 1.1; }
+    if (dist < range && z.attackCd <= 0 && seeNear && !P.down) { z.state = 'attack'; z.at = 0; z.wind = z.type === 'boss' ? .7 : .45; z.hitDone = false; z.attackCd = z.type === 'boss' ? 1.6 : 1.1; }
     else if (z.type === 'spitter' && z.special <= 0 && dist < 16 && dist > 3 && los(z.headPos.clone(), camera.position)) { z.state = 'spit'; z.at = 0; z.hitDone = false; z.special = rand(3, 5); SFX.spit(z.pos); }
     else if (z.type === 'boss' && z.special <= 0 && dist > 5 && dist < 18 && los(z.headPos.clone(), camera.position, 'z')) { z.state = 'charge'; z.at = -0.5; z.hitDone = false; z.cdx = dx / dist; z.cdz = dz / dist; SFX.roar(z.pos); }
     else {
@@ -1378,26 +1515,82 @@ function updateZombie(z, dt) {
     else z.anim('idle', 1, .3);
     z.rig.mixer.update(dt);
   } else {
-  z.legL.rotation.x = Math.sin(z.phase) * sw; z.legR.rotation.x = -Math.sin(z.phase) * sw;
-  z.legL.knee.rotation.x = Math.max(0, -Math.cos(z.phase)) * sw * 1.3 + .05; z.legR.knee.rotation.x = Math.max(0, Math.cos(z.phase)) * sw * 1.3 + .05;
-  z.jaw.rotation.x = .25 + Math.max(0, Math.sin(z.t * 2.3 + z.phase * .1)) * .35;
-  z.body.rotation.x = (moving && speed > 3 ? .35 : .12) + (z.state === 'attack' ? .15 : 0);
-  if (z.state === 'attack') { const k = Math.min(1, z.at / .45); z.armL.rotation.x = z.armR.rotation.x = -1.4 - Math.sin(k * Math.PI) * 1.2; }
-  else if (z.state === 'spit') { z.headG.rotation.x = -Math.sin(Math.min(1, z.at / .55) * Math.PI) * .6; }
-  else if (z.state !== 'tear') {
-    if (speed > 3 && moving) { z.armL.rotation.x = -Math.sin(z.phase) * 1.1 - .4; z.armR.rotation.x = Math.sin(z.phase) * 1.1 - .4; }
-    else { z.armL.rotation.x = -1.45 + Math.sin(z.phase * .5) * .15; z.armR.rotation.x = -1.35 + Math.cos(z.phase * .5) * .15; }
-    z.headG.rotation.x = 0;
-  }
-  z.headG.rotation.z = Math.sin(z.t * 1.3 + z.phase * .2) * .2;
-  m.rotation.z = moving && speed < 2 ? Math.sin(z.phase) * .06 : 0;
+  poseZ(z, dt, moving, speed);
   }
   syncZ(z);
   if ((z.groanT -= dt) < 0) { z.groanT = rand(3, 8); SFX.groan(z.pos, z.type === 'koloss' || z.type === 'boss' ? .55 : z.type === 'sprinter' ? 1.4 : 1); }
   return true;
 }
+// Prozedurale Animation (ohne echtes Modell)
+function poseZ(z, dt, moving, speed) {
+  const ph = z.phase, t = z.t, k = Math.min(1, dt * 16), ty = z.type, st = z.state;
+  const R = (o, ax, v, kk = k) => { o.rotation[ax] += (v - o.rotation[ax]) * kk; };
+  const crawl = z.crawl, sprint = moving && speed > 3, sw = moving ? Math.min(1, .4 + speed * .13) : 0;
+  // Beine
+  let tl = Math.sin(ph) * sw * .8, tr = -tl, kl = Math.max(0, -Math.cos(ph)) * sw * 1.4 + .06, kr = Math.max(0, Math.cos(ph)) * sw * 1.4 + .06;
+  if (z.limp && moving) { if (z.limp < 0) { tl *= .4; kl = .04; } else { tr *= .4; kr = .04; } }
+  if (!moving && st === 'move') { tl = .05; tr = -.08; kl = kr = .1; }
+  if (st === 'attack' && !crawl) { tl = -.25; tr = .3; kl = .5; kr = .15; }
+  R(z.legL, 'x', tl); R(z.legR, 'x', tr); R(z.legL.knee, 'x', kl); R(z.legR.knee, 'x', kr);
+  // Rumpf
+  let lean = .12 + z.hunch, roll = 0, twist = 0, bob = 0;
+  if (moving) { roll = Math.sin(ph) * (.05 + (z.limp ? .1 : 0)); twist = Math.sin(ph) * .14 * sw; bob = Math.abs(Math.cos(ph)) * .045 * sw + (z.limp ? Math.max(0, Math.sin(ph) * z.limp) * .06 : 0); }
+  else { roll = Math.sin(t * .9 + z.phase0) * .04; bob = Math.sin(t * 1.6) * .01; }
+  if (sprint) lean = ty === 'sprinter' ? .75 : .4;
+  if (ty === 'boss' && st === 'charge') lean = .55;
+  // Arme
+  let aL, aR, eL, eR, zL = -.1, zR = .1, hx = 0, hz = 0, jaw = .2 + Math.max(0, Math.sin(t * 2.3 + z.phase0)) * .3;
+  const style = z.armStyle;
+  if (st === 'attack') {
+    const w = z.wind, a = z.at;
+    if (a < w) { const q = sstep(0, 1, a / w); aL = aR = lerp(-1.3, -2.7, q); eL = eR = -1.3 * q; lean -= .15 * q; zL = -.35 * q; zR = .35 * q; jaw = .7; hx = -.25 * q; }
+    else { const q = sstep(0, 1, Math.min(1, (a - w) / .14)); aL = aR = lerp(-2.7, -.7, q); eL = eR = lerp(-1.3, -.15, q); lean += .35 * q; zL = lerp(-.35, .15, q); zR = -zL; jaw = .8; hx = .2 * q; }
+    if (z.lunge) lean += .1;
+  } else if (st === 'tear') { aL = -1.8 + Math.sin(t * 10) * .5; aR = -1.8 - Math.sin(t * 10) * .5; eL = eR = -.6; jaw = .6; }
+  else if (st === 'spit') { const q = Math.min(1, z.at / .55); aL = aR = .1; eL = eR = -.2; hx = q < 1 ? -Math.sin(q * Math.PI) * .7 : .3; jaw = q < 1 ? .3 + q * .9 : 1.1; lean = q < 1 ? -.15 : .35; }
+  else if (st === 'scream') { aL = aR = .45; eL = eR = -.9; zL = -.6; zR = .6; hx = -.5; jaw = 1.2; lean = -.1; }
+  else if (st === 'rise') { aL = -2.6 + Math.sin(t * 8) * .3; aR = -2.5 - Math.sin(t * 8) * .3; eL = eR = -.4; }
+  else if (st === 'charge') { aL = aR = .8; eL = eR = -.6; zL = -.4; zR = .4; jaw = 1; }
+  else if (sprint && ty === 'sprinter') { aL = .7 - Math.sin(ph) * .5; aR = .7 + Math.sin(ph) * .5; eL = eR = -.5; zL = -.35; zR = .35; jaw = .9; }
+  else if (sprint) { aL = -Math.sin(ph) * .9 - .5; aR = Math.sin(ph) * .9 - .5; eL = eR = -1.2; }
+  else if (style === 'brute') { aL = Math.sin(ph) * .4 * sw - .2; aR = -Math.sin(ph) * .4 * sw - .2; eL = eR = -.5; zL = -.35; zR = .35; }
+  else if (style === 'hang') { aL = Math.sin(ph) * .35 * sw + .05; aR = -Math.sin(ph) * .35 * sw + .05; eL = eR = -.15; zL = -.12; zR = .12; }
+  else { const reach = -1.45 + Math.sin(ph * .5) * .12; aL = reach; aR = style === 'one' ? -Math.sin(ph) * .3 * sw + .05 : -1.35 + Math.cos(ph * .5) * .12; eL = -.25; eR = style === 'one' ? -.1 : -.3; }
+  // Kriechen: Rumpf flach, Arme ziehen
+  if (crawl) { const c = Math.sin(t * speed * 2.2 + z.phase0); lean = 1.45; aL = -2.3 + c * .55; aR = -2.3 - c * .55; eL = -.3 + Math.max(0, c) * .6; eR = -.3 + Math.max(0, -c) * .6; hx = -1.1; roll = c * .08; bob = 0; }
+  // Kopf: Zucken
+  if ((z.twT -= dt) < 0) { z.twT = rand(.4, 2.5); z.tw.set(rand(-.25, .25), rand(-.4, .4), rand(-.35, .35)); }
+  // Taumeln
+  if (z.stag > 0) { z.stag -= dt; const q = Math.sin(Math.min(1, z.stag / .45) * Math.PI); lean -= .55 * q; aL -= .6 * q; aR -= .4 * q; hx -= .4 * q; }
+  R(z.body, 'x', lean); R(z.body, 'z', roll); R(z.body, 'y', twist);
+  z.body.position.y = (crawl ? .2 : .86) - bob; if (crawl) z.body.position.z = lerp(z.body.position.z, -.3, k); 
+  R(z.armL, 'x', aL); R(z.armR, 'x', aR); R(z.armL, 'z', zL); R(z.armR, 'z', zR);
+  R(z.armL.elbow, 'x', eL); R(z.armR.elbow, 'x', eR);
+  R(z.headG, 'x', hx + z.tw.x * .5, Math.min(1, dt * 22)); R(z.headG, 'y', z.tw.y * .5 - twist, Math.min(1, dt * 22)); R(z.headG, 'z', z.tw.z * .6 + hz, Math.min(1, dt * 22));
+  R(z.jaw, 'x', jaw + (moving ? Math.sin(t * 9) * .08 : 0), Math.min(1, dt * 20));
+}
+// Prozeduraler Tod: einknicken, umkippen, liegen bleiben
+function poseDeathZ(z, dt) {
+  const m = z.mesh, d = z.deathT, k = Math.min(1, dt * 12), R = (o, ax, v, kk = k) => { o.rotation[ax] += (v - o.rotation[ax]) * kk; };
+  if (z.fling) { // Explosion: weggeschleudert
+    z.fling.y -= 18 * dt; z.pos.addScaledVector(z.fling, dt); collideCircle(z.pos, z.r, 'z');
+    if (z.pos.y <= 0) { z.pos.y = 0; z.fling.y = Math.abs(z.fling.y) > 3 ? -z.fling.y * .3 : 0; z.fling.x *= .5; z.fling.z *= .5; if (z.fling.y === 0 && Math.hypot(z.fling.x, z.fling.z) < .3) z.fling = null; }
+    z.fallA = Math.min(Math.PI / 2, z.fallA + dt * 6);
+  } else if (d > .12 || z.crawl) { z.fallV += 20 * Math.sin(Math.max(.3, z.fallA)) * dt; z.fallA += z.fallV * dt;
+    if (z.fallA >= Math.PI / 2) { z.fallA = Math.PI / 2; z.fallV = z.fallV > 1.5 ? -z.fallV * .22 : 0; } }
+  const a = z.crawl ? 0 : z.fallA, buckle = z.crawl ? 0 : sstep(0, .2, d) * (1 - sstep(.3, .7, a));
+  m.rotation.x = a * z.fallDir; m.rotation.z = a * z.fallRoll;
+  const y = Math.sin(a) * .14 * z.scale - buckle * .25 * z.scale - (d > 3 ? (d - 3) * .5 : 0);
+  m.position.set(z.pos.x, z.pos.y + y, z.pos.z); m.rotation.y = z.yaw;
+  if (z.crawl) return;
+  R(z.legL.knee, 'x', buckle * 1.3 + .1); R(z.legR.knee, 'x', buckle * 1.1 + .2); R(z.legL, 'x', -buckle * .6); R(z.legR, 'x', -buckle * .4 + .1);
+  R(z.body, 'x', .15 * z.fallDir + buckle * .3); z.body.position.y = .86;
+  const flop = z.fallDir > 0 ? -2.6 : .6; R(z.armL, 'x', lerp(-.3, flop, a / 1.57) + .2, k * .6); R(z.armR, 'x', lerp(-.2, flop * .8, a / 1.57), k * .6);
+  R(z.armL, 'z', -.5); R(z.armR, 'z', .3); R(z.armL.elbow, 'x', -.3); R(z.armR.elbow, 'x', -.8);
+  R(z.headG, 'x', z.fallDir > 0 ? -.4 : .5, k * .5); R(z.jaw, 'x', .7);
+}
 function syncZ(z) { const inWin = at(cellOf(z.pos.x), cellOf(z.pos.z)) === 'W' ? .45 : 0; z.wy = lerp(z.wy || 0, inWin, .2);
-  z.mesh.position.set(z.pos.x, z.pos.y + z.wy + (z.state === 'move' && z.speed < 2 ? Math.abs(Math.sin(z.phase)) * .04 : 0), z.pos.z); z.mesh.rotation.y = z.yaw; }
+  z.mesh.position.set(z.pos.x, z.pos.y + z.wy, z.pos.z); z.mesh.rotation.y = z.yaw; }
 function losZ(z) { // zwei parallele Strahlen (Zombie-Breite)
   const a = new THREE.Vector3(z.pos.x, 1, z.pos.z), b = new THREE.Vector3(P.pos.x, 1, P.pos.z);
   const dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, nx = -dz / l * z.r, nz = dx / l * z.r;
@@ -1444,10 +1637,18 @@ function hurtZombie(z, dmg, head, kind) {
   if (G.insta > 0 && z.type === 'boss') dmg *= 1.5;
   z.hp -= dmg; z.hitFlash = .06;
   if (z.hp <= 0) { killZombie(z, head, kind); return 'kill'; }
+  const frac = dmg / z.maxHp, hulk = z.type === 'koloss' || z.type === 'boss';
+  if (!hulk && (frac > .28 || kind === 'explosive' || kind === 'melee') && z.state !== 'rise') { z.stag = .45; if (z.state === 'attack' && z.at < z.wind) { z.state = 'move'; z.attackCd = .4; } }
+  if (!z.rig && !z.crawl && !hulk && z.type !== 'bomber' && kind === 'explosive' && frac > .15 && Math.random() < .65) makeCrawler(z);
   return 'hit';
 }
 function killZombie(z, head, kind) {
-  if (z.dead) return; z.dead = true; z.fallDir = Math.random() < .5 ? 1 : -1; z.deathT = 0;
+  if (z.dead) return; z.dead = true; z.fallDir = Math.random() < .6 ? -1 : 1; z.deathT = 0; z.fallA = 0; z.fallV = 0; z.fallRoll = rand(-.18, .18);
+  if (z.crawl) z.fallDir = 1;
+  if (kind === 'explosive' && z.blastFrom && !z.rig) { const bx = z.pos.x - z.blastFrom.x, bz = z.pos.z - z.blastFrom.z, bl = Math.hypot(bx, bz) || 1, f = rand(4, 7) / Math.sqrt(z.scale);
+    z.fling = new THREE.Vector3(bx / bl * f, rand(4, 6.5), bz / bl * f); z.yaw = Math.atan2(-bx, -bz); z.fallDir = -1;
+    for (const a of [z.armL, z.armR]) if (Math.random() < .45) severArm(z, a);
+    if (Math.random() < .3) head = true; }
   const self = kind === 'self';
   if (!self) {
     G.kills++; if (head) G.heads++;
@@ -1457,12 +1658,18 @@ function killZombie(z, head, kind) {
     const zc = (cls().zed || 1) * (head ? .07 : .02) + (G.killStreak >= 4 ? .1 : 0);
     if (G.zedCd <= 0 && Math.random() < zc) startZed();
   }
-  if (head) { bloodBurst(z.headPos, 30, 3); if (z.headBone) z.headBone.scale.setScalar(.001); else if (z.head) z.head.visible = false; }
+  if (head) { bloodBurst(z.headPos, 30, 3); if (z.headBone) z.headBone.scale.setScalar(.001); else if (z.head) { z.head.visible = false; z.neckStump.visible = true; z.spurt = 1.2; } }
   bloodBurst(new THREE.Vector3(z.pos.x, 1.1 * z.scale, z.pos.z), 16, 2);
   splat(z.pos.x, z.pos.z, z.scale * (z.type === 'boss' ? 2.5 : 1.2));
   if (z.type === 'bomber') explode(new THREE.Vector3(z.pos.x, 1, z.pos.z), 300 + G.wave * 25, 3.8, 'bomber');
   if (z.type === 'boss') { spawnDrop('ammo', z.pos); announce('SCHLÄCHTER BESIEGT', '+2500', 3, '#e6b84a'); }
   else if (!self && G.drops < 4 && Math.random() < .03) { G.drops++; spawnDrop(weighted([['ammo', 3], ['insta', 2], ['double', 2.5], ['nuke', 1.5], ['carp', 1.2]]), z.pos); }
+}
+function severArm(z, a) { if (!a.elbow.visible) return; a.elbow.visible = false; a.stump.visible = true; a.stump.parent.remove(a.stump); a.add(a.stump); a.stump.position.y = -.31;
+  a.getWorldPosition(_hp); bloodBurst(_hp, 12, 2.5); }
+function makeCrawler(z) {
+  z.crawl = true; z.legL.visible = z.legR.visible = false; z.speed = Math.min(z.speed, 1.4) * .7; z.r = .3 * z.scale; z.hunch = 0;
+  bloodBurst(new THREE.Vector3(z.pos.x, .5, z.pos.z), 24, 3); splat(z.pos.x, z.pos.z, 1.2); if (z.state === 'tear' || z.state === 'attack') z.state = 'move';
 }
 function hurtPlayer(dmg, src, silent = false) {
   if (P.down || G.state !== 'playing') return;
@@ -1484,7 +1691,7 @@ function explode(p, dmg, radius, source) {
   const em = source === 'bomber' ? 1 : (cls().dmg?.explosive || 1);
   let hits = 0;
   for (const z of zombies) { if (z.dead) continue; const d = Math.hypot(z.pos.x - p.x, z.pos.z - p.z, (z.pos.y + 1) - p.y);
-    if (d < radius && los(p, new THREE.Vector3(z.pos.x, z.pos.y + 1, z.pos.z))) { const r = hurtZombie(z, dmg * em * (1 - d / radius * .6), false, 'explosive'); if (r !== 'none') hits++; if (source !== 'bomber' && r === 'hit') addPoints(10); } }
+    if (d < radius && los(p, new THREE.Vector3(z.pos.x, z.pos.y + 1, z.pos.z))) { z.blastFrom = p; const r = hurtZombie(z, dmg * em * (1 - d / radius * .6), false, 'explosive'); if (r !== 'none') hits++; if (source !== 'bomber' && r === 'hit') addPoints(10); } }
   if (hits && source !== 'bomber') hitmarker('');
   const dP = Math.hypot(P.pos.x - p.x, P.pos.z - p.z, 1 - p.y);
   if (dP < radius) { let selfMult = source === 'bomber' ? 1 : .3 * (cls().selfDmg ?? 1); const pd = (source === 'bomber' ? 45 * diff().dmg : 60) * selfMult * (1 - dP / radius); if (pd > 1) hurtPlayer(pd, null); }
@@ -1556,7 +1763,8 @@ function rayZombies(o, d, maxT) {
   const res = [];
   for (const z of zombies) { if (z.dead || z.pos.y < -1.2) continue; const s = z.scale;
     const th = raySphere(o, d, z.headPos, (z.type === 'spitter' ? .26 : .21) * s);
-    const tb = rayCyl(o, d, z.pos.x, z.pos.z, .3 * s * (z.type === 'bomber' || z.type === 'koloss' ? 1.3 : 1), z.pos.y, z.pos.y + 1.52 * s);
+    const tb = z.crawl ? rayCyl(o, d, z.pos.x + Math.sin(z.yaw) * .15 * s, z.pos.z + Math.cos(z.yaw) * .15 * s, .42 * s, z.pos.y, z.pos.y + .5 * s)
+      : rayCyl(o, d, z.pos.x, z.pos.z, .3 * s * (z.type === 'bomber' || z.type === 'koloss' ? 1.3 : 1), z.pos.y, z.pos.y + 1.52 * s);
     const t = Math.min(th, tb); if (t < maxT) res.push({ z, t, head: th <= tb }); }
   return res.sort((a, b) => a.t - b.t);
 }
@@ -2047,7 +2255,7 @@ $('loading').remove(); if (!composer) $('game').classList.add('nopost');
 loop();
 
 // Debug-/Testzugriff
-window.__tw = { G, P, zombies, camera, rayZombies, rayGrid, THREE, startGame, spawnZombie, giveWeapon, WINDOWS, DOORS, openDoor, addPoints, startWave };
+window.__tw = { G, P, zombies, camera, rayZombies, rayGrid, THREE, startGame, spawnZombie, giveWeapon, WINDOWS, DOORS, openDoor, addPoints, startWave, hurtZombie, makeCrawler, killZombie };
 </script>
 </body>
 </html>
