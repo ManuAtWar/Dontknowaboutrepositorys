@@ -645,7 +645,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
   const setOwner = (t, o) => { S.owner[t] = o; terrCache = null; };
   const budEff = t => Math.max(C[t].bud, C[t].gdp * 0.004, 0.002);
   const ownerBud = o => terrOf(o).reduce((s, t) => s + budEff(t), 0);
-  const deployShare = (o, t) => { const ts = terrOf(o); if (ts.length <= 1) return 1; return Math.min(1, 0.35 + 0.65 * budEff(t) / ownerBud(o)); };
+  const deployShare = (o, t) => { const ts = terrOf(o); if (ts.length <= 1 || (S && o === S.P && t === S.P)) return 1; return Math.min(1, 0.35 + 0.65 * budEff(t) / ownerBud(o)); };
   const ownerName = o => S && o === S.P ? (CFG.name || `Reich ${C[S.P].n}`) : C[o].n;
   const avail = () => { const m = S.pools[S.P].m, o = zero(); KEYS.forEach(k => { o[k] = Math.max(0, (m[k] || 0) - (S.used[k] || 0)); }); return o; };
   const income = () => {
@@ -736,7 +736,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
 
     const atk = landP(commit, tA) * landCap * mA * r(0.85, 1.15);
     const militia = c.pop * 0.4;
-    const defv = (landP(dm, tD) + (dm.res || 0) * U.res.w * q(tD) + militia) * c.ter * 1.15 * (1 + 0.25 * F.w) * mD * r(0.85, 1.15);
+    const defv = (landP(dm, tD) + (dm.res || 0) * U.res.w * q(tD) + militia) * c.ter * 1.15 * (1 + 0.25 * F.w) * mD * (def === S.P && tgt === S.P ? 1.5 : 1 /* the player's homeland fights hardest */) * r(0.85, 1.15);
     const tot = atk + defv || 1;
     const ratio = atk / Math.max(0.01, defv);
     addLoss(rep.lossA, commit, LAND, 0.3 * (defv / tot) * r(0.7, 1.3));
@@ -864,7 +864,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
           let score = (Math.sqrt(C[t].gdp) + 4 + C[t].pop * 0.05) / defS;
           if (rr.type === 'land') score *= 1.6;
           else { if (rr.d > 1500) continue; score *= 0.5 / (1 + rr.d / 600); }
-          if (ow === P) score *= 1 + Math.min(2.5, S.tension * 0.08 + playerN * 0.04); // the leader becomes everyone's target
+          if (ow === P) score *= 1 + Math.min(1, S.tension * 0.04 + playerN * 0.02); // the leader becomes everyone's target
           cands.push({ t, rr, score });
         }
         cands.sort((a, b) => b.score - a.score);
@@ -998,6 +998,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
 
   function battleEvent(rep) {
     const P = S.P, o = rep.att, t = rep.tgt;
+    if (rep.def === P && t === P && !rep.conquered) return { type: 'bad', text: `⚠ ${C[o].n} greift dein Kernland ${C[t].n} an – schon ${pct(rep.progress)} erobert! Bei 100 % fällt es. Verstärke jetzt deine Armee.` };
     if (rep.def === P) return { type: 'bad', text: rep.conquered ? `${C[o].n} hat ${C[t].n} von dir erobert!` : `${C[o].n} greift ${C[t].n} an – Fortschritt des Gegners ${pct(rep.progress)}.` };
     if (rep.conquered) return { type: 'info', text: `${ownerName(o)} erobert ${C[t].n}${rep.prevOwner !== t ? ` (bisher ${ownerName(rep.prevOwner)})` : ''}.` };
     if (rep.gain > 0) return { type: 'info', text: `${C[o].n} greift ${C[t].n} an (${pct(rep.progress)}).` };
@@ -2335,6 +2336,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
 
   function startGame(i) {
     newGame(i);
+    if (CFG.ui === 'simple') S.autoBuy = true; // simple mode keeps the army topped up unless the player turns it off
     save();
     startEl.hidden = true;
     audio();
