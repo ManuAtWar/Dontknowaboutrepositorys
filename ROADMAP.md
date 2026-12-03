@@ -13,7 +13,8 @@ Browser-Version (Three.js), schnell testbar, läuft per Doppelklick.
 - [x] Grundspiel: Wellen, Punkte, Türen, Barrikaden, Wandwaffen, Zufallskiste, Perks, Verstärker
 - [x] Händler, Klassen, Panzerung, Zeitlupe, Spezialgegner, Boss
 - [x] Realistischere Grafik: PBR-Materialien, Schatten, Bloom, Nebel, Lichtkegel, Grafikstufen
-- [ ] Detailliertere Waffenmodelle (Nachladeanimationen, Visiere)
+- [x] Nachladeanimationen (Magazin, Verschluss, Patrone für Patrone)
+- [ ] Detailliertere Waffenmodelle (Visiere, Aufsätze)
 - [x] Ladesystem für echte animierte Zombie-Modelle (FBX/glTF, Mixamo-kompatibel)
 - [ ] Zombie-Modelle von Mixamo herunterladen und hochladen
 - [ ] Bessere Sounds (echte Aufnahmen statt synthetisch), Musik
@@ -67,3 +68,4 @@ Browser-Version (Three.js), schnell testbar, läuft per Doppelklick.
 | 17.11.2026 | Projekt gestartet – erstes spielbares Totenwacht im Browser |
 | 20.11.2026 | Grafik-Update: realistische Materialien, Schatten, Filmeffekte, neue Zombies |
 | 26.11.2026 | Ladesystem für echte animierte Zombie-Modelle eingebaut |
+| 03.12.2026 | Neue Zombie-Designs mit Outfits und Kriechern, schlauere KI, echte Nachladeanimationen |

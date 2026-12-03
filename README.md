@@ -77,7 +77,10 @@ Munitionskiste · Todesstoß (One-Hit-Kills) · Doppelte Punkte · Feuersturm (t
   - Hoch: zusätzlich weiche Schatten (Taschenlampe, Mond) und Umgebungsverschattung (GTAO)
   - Ultra: höhere Auflösung, schärfere Schatten, Schatten auch von Deckenlampen
 - Atmosphäre: Hängelampen mit Lichtkegeln, schwebender Staub, Bodennebel, Sternenhimmel mit Mond, Spiegelungen auf Metall und Pfützen.
-- Zombies mit Knie- und Ellbogengelenken, beweglichem Kiefer und leuchtenden Augen.
+- Zombies in verschiedenen Outfits (Arbeiter, Soldat, Arzt, Anzug, Zivilist) mit Zähnen, Kiefer, Haaren und freiliegenden Rippen; jeder Typ hat eigene Merkmale (Bomber mit Gasflasche, Koloss mit Eisenmaske, Schlächter mit Sack-Kapuze und Fleischerbeil).
+- Lebendige Animationen: Hinken, Kopfzucken, Ausholen vor dem Schlag, Taumeln bei harten Treffern, echtes Umkippen beim Tod. Kopfschüsse köpfen, Explosionen reißen Arme ab, schleudern Körper weg oder machen Zombies zu Kriechern.
+- Zombie-KI: Wegfindung mit Diagonalen und abgekürzten Ecken, Flankieren, Vorhalten auf laufende Spieler, Ausfallschritte. Sprinter schreien beim ersten Sichtkontakt und schlagen Haken, wenn man auf sie zielt; Spucker halten Abstand; festhängende Zombies weichen aus.
+- Nachladeanimationen: Magazin raus und rein, bei leerem Magazin fällt es zu Boden und der Verschluss wird gezogen, die Pistole bleibt offen, das LMG öffnet den Deckel, die Schrotflinte lädt Patrone für Patrone (mit Schuss unterbrechbar) und pumpt nach jedem Schuss. Hülsen fliegen, jeder Handgriff hat ein Geräusch, ein Balken zeigt den Fortschritt.
 - **Echte animierte Zombie-Modelle (optional):** Figuren und Animationen (z. B. von Mixamo) in `models/zombie/` ablegen und mit `python3 tools/embed-models.py` verpacken – Anleitung in [`models/zombie/README.md`](models/zombie/README.md). Animationen für Gehen, Rennen, Angriff, Sterben, Schreien, Aufstehen werden automatisch erkannt; Kopfschüsse treffen den echten Kopf-Knochen. Ohne Modelle werden die eingebauten Zombies benutzt.
 - Pfadfindung der Untoten über ein Flussfeld auf dem Kartenraster.
 - Einstellungen und Rekord werden im `localStorage` des Browsers gespeichert.
