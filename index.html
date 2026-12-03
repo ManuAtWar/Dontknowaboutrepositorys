@@ -514,21 +514,50 @@ function los(a, b, kind = 'b') {
   return rayGrid(a, d, len, kind) >= len - 0.01;
 }
 
-// Flussfeld (Pfadfindung)
-const flow = new Int16Array(MW * MH);
+// Flussfeld (Pfadfindung): Dijkstra mit 8 Nachbarn (gerade 10, diagonal 14)
+const flow = new Int32Array(MW * MH);
 function zPass(x, z) { const c = at(x, z); if (c === '.' || c === 'S' || c === 'W') return true; if (c === 'D') return doorAt.get(x + ',' + z).open; return false; }
 let flowCell = -1;
+const NB8 = [[1, 0, 10], [-1, 0, 10], [0, 1, 10], [0, -1, 10], [1, 1, 14], [1, -1, 14], [-1, 1, 14], [-1, -1, 14]];
+const diagOk = (x, z, ox, oz) => zPass(x + ox, z) && zPass(x, z + oz) && !'WS'.includes(at(x + ox, z)) && !'WS'.includes(at(x, z + oz)) && !'WS'.includes(at(x, z));
 function computeFlow(px, pz) {
-  flow.fill(-1); const q = new Int32Array(MW * MH); let h = 0, tl = 0;
-  flow[pz * MW + px] = 0; q[tl++] = pz * MW + px;
-  while (h < tl) {
-    const c = q[h++], x = c % MW, z = (c / MW) | 0, d = flow[c];
-    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const nx = x + dx, nz = z + dz; if (nx < 0 || nz < 0 || nx >= MW || nz >= MH) continue;
-      const ni = nz * MW + nx; if (flow[ni] >= 0 || !zPass(nx, nz)) continue;
-      flow[ni] = d + 1; q[tl++] = ni;
-    }
+  flow.fill(-1); const heap = [], push = (c, d) => { heap.push([d, c]); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = i * 2 + 1, r = l + 1; let m = i;
+    if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+  const dist = new Int32Array(MW * MH).fill(1 << 30); dist[pz * MW + px] = 0; push(pz * MW + px, 0);
+  while (heap.length) {
+    const [d, c] = pop(); if (d > dist[c]) continue; flow[c] = d; const x = c % MW, z = (c / MW) | 0;
+    for (const [ox, oz, w] of NB8) { const nx = x + ox, nz = z + oz; if (nx < 0 || nz < 0 || nx >= MW || nz >= MH || !zPass(nx, nz)) continue;
+      if (ox && oz && !diagOk(x, z, ox, oz)) continue;
+      const ni = nz * MW + nx, nd = d + w + (at(nx, nz) === 'W' ? 6 : 0); if (nd < dist[ni]) { dist[ni] = nd; push(ni, nd); } }
   }
+}
+// bester Nachbar entlang des Flussfelds
+function flowStep(cx, cz) {
+  const here = flow[cz * MW + cx]; let best = here, bx = cx, bz = cz;
+  for (const [ox, oz] of NB8) { const nx = cx + ox, nz = cz + oz; if (nx < 0 || nz < 0 || nx >= MW || nz >= MH) continue;
+    const f = flow[nz * MW + nx]; if (f < 0 || f >= best) continue; if (ox && oz && !diagOk(cx, cz, ox, oz)) continue; best = f; bx = nx; bz = nz; }
+  return [bx, bz];
+}
+const _wa = new THREE.Vector3(), _wb = new THREE.Vector3(), _wd = new THREE.Vector3();
+function walkLine(ax, az, bx, bz, r) { // freier Weg (zwei Strahlen in Zombie-Breite)?
+  const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz); if (l < .01) return true; const nx = -dz / l * r, nz = dx / l * r;
+  _wd.set(dx / l, 0, dz / l);
+  return rayGrid(_wa.set(ax + nx, 1, az + nz), _wd, l, 'z') >= l - .01 && rayGrid(_wb.set(ax - nx, 1, az - nz), _wd, l, 'z') >= l - .01;
+}
+// Wegpunkt: dem Fluss mehrere Zellen voraus folgen und Ecken abkürzen, solange der Weg frei ist
+function nextWaypoint(z) {
+  let cx = cellOf(z.pos.x), cz = cellOf(z.pos.z); if (flow[cz * MW + cx] < 0) return null;
+  let tx = null, tz = null, first = null;
+  for (let i = 0; i < 5; i++) {
+    const [nx, nz] = flowStep(cx, cz); if (nx === cx && nz === cz) break;
+    if (!first) first = [nx, nz];
+    const w = windowAt.get(nx + ',' + nz); if (w && w.boards > 0) { if (i === 0) return { x: cellC(nx), z: cellC(nz), win: w }; break; }
+    if (i > 0 && !walkLine(z.pos.x, z.pos.z, cellC(nx), cellC(nz), z.r * .9)) break;
+    tx = cellC(nx); tz = cellC(nz); cx = nx; cz = nz;
+  }
+  if (tx === null) { if (!first) return null; tx = cellC(first[0]); tz = cellC(first[1]); }
+  return { x: tx, z: tz, win: null };
 }
 
 // =====================================================================
@@ -1209,7 +1238,7 @@ class Zombie {
     this.maxHp = this.hp = hp; this.speed = speed; this.pos = new THREE.Vector3(x, rising ? -1.9 : 0, z);
     this.state = rising ? 'rise' : 'move'; this.t = 0; this.attackCd = 0; this.phase = Math.random() * 6; this.groanT = rand(1, 6);
     this.dead = false; this.deathT = 0; this.r = 0.33 * this.scale; this.yaw = 0; this.hitFlash = 0; this.special = 0; this.enraged = false;
-    this.dmg = T.dmg * diff().dmg; this.tearT = 0; this.window = null; this.phase0 = Math.random() * 6; this.stag = 0; this.wind = .45;
+    this.dmg = T.dmg * diff().dmg; this.tearT = 0; this.window = null; this.phase0 = Math.random() * 6; this.stag = 0; this.wind = .45; this.vx = 0; this.vz = 0; this.flank = rand(-.9, .9); this.born = G.time;
     this.build();
   }
   buildRig() {
@@ -1392,17 +1421,18 @@ class Zombie {
 const _hp = new THREE.Vector3();
 
 function zombieHp(w) { let h = w < 10 ? 110 + 75 * (w - 1) : (110 + 75 * 8) * Math.pow(1.1, w - 9); return h * diff().hp; }
-function spawnZombie(forceType) {
+function pickSpawnPos(relocate = false) {
   // aktive Fenster nach Nähe gewichten
   const cands = [];
-  for (const w of WINDOWS) if (AREAS[w.area].active) { const d = Math.hypot(cellC(w.sx) - P.pos.x, cellC(w.sz) - P.pos.z); cands.push([w, 1 / (1 + (d / 14) ** 2)]); }
-  let x, z;
-  const hofSpawn = AREAS[1].active && Math.random() < .25;
-  if (hofSpawn) {
+  for (const w of WINDOWS) if (AREAS[w.area].active) { const d = Math.hypot(cellC(w.sx) - P.pos.x, cellC(w.sz) - P.pos.z); if (relocate && d < 8) continue; cands.push([w, 1 / (1 + (d / 14) ** 2)]); }
+  if (!relocate && AREAS[1].active && Math.random() < .25) {
     for (let tries = 0; tries < 20; tries++) { const cx = 7 + (Math.random() * 19 | 0), cz = 2 + (Math.random() * 7 | 0);
-      if (at(cx, cz) === '.' && Math.hypot(cellC(cx) - P.pos.x, cellC(cz) - P.pos.z) > 12) { x = cellC(cx) + rand(-.5, .5); z = cellC(cz) + rand(-.5, .5); break; } }
+      if (at(cx, cz) === '.' && Math.hypot(cellC(cx) - P.pos.x, cellC(cz) - P.pos.z) > 12) return [cellC(cx) + rand(-.5, .5), cellC(cz) + rand(-.5, .5)]; }
   }
-  if (x === undefined) { if (!cands.length) return false; const w = weighted(cands); x = cellC(w.sx) + rand(-.4, .4); z = cellC(w.sz) + rand(-.4, .4); }
+  if (!cands.length) return null; const w = weighted(cands); return [cellC(w.sx) + rand(-.4, .4), cellC(w.sz) + rand(-.4, .4)];
+}
+function spawnZombie(forceType) {
+  const sp = pickSpawnPos(); if (!sp) return false; const [x, z] = sp;
   const wv = G.wave, base = zombieHp(wv);
   let type = forceType;
   if (!type) {
@@ -1450,11 +1480,14 @@ function updateZombie(z, dt) {
   if (z.type === 'bomber' && dist < 1.7 && !P.down) { killZombie(z, false, 'self'); return true; }
 
   if (z.state === 'attack') {
-    z.at += dt; const wind = z.type === 'boss' ? .7 : .45;
+    z.at += dt; const wind = z.wind;
+    if (z.lunge && z.at < wind + .1 && dist > .8) { const ls = 3.2 * diff().spd; z.pos.x += dx / dist * ls * dt; z.pos.z += dz / dist * ls * dt; }
     if (z.at >= wind && !z.hitDone) { z.hitDone = true;
       if (z.type === 'boss') { G.shake = .6; SFX.explosion(z.pos); dust(z.pos.clone().setY(.1), 25); if (dist < 3.4) hurtPlayer(z.dmg, z); }
-      else if (dist < 1.75 * Math.max(1, z.scale * .85)) hurtPlayer(z.dmg, z); }
+      else if (dist < (z.lunge ? 2.1 : 1.75) * Math.max(1, z.scale * .85) && losZ(z)) hurtPlayer(z.dmg * (z.crawl ? .6 : 1), z); }
     if (z.at >= wind + .4) z.state = 'move';
+  } else if (z.state === 'scream') {
+    z.at += dt; if (z.at > .8) z.state = 'move';
   } else if (z.state === 'spit') {
     z.at += dt; if (z.at > .55 && !z.hitDone) { z.hitDone = true; throwAcid(z); } if (z.at > 1) z.state = 'move';
   } else if (z.state === 'charge') {
@@ -1467,35 +1500,55 @@ function updateZombie(z, dt) {
     if (w.boards <= 0) z.state = 'move';
     else if (z.tearT <= 0) { z.tearT = z.type === 'sprinter' ? .7 : 1.1; removeBoard(w); }
   } else { // move
-    const range = z.type === 'boss' ? 2.8 : 1.35 * Math.max(1, z.scale * .8);
-    const seeNear = dist < 7 && losZ(z);
-    if (dist < range && z.attackCd <= 0 && seeNear && !P.down) { z.state = 'attack'; z.at = 0; z.wind = z.type === 'boss' ? .7 : .45; z.hitDone = false; z.attackCd = z.type === 'boss' ? 1.6 : 1.1; }
+    const range = z.type === 'boss' ? 2.8 : z.crawl ? 1.1 : 1.35 * Math.max(1, z.scale * .8);
+    if ((z.seeT = (z.seeT || 0) - dt) <= 0) { z.seeT = rand(.15, .3); z.sees = dist < 18 && losZ(z); if (z.sees) z.lastSeen = G.time; }
+    const seeNear = dist < 7 && z.sees;
+    if (z.type === 'sprinter' && z.sees && !z.screamed && dist > 5) { z.screamed = true; z.state = 'scream'; z.at = 0; SFX.roar(z.pos); }
+    else if (dist < range && z.attackCd <= 0 && seeNear && !P.down) { z.state = 'attack'; z.at = 0; z.wind = z.type === 'boss' ? .7 : z.type === 'sprinter' ? .28 : z.crawl ? .35 : .45; z.lunge = !z.crawl && z.type !== 'boss' && Math.random() < .3; z.hitDone = false; z.attackCd = z.type === 'boss' ? 1.6 : 1.1; }
     else if (z.type === 'spitter' && z.special <= 0 && dist < 16 && dist > 3 && los(z.headPos.clone(), camera.position)) { z.state = 'spit'; z.at = 0; z.hitDone = false; z.special = rand(3, 5); SFX.spit(z.pos); }
     else if (z.type === 'boss' && z.special <= 0 && dist > 5 && dist < 18 && los(z.headPos.clone(), camera.position, 'z')) { z.state = 'charge'; z.at = -0.5; z.hitDone = false; z.cdx = dx / dist; z.cdz = dz / dist; SFX.roar(z.pos); }
     else {
-      mv = 1; let tx, tz;
-      if (seeNear || dist < 1.2) { tx = P.pos.x; tz = P.pos.z; }
-      else {
-        const cx = cellOf(z.pos.x), cz = cellOf(z.pos.z), here = flow[cz * MW + cx];
-        if (here < 0) { tx = P.pos.x; tz = P.pos.z; }
-        else {
-          let best = here, bx = cx, bz = cz;
-          for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-            const nx = cx + ox, nz = cz + oz; if (nx < 0 || nz < 0 || nx >= MW || nz >= MH) continue;
-            const f = flow[nz * MW + nx]; if (f < 0) continue;
-            if (ox && oz && (!zPass(cx + ox, cz) || !zPass(cx, cz + oz) || at(cx + ox, cz) === 'W' || at(cx, cz + oz) === 'W')) continue;
-            const score = f + (ox && oz ? .4 : 0); if (score < best) { best = score; bx = nx; bz = nz; }
-          }
-          const w = windowAt.get(bx + ',' + bz);
-          if (w && w.boards > 0 && at(cx, cz) === 'S') { z.state = 'tear'; z.window = w; z.tearT = .5; mv = 0; }
-          tx = cellC(bx); tz = cellC(bz);
-          if (bx === cx && bz === cz) { tx = P.pos.x; tz = P.pos.z; }
+      mv = 1; let tx = P.pos.x, tz = P.pos.z, ux = 0, uz = 0; // ux/uz: Zusatzrichtung (Ausweichen, Flankieren)
+      const px = -dz / (dist || 1), pz = dx / (dist || 1);
+      if ((z.sees && dist < 12) || dist < 1.2) {
+        const lead = clamp(dist / Math.max(1, speed), 0, .7) * .5; tx += P.vel.x * lead; tz += P.vel.z * lead;
+        if (dist > 1.8 && dist < 8 && z.type !== 'boss') { const off = z.flank * Math.min(1.8, (dist - 1.6) * .45); if (walkLine(z.pos.x, z.pos.z, tx + px * off, tz + pz * off, z.r)) { tx += px * off; tz += pz * off; } }
+        if (z.type === 'spitter' && dist < 5) { tx = z.pos.x - dx; tz = z.pos.z - dz; speed *= .9; }
+        else if (z.type === 'spitter' && dist < 11) { tx = z.pos.x + px * z.flank * 3; tz = z.pos.z + pz * z.flank * 3; speed *= .7; }
+        if (z.type === 'bomber' && dist < 7) speed = Math.max(speed, 4.4 * diff().spd);
+        if (z.type === 'sprinter' && dist > 4 && dist < 16) { // sieht den Lauf auf sich gerichtet -> Haken schlagen
+          z.dodgeCd = (z.dodgeCd || 0) - dt;
+          if (z.dodgeCd <= 0) { camera.getWorldDirection(_wd); const ax = -dx / dist, az = -dz / dist; if (_wd.x * ax + _wd.z * az > .985 / Math.hypot(_wd.x, _wd.z)) { z.dodge = .32; z.dodgeS = Math.random() < .5 ? -1 : 1; z.dodgeCd = rand(1.4, 2.8); } }
         }
+      } else {
+        const wp = nextWaypoint(z);
+        if (wp) { tx = wp.x; tz = wp.z;
+          if (wp.win && at(cellOf(z.pos.x), cellOf(z.pos.z)) === 'S' && !z.crawl) { z.state = 'tear'; z.window = wp.win; z.tearT = .5; mv = 0; } }
+        // zu weit weg und lange ungesehen: an einem näheren Fenster neu auftauchen
+        const here = flow[cellOf(z.pos.z) * MW + cellOf(z.pos.x)];
+        if (z.type !== 'boss' && (here > 280 || here < 0) && G.time - (z.lastSeen ?? z.born ?? 0) > 7 && !z.relocated) {
+          const sp = pickSpawnPos(true); if (sp && flow[cellOf(sp[1]) * MW + cellOf(sp[0])] >= 0 && flow[cellOf(sp[1]) * MW + cellOf(sp[0])] < here - 40) {
+            z.relocated = true; z.pos.set(sp[0], -1.9, sp[1]); z.state = 'rise'; z.t = 0; z.vx = z.vz = 0; syncZ(z); return true; } }
       }
-      if (mv) { const ddx = tx - z.pos.x, ddz = tz - z.pos.z, l = Math.hypot(ddx, ddz) || 1; faceX = ddx; faceZ = ddz;
-        if (dist < .9) mv = 0;
-        z.pos.x += ddx / l * speed * dt * mv; z.pos.z += ddz / l * speed * dt * mv; }
-    }
+      if (z.dodge > 0) { z.dodge -= dt; ux += px * z.dodgeS * 7.5; uz += pz * z.dodgeS * 7.5; }
+      if (z.unstuck > 0) { z.unstuck -= dt; ux += z.usx * speed; uz += z.usz * speed; }
+      if (mv) { const ddx = tx - z.pos.x, ddz = tz - z.pos.z, l = Math.hypot(ddx, ddz) || 1;
+        let wx = ddx / l * speed, wz = ddz / l * speed;
+        if (dist < .9 && !(z.type === 'spitter')) { wx = wz = 0; }
+        if (ux || uz) { wx = wx * .3 + ux; wz = wz * .3 + uz; }
+        // weiche Trennung von Nachbarn
+        for (const o of zombies) { if (o === z || o.dead || o.state === 'rise') continue; const ox = z.pos.x - o.pos.x, oz = z.pos.z - o.pos.z, d2 = ox * ox + oz * oz, rr = (z.r + o.r) * 1.5;
+          if (d2 < rr * rr && d2 > 1e-6) { const d = Math.sqrt(d2), f = (rr - d) / rr * speed * .8; wx += ox / d * f; wz += oz / d * f; } }
+        const acc = z.type === 'sprinter' ? 10 : z.type === 'koloss' || z.type === 'boss' ? 4 : 7, a = Math.min(1, dt * acc);
+        z.vx += (wx - z.vx) * a; z.vz += (wz - z.vz) * a;
+        const vs = Math.hypot(z.vx, z.vz), vmax = Math.max(speed, ux || uz ? 7.5 : 0) * 1.1; if (vs > vmax) { z.vx *= vmax / vs; z.vz *= vmax / vs; }
+        z.pos.x += z.vx * dt; z.pos.z += z.vz * dt;
+        faceX = (z.sees && dist < 8) ? dx : z.vx || ddx; faceZ = (z.sees && dist < 8) ? dz : z.vz || ddz;
+        mv = clamp(vs / Math.max(.5, speed), 0, 1); speed = Math.max(vs, .3);
+        // festgefahren? kurz seitlich ausweichen
+        if ((z.stuckT = (z.stuckT ?? 1) - dt) <= 0) { z.stuckT = 1; const moved = Math.hypot(z.pos.x - (z.lx ?? 0), z.pos.z - (z.lz ?? 0)); z.lx = z.pos.x; z.lz = z.pos.z;
+          if (moved < .25 && dist > 1.5 && z.state === 'move') { const s = Math.random() < .5 ? -1 : 1; z.unstuck = .6; z.usx = px * s - dx / dist * .3; z.usz = pz * s - dz / dist * .3; } }
+      } }
   }
   if (z.state === 'charge' && z.at > 0) { z.pos.x += z.cdx * speed * dt; z.pos.z += z.cdz * speed * dt; }
   // Trennung
@@ -2255,7 +2308,7 @@ $('loading').remove(); if (!composer) $('game').classList.add('nopost');
 loop();
 
 // Debug-/Testzugriff
-window.__tw = { G, P, zombies, camera, rayZombies, rayGrid, THREE, startGame, spawnZombie, giveWeapon, WINDOWS, DOORS, openDoor, addPoints, startWave, hurtZombie, makeCrawler, killZombie };
+window.__tw = { G, P, zombies, camera, rayZombies, rayGrid, THREE, startGame, spawnZombie, giveWeapon, WINDOWS, DOORS, openDoor, addPoints, startWave, hurtZombie, makeCrawler, killZombie, updateZombie, computeFlow, flow };
 </script>
 </body>
 </html>
