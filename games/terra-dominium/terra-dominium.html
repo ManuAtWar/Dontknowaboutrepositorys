@@ -173,6 +173,27 @@ table.mil tr.zero td { color: var(--dim); }
 .power > div { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; min-width: 0; }
 .power .k { font-size: 10.5px; color: var(--dim); text-transform: uppercase; letter-spacing: .08em; }
 .power .v { font-family: var(--f-mono); font-size: 15px; font-variant-numeric: tabular-nums; }
+/* simple mode: country panel */
+.sp-vsl { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; margin: 14px 0 5px; }
+.sp-vsl b { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-vs { height: 12px; border-radius: 6px; overflow: hidden; background: var(--hostile); border: 1px solid var(--line); }
+.sp-vs > i { display: block; height: 100%; background: var(--me, var(--gold)); }
+.sp-stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 12px 0 10px; }
+.sp-stages button { font: 600 13px var(--f-body); color: var(--muted); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 9px 4px; cursor: pointer; }
+.sp-stages button[aria-pressed="true"] { color: var(--ink); border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+.btn.sp-attack { width: 100%; padding: 13px 14px; font: 700 18px var(--f-display); letter-spacing: .04em; border: 0; }
+.btn.sp-attack.amp-g { background: #4cc38a; color: #04160d; }
+.btn.sp-attack.amp-y { background: #f2d14b; color: #1d1702; }
+.btn.sp-attack.amp-r { background: #ef5a4c; color: #1d0503; }
+.sp-gain { text-align: center; margin: 6px 0 2px; }
+.btn.sp-army { width: 100%; padding: 11px 14px; }
+details.sp-more { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 8px; }
+details.sp-more > summary { cursor: pointer; color: var(--muted); font-size: 13.5px; font-weight: 600; list-style: none; padding: 6px 0; }
+details.sp-more > summary::-webkit-details-marker { display: none; }
+details.sp-more > summary::after { content: ' ▾'; }
+details.sp-more[open] > summary::after { content: ' ▴'; }
+.sp-choice .btn { flex: 1 1 140px; padding: 12px; }
+.sp-remember { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 13px; color: var(--muted); cursor: pointer; }
 
 /* ---------- Overlays ---------- */
 .overlay { position: fixed; inset: 0; z-index: 20; background: rgba(6,13,20,.78); backdrop-filter: blur(3px); display: flex; justify-content: center; align-items: flex-start; overflow-y: auto; padding-top: max(24px, env(safe-area-inset-top, 0px)); padding-bottom: max(24px, env(safe-area-inset-bottom, 0px)); padding-left: var(--gut-l); padding-right: var(--gut-r); }
@@ -1532,7 +1553,9 @@ table.mil tr.zero td { color: var(--dim); }
   //  UI – panel
   // =====================================================================
   const panel = $('#panel');
+  let moreOpen = false; // simple panel: "Mehr" stays open while the same country stays selected
   function select(i) {
+    if (i !== sel) moreOpen = false;
     sel = i;
     requestDraw();
     if (i == null) { panel.classList.remove('open'); stage.classList.remove('panel-open'); return; }
@@ -1603,10 +1626,9 @@ table.mil tr.zero td { color: var(--dim); }
     return { rep, rtype: r.type, ...ampel(rep, 'invade'), share, gain: rep.gain };
   }
 
-  function renderPanel() {
-    const i = sel; if (i == null || !S) return;
+  // ---- country panel parts (shared by the simple and the pro panel) ----
+  function panelHeadHtml(i) {
     const c = C[i], o = S.owner[i];
-    const pool = S.pools[o];
     const mine = o === S.P;
     const occupied = o !== i;
     const chips = [];
@@ -1617,15 +1639,56 @@ table.mil tr.zero td { color: var(--dim); }
     if (c.ter > 1.15) chips.push(`<span class="chip">Schweres Gelände</span>`);
     const FF = fortOf(i);
     ['w', 'a', 'c'].forEach(k => { if (FF[k]) chips.push(`<span class="chip fort">${FORT[k].short} ${ROMAN[FF[k]]}</span>`); });
-    const terPct = Math.round((c.ter - 1) * 100);
-    let h = `<button class="p-close" type="button" aria-label="Schließen" data-act="close">×</button>
+    return `<button class="p-close" type="button" aria-label="Schließen" data-act="close">×</button>
       <div class="eyebrow">Länderdossier</div>
       <div class="p-title">${esc(c.n)}</div>
       <div class="chips">${chips.join('')}</div>`;
-
+  }
+  // running offensive: ours/others' against a foreign country, or an enemy one against our land
+  function panelProgHtml(i) {
+    const p = S.prog[i];
+    if (!p) return '';
+    if (S.owner[i] !== S.P) return `<div class="note" style="display:flex;justify-content:space-between;margin-bottom:4px"><span>Kriegsfortschritt ${p.by === S.P ? '(deine Offensive)' : '– ' + esc(ownerName(p.by))}</span><b>${pct(p.v)}</b></div><div class="bar"><i style="width:${p.v}%"></i></div>`;
+    return `<div class="note warn" style="display:flex;justify-content:space-between;margin-bottom:4px"><span>Feindliche Offensive – ${esc(ownerName(p.by))}</span><b>${pct(p.v)}</b></div><div class="bar"><i style="width:${p.v}%"></i></div>`;
+  }
+  function panelFortsHtml(i) {
+    const FF = fortOf(i);
+    let h = `<h3 class="sec">Verteidigung <small>Bau dauert 1 Runde</small></h3><div class="forts">`;
+    ['w', 'a', 'c'].forEach(k => {
+      if (k === 'c' && !COAST[i]) return;
+      const lvl = FF[k], max = FORT[k].max, queued = S.fortQ.some(q2 => q2.t === i && q2.k === k);
+      const cost = fortCost(i, k);
+      h += `<div class="frow"><div class="fname">${FORT[k].n}<div class="note">${FORT[k].desc}</div></div>
+          <div class="flvl">${Array.from({ length: max }, (_, j) => `<i class="${j < lvl ? 'on' : ''}${queued && j === lvl ? ' q' : ''}"></i>`).join('')}</div>
+          <button class="btn sm" type="button" data-act="fort" data-k="${k}" ${lvl >= max || queued || S.money < cost || S.over ? 'disabled' : ''}>${lvl >= max ? 'Maximum' : queued ? 'Im Bau…' : `Ausbauen · ${priceStr(cost)}`}</button></div>`;
+    });
+    return h + `</div>`;
+  }
+  // key figures, then `mid` (the pro panel puts the forts here), forces, technology, table, weapon systems
+  function panelDossierHtml(i, mid = '') {
+    const c = C[i], o = S.owner[i];
+    const pool = S.pools[o];
+    const occupied = o !== i;
+    const terPct = Math.round((c.ter - 1) * 100);
+    const occNote = occupied || terrOf(o).length > 1 ? `Gesamtkräfte von ${esc(ownerName(o))}` : (S.turn > 0 ? 'aktueller Stand' : 'Stand 2024/25');
+    return `<div class="kv" style="margin-top:16px">
+        <div><div class="k">Bevölkerung</div><div class="v">${nf1.format(c.pop)} Mio.</div></div>
+        <div><div class="k">BIP</div><div class="v">${money(c.gdp)}</div></div>
+        <div><div class="k">Militärbudget</div><div class="v">${money(c.bud)}</div></div>
+        <div><div class="k">Gelände-Bonus</div><div class="v">${terPct > 0 ? '+' + terPct + ' % Verteid.' : 'keiner'}</div></div>
+      </div>${mid}<h3 class="sec">Streitkräfte <small>${occNote}</small></h3>${powerBox(pool.m, pool.t)}
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:10px 0 4px"><span>Technologiestand</span><span>${Math.round(pool.t * 100)}/100</span></div>
+      <div class="bar tech"><i style="width:${pool.t * 100}%"></i></div>
+      ${milTable(pool.m)}
+      <h3 class="sec">Hauptwaffensysteme <small>${esc(c.n)}</small></h3>
+      <div class="systems">${esc(c.s)}</div>`;
+  }
+  function renderPanel() {
+    const i = sel; if (i == null || !S) return;
+    if (CFG.ui === 'simple') { renderPanelSimple(i); return; }
+    const mine = S.owner[i] === S.P;
+    let h = panelHeadHtml(i) + panelProgHtml(i);
     if (!mine) {
-      const p = S.prog[i];
-      if (p) h += `<div class="note" style="display:flex;justify-content:space-between;margin-bottom:4px"><span>Kriegsfortschritt ${p.by === S.P ? '(deine Offensive)' : '– ' + esc(ownerName(p.by))}</span><b>${pct(p.v)}</b></div><div class="bar"><i style="width:${p.v}%"></i></div>`;
       const r = route(S.P, i);
       const ar = airRange(S.P), md = nearestOwn(S.P, i).d;
       h += `<h3 class="sec">Operation</h3>`;
@@ -1645,42 +1708,53 @@ table.mil tr.zero td { color: var(--dim); }
           <button class="btn" type="button" data-act="air" ${md > ar || busy ? 'disabled' : ''}>Luftschlag</button></div>`;
         if (md > ar) h += `<div class="note" style="margin-top:6px">Luftschlag außer Reichweite (${nf0.format(ar)} km). Bomber oder Flugzeugträger erhöhen die Reichweite.</div>`;
       }
-    } else {
-      const p = S.prog[i];
-      if (p) h += `<div class="note warn" style="display:flex;justify-content:space-between;margin-bottom:4px"><span>Feindliche Offensive – ${esc(ownerName(p.by))}</span><b>${pct(p.v)}</b></div><div class="bar"><i style="width:${p.v}%"></i></div>`;
     }
-    h += `<div class="kv" style="margin-top:16px">
-        <div><div class="k">Bevölkerung</div><div class="v">${nf1.format(c.pop)} Mio.</div></div>
-        <div><div class="k">BIP</div><div class="v">${money(c.gdp)}</div></div>
-        <div><div class="k">Militärbudget</div><div class="v">${money(c.bud)}</div></div>
-        <div><div class="k">Gelände-Bonus</div><div class="v">${terPct > 0 ? '+' + terPct + ' % Verteid.' : 'keiner'}</div></div>
-      </div>`;
-    if (mine) {
-      h += `<h3 class="sec">Verteidigung <small>Bau dauert 1 Runde</small></h3><div class="forts">`;
-      ['w', 'a', 'c'].forEach(k => {
-        if (k === 'c' && !COAST[i]) return;
-        const lvl = FF[k], max = FORT[k].max, queued = S.fortQ.some(q2 => q2.t === i && q2.k === k);
-        const cost = fortCost(i, k);
-        h += `<div class="frow"><div class="fname">${FORT[k].n}<div class="note">${FORT[k].desc}</div></div>
-          <div class="flvl">${Array.from({ length: max }, (_, j) => `<i class="${j < lvl ? 'on' : ''}${queued && j === lvl ? ' q' : ''}"></i>`).join('')}</div>
-          <button class="btn sm" type="button" data-act="fort" data-k="${k}" ${lvl >= max || queued || S.money < cost || S.over ? 'disabled' : ''}>${lvl >= max ? 'Maximum' : queued ? 'Im Bau…' : `Ausbauen · ${priceStr(cost)}`}</button></div>`;
-      });
-      h += `</div>`;
-    }
-    const occNote = occupied || terrOf(o).length > 1 ? `Gesamtkräfte von ${esc(ownerName(o))}` : (S.turn > 0 ? 'aktueller Stand' : 'Stand 2024/25');
-    h += `<h3 class="sec">Streitkräfte <small>${occNote}</small></h3>${powerBox(pool.m, pool.t)}
-      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:10px 0 4px"><span>Technologiestand</span><span>${Math.round(pool.t * 100)}/100</span></div>
-      <div class="bar tech"><i style="width:${pool.t * 100}%"></i></div>
-      ${milTable(pool.m)}
-      <h3 class="sec">Hauptwaffensysteme <small>${esc(c.n)}</small></h3>
-      <div class="systems">${esc(c.s)}</div>`;
+    h += panelDossierHtml(i, mine ? panelFortsHtml(i) : '');
     panel.innerHTML = h;
   }
+  // simple mode: versus bar, three stages, one attack button with traffic light; the rest folds under "Mehr"
+  function renderPanelSimple(i) {
+    const o = S.owner[i], pool = S.pools[o], off = busy || S.over;
+    const more = body => `<details class="sp-more"${moreOpen ? ' open' : ''}><summary>Mehr</summary>${body}</details>`;
+    let h = panelHeadHtml(i) + panelProgHtml(i);
+    if (o === S.P) {
+      h += powerBox(pool.m, pool.t)
+        + `<div class="actions"><button class="btn primary sp-army" type="button" data-act="army">Armee verstärken</button></div>`
+        + panelFortsHtml(i) + more(panelDossierHtml(i));
+      panel.innerHTML = h;
+      return;
+    }
+    const r = route(S.P, i), ar = airRange(S.P), md = nearestOwn(S.P, i).d;
+    let extra = '';
+    if (S.over) h += `<div class="note" style="margin-top:12px">Das Spiel ist beendet.</div>`;
+    else {
+      if (r.type !== 'none') {
+        const e = estimate(i), cur = stageOf(S.prefs), w = Math.round(e.share * 1000) / 10;
+        h += `<div class="sp-vsl"><b>Du</b><b>${esc(C[i].n)}</b></div>
+          <div class="sp-vs" role="img" aria-label="Deine Stärke ${Math.round(w)} %"><i style="width:${w}%"></i></div>
+          <div class="sp-stages" role="group" aria-label="Einsatz">${Object.keys(STAGES).map(k => `<button type="button" data-stage="${k}" aria-pressed="${cur === k}">${STAGES[k].label}</button>`).join('')}</div>
+          <button class="btn sp-attack amp-${e.cls}" type="button" data-act="attack" ${off ? 'disabled' : ''}>Angreifen · ${e.word}</button>
+          <div class="note sp-gain">+${pct(e.gain)} Fortschritt</div>`;
+      } else if (r.landlocked) h += `<div class="route" style="margin-top:12px">Binnenland: nur über eine gemeinsame Landgrenze angreifbar. Erobere zuerst ein Nachbarland.</div>`;
+      else h += `<div class="route" style="margin-top:12px">Außer Reichweite (${nf0.format(r.d)} km, deine Seereichweite ${nf0.format(seaRange(S.P))} km).</div>`;
+      const ac = quickCommit('air'), hasAir = AIR.some(k => ac[k] > 0);
+      const aw = hasAir ? ampel(airStrike(S.P, i, ac, true), 'air').word : 'keine Flugzeuge';
+      extra += `<div class="actions"><button class="btn" type="button" data-act="airquick" ${md > ar || off ? 'disabled' : ''}>Nur Luftschlag · ${aw}</button>${r.type !== 'none' ? `<button class="btn" type="button" data-act="invade" ${off ? 'disabled' : ''}>Genau planen</button>` : ''}</div>`;
+      if (md > ar) extra += `<div class="note" style="margin-top:6px">Luftschlag außer Reichweite (${nf0.format(ar)} km). Bomber oder Flugzeugträger erhöhen die Reichweite.</div>`;
+      if (r.type !== 'none') extra += `<div class="route" style="margin-top:10px">Angriffsweg: <b>${ROUTE_TXT[r.type]}</b> von ${esc(C[r.from].n)}${r.d ? ` · ${nf0.format(r.d)} km` : ''}</div>`;
+    }
+    panel.innerHTML = h + more(extra + panelDossierHtml(i));
+  }
 
+  panel.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('details.sp-more')) moreOpen = e.target.open; }, true);
   panel.addEventListener('click', e => {
+    const st = e.target.closest('[data-stage]'); if (st) { setStage(st.dataset.stage); return; }
     const b = e.target.closest('[data-act]'); if (!b) return;
     const a = b.dataset.act;
     if (a === 'close') select(null);
+    else if (a === 'attack') attackNow(sel);
+    else if (a === 'airquick') { if (!busy && !S.over) launch(sel, 'air', route(S.P, sel).type, quickCommit('air')); }
+    else if (a === 'army') showForces();
     else if (a === 'quick') { const r = route(S.P, sel); launch(sel, 'invade', r.type, quickCommit('invade', r.type)); }
     else if (a === 'tac') { const r = route(S.P, sel); startTactical(sel, r.type, quickCommit('invade', r.type)); }
     else if (a === 'invade') openAttack(sel, 'invade');
@@ -1703,6 +1777,27 @@ table.mil tr.zero td { color: var(--dim); }
     rep.from = from;
     afterPlayerBattle(rep, t, kind, tempo());
     audio();
+  }
+  // simple mode: attack with the current stage; watch the battle, resolve at once, or ask (CFG.battle)
+  function attackNow(t) {
+    if (busy || !S || S.over || t == null) return;
+    const r = route(S.P, t); if (!r || r.type === 'none') return;
+    const go = mode => {
+      const commit = quickCommit('invade', r.type);
+      if (mode === 'watch') startTactical(t, r.type, commit); else launch(t, 'invade', r.type, commit);
+    };
+    if (CFG.battle !== 'ask') { go(CFG.battle); return; }
+    openModal(`<div class="eyebrow">Angriff</div><h2>Angriff auf ${esc(C[t].n)}</h2>
+      <p class="note">Willst du die Schlacht ansehen oder gleich das Ergebnis haben?</p>
+      <div class="actions sp-choice"><button class="btn primary" type="button" id="chWatch">⚔ Schlacht ansehen</button><button class="btn" type="button" id="chQuick">Sofort auswerten</button></div>
+      <label class="sp-remember"><input type="checkbox" id="chRemember"> Nicht mehr fragen</label>
+      <p class="note" style="margin-top:6px">Änderbar unter Menü → Schlachten.</p>`);
+    const pick = mode => {
+      if ($('#chRemember').checked) { CFG.battle = mode; saveCfg(); }
+      closeModal(); go(mode);
+    };
+    $('#chWatch').addEventListener('click', () => pick('watch'));
+    $('#chQuick').addEventListener('click', () => pick('quick'));
   }
   function afterPlayerBattle(rep, t, kind, tp) {
     const text = rep.conquered ? `${C[t].n} kapituliert und gehört nun zu deinem Reich.` : rep.repulsed ? `Landung in ${C[t].n} auf See abgewehrt.` : `${kind === 'invade' ? 'Angriff' : 'Luftschlag'} auf ${C[t].n}: Fortschritt ${pct(rep.progress)}.`;
