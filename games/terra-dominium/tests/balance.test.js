@@ -28,3 +28,11 @@ test('Indien hält sein Kernland 12 Runden lang und wird vor Angriffen gewarnt',
   assert.deepEqual(g.errors, []);
   await g.close();
 });
+
+test('Klare Überlegenheit erobert auf einen Schlag: Indien nimmt Pakistan mit „Alles rein“', async () => {
+  const g = await openGame(); await startAs(g.page, 'Indien');
+  const r = await g.page.evaluate(() => { const t = __td.idx('Pakistan'), e = __td.ui.estimate(t, 'all'), n = __td.ui.estimate(t, 'normal'); return { ratio: e.rep.ratio, gain: e.gain, cls: e.cls, nGain: n.gain }; });
+  assert.ok(r.ratio > 1.4, JSON.stringify(r)); assert.equal(Math.round(r.gain), 100); assert.equal(r.cls, 'g');
+  assert.ok(r.nGain < 30, 'knappe Kämpfe bleiben zäh ' + JSON.stringify(r));
+  await g.close();
+});
