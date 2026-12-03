@@ -50,6 +50,9 @@
   #ammo { font-family: Impact, "Arial Black", sans-serif; font-size: 42px; }
   #ammo small { font-size: 22px; color: var(--muted); }
   #ammo.low #mag { color: var(--blood-hi); }
+  #rlbar { height: 3px; margin-top: 4px; background: rgba(255,255,255,.12); opacity: 0; transition: opacity .2s; }
+  #rlbar.on { opacity: 1; }
+  #rlbar i { display: block; height: 100%; width: 0; background: var(--gold); }
   #nades { font-size: 14px; color: var(--muted); }
   #crosshair { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
   #crosshair i { position: absolute; background: rgba(255,255,255,.85); box-shadow: 0 0 2px #000; }
@@ -149,7 +152,7 @@
   <div id="pointsBox"><div id="pointsFloat"></div><div id="points" class="shadow">500</div></div>
   <div id="weaponBox" class="shadow">
     <div id="wname"></div>
-    <div id="ammo"><span id="mag">8</span> <small>/ <span id="reserve">72</span></small></div>
+    <div id="ammo"><span id="mag">8</span> <small>/ <span id="reserve">72</span></small></div><div id="rlbar"><i></i></div>
     <div id="nades"></div>
   </div>
   <div id="crosshair"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="d"></i></div>
@@ -1054,36 +1057,176 @@ function splat(x, z, s = 1) { const m = decals[decalI]; decalI = (decalI + 1) % 
 //  Waffenmodelle
 // =====================================================================
 const gunCache = new Map();
-function buildGun(key, up) {
-  const id = key + (up ? '+' : ''); if (gunCache.has(id)) return gunCache.get(id).clone();
-  const d = WEAPONS[key], g = new THREE.Group();
+// Waffenmodelle mit beweglichen Teilen: mag (Magazin/Granate/Kern), bolt (Verschluss/Schlitten/Pumpe), cover (LMG-Deckel), lhand
+const GUNCFG = {
+  pistol:   { style: 'mag', front: [-.03, -.15, .03], mag: [0, -.06, .015], hold: [0, -.1, 0], bolt: [0, 0, -.1], bt: .06, port: [.035, .02, -.06], drop: true, len: .24 },
+  smg:      { style: 'mag', front: [0, -.07, -.32], mag: [0, -.04, -.12], hold: [0, -.2, .01], bolt: [.045, .03, -.1], bt: .07, port: [.04, .02, -.06], len: .5 },
+  rifle:    { style: 'mag', front: [0, -.07, -.38], mag: [0, -.05, -.18], hold: [0, -.21, .03], bolt: [.045, .035, -.02], bt: .08, port: [.04, .02, -.1], len: .68 },
+  dmr:      { style: 'mag', front: [0, -.08, -.36], mag: [0, -.05, -.1], hold: [0, -.16, .01], bolt: [.06, .02, .05], bt: .07, port: [.04, .02, -.05], len: .8 },
+  lmg:      { style: 'lmg', front: [0, -.08, -.38], mag: [-.08, -.06, -.1], hold: [0, -.12, .02], bolt: [.065, 0, -.2], bt: .08, cover: [0, .07, .02], port: [.06, .01, -.12], len: .8 },
+  shotgun:  { style: 'shell', front: [0, -.08, -.36], mag: [0, 0, 0], hold: [0, -.05, .02], bolt: [0, 0, 0], bt: .12, port: [0, -.075, -.06], len: .68 },
+  launcher: { style: 'rocket', front: [0, -.06, -.4], mag: [0, .04, -.68], hold: [0, -.09, .06], bolt: [0, 0, 0], bt: 0, len: .8 },
+  wonder:   { style: 'cell', front: [0, -.09, -.3], mag: [0, .1, -.15], hold: [0, -.07, .02], bolt: [0, 0, 0], bt: 0, len: .6 },
+};
+function buildGun(key, up, display = false) {
+  const id = key + (up ? '+' : '') + (display ? 'd' : ''); if (gunCache.has(id)) return cloneGun(gunCache.get(id));
+  const d = WEAPONS[key], C = GUNCFG[d.kind], g = new THREE.Group();
   const body = pbrMat(SET_METAL, .15, .15, { metal: true, color: up ? 0x6a40a0 : 0x8a8f96, emissive: up ? 0x3a0866 : 0, emissiveIntensity: up ? .5 : 0 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x1c1d20, roughness: .45, metalness: .7 });
   const acc = up ? pbrMat(SET_METAL, .2, .2, { color: 0xb070ff, emissive: 0x6020b0, emissiveIntensity: .8 }) : pbrMat(SET_WOOD, .25, .1, { color: 0xb08868 });
-  const skin = pbrMat(SET_SKIN, .3, .3, { color: 0xc89a80 });
-  const glove = pbrMat(SET_CLOTH, .3, .3, { color: 0x2a2a2a });
-  const B = (w, h, l, m, x, y, z) => boxMesh(w, h, l, m, x, y, z, g);
-  let len = 0.5;
+  const skin = pbrMat(SET_SKIN, .3, .3, { color: 0xc89a80 }), glove = pbrMat(SET_CLOTH, .3, .3, { color: 0x2a2a2a }), sleeve = pbrMat(SET_CLOTH, .4, .4, { color: 0x3a4030 });
+  const grp = (name, p, par = g) => { const o = new THREE.Group(); o.name = name; o.position.set(...p); par.add(o); return o; };
+  const B = (w, h, l, m, x, y, z, par = g) => boxMesh(w, h, l, m, x, y, z, par);
+  const Cy = (r, l, m, x, y, z, par = g, seg = 10) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, seg), m); c.rotation.x = Math.PI / 2; c.position.set(x, y, z); par.add(c); return c; };
+  const mag = grp('mag', C.mag), bolt = grp('bolt', C.bolt);
   switch (d.kind) {
-    case 'pistol': B(.06, .07, .26, body, 0, 0, -.1); B(.05, .14, .06, acc, 0, -.09, 0); B(.03, .03, .05, body, 0, .045, -.2); len = .24; break;
-    case 'smg': B(.07, .1, .38, body, 0, 0, -.12); B(.04, .2, .05, body, 0, -.14, -.12); B(.05, .12, .06, acc, 0, -.1, .04); B(.03, .03, .2, body, 0, .0, -.4); B(.04, .04, .18, body, 0, .02, .16); len = .5; break;
-    case 'shotgun': B(.07, .09, .4, acc, 0, -.01, .08); B(.04, .04, .6, body, 0, .03, -.38); B(.045, .045, .4, body, 0, -.02, -.3); B(.07, .06, .18, acc, 0, -.03, -.36); len = .68; break;
-    case 'rifle': B(.07, .11, .5, body, 0, 0, -.12); B(.04, .04, .32, body, 0, .01, -.52); B(.05, .2, .07, body, 0, -.15, -.18); B(.05, .12, .06, acc, 0, -.1, .02); B(.06, .09, .22, acc, 0, -.01, .22); B(.03, .05, .12, body, 0, .085, -.1); len = .68; break;
-    case 'dmr': B(.07, .1, .62, acc, 0, -.01, -.1); B(.035, .035, .4, body, 0, .01, -.6); { const sc = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, .32, 10), body); sc.rotation.x = Math.PI / 2; sc.position.set(0, .1, -.12); g.add(sc); } B(.05, .14, .07, body, 0, -.12, -.1); len = .8; break;
-    case 'lmg': B(.1, .14, .6, body, 0, 0, -.1); B(.05, .05, .4, body, 0, .02, -.6); B(.14, .14, .16, acc, -.08, -.12, -.1); B(.05, .12, .06, acc, 0, -.1, .06); B(.07, .1, .2, body, 0, -.01, .28); len = .8; break;
-    case 'launcher': { const t = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, .9, 14), acc); t.rotation.x = Math.PI / 2; t.position.set(0, .04, -.2); g.add(t);
-      const tip = new THREE.Mesh(new THREE.ConeGeometry(.07, .2, 10), body); tip.rotation.x = -Math.PI / 2; tip.position.set(0, .04, -.75); g.add(tip); B(.05, .14, .06, body, 0, -.1, 0); len = .8; break; }
-    case 'wonder': { B(.09, .12, .45, body, 0, 0, -.1); const orb = new THREE.Mesh(new THREE.SphereGeometry(.08, 14, 10), new THREE.MeshStandardMaterial({ color: 0x000, emissive: up ? 0xd060ff : 0x55ccff, emissiveIntensity: 3 })); orb.position.set(0, .1, -.15); g.add(orb);
+    case 'pistol': B(.058, .065, .26, body, 0, 0, 0, bolt); B(.012, .015, .02, dark, 0, .04, .11, bolt); B(.008, .012, .015, dark, 0, .04, -.11, bolt);
+      B(.052, .035, .22, dark, 0, -.045, -.08); B(.05, .14, .065, acc, 0, -.115, .015).rotation.x = -.12; B(.01, .03, .06, dark, 0, -.075, -.04);
+      B(.034, .13, .044, dark, 0, -.065, 0, mag); B(.044, .016, .054, dark, 0, -.135, 0, mag); break;
+    case 'smg': B(.07, .1, .38, body, 0, 0, -.12); B(.05, .12, .06, acc, 0, -.1, .04); Cy(.016, .2, body, 0, .0, -.4); B(.04, .04, .18, dark, 0, .02, .16); B(.03, .02, .03, dark, 0, .06, -.02);
+      B(.036, .2, .046, dark, 0, -.1, 0, mag); B(.04, .02, .05, dark, 0, -.2, 0, mag); B(.03, .022, .045, dark, 0, 0, 0, bolt); break;
+    case 'rifle': B(.07, .11, .5, body, 0, 0, -.12); Cy(.02, .32, body, 0, .01, -.52); B(.05, .12, .06, acc, 0, -.1, .02); B(.06, .09, .22, acc, 0, -.01, .22); B(.03, .05, .12, dark, 0, .085, -.1); B(.075, .06, .2, dark, 0, -.01, -.4);
+      { const m = B(.046, .21, .068, dark, 0, -.1, 0, mag); m.rotation.x = .22; } B(.03, .025, .04, dark, 0, 0, 0, bolt); break;
+    case 'dmr': B(.07, .1, .62, acc, 0, -.01, -.1); Cy(.018, .4, body, 0, .01, -.6); Cy(.035, .32, dark, 0, .1, -.12, g, 14); B(.02, .04, .02, dark, 0, .06, -.04); B(.02, .04, .02, dark, 0, .06, -.2);
+      B(.045, .14, .066, dark, 0, -.07, 0, mag); Cy(.008, .05, dark, .02, 0, 0, bolt).rotation.set(0, 0, Math.PI / 2); { const k = new THREE.Mesh(new THREE.SphereGeometry(.014, 8, 6), dark); k.position.set(.045, 0, 0); bolt.add(k); } break;
+    case 'lmg': B(.1, .12, .6, body, 0, -.01, -.1); Cy(.025, .4, body, 0, .02, -.6); B(.05, .12, .06, acc, 0, -.1, .06); B(.07, .1, .2, acc, 0, -.01, .28); B(.08, .08, .25, dark, 0, -.02, -.42);
+      { const cv = grp('cover', C.cover); B(.105, .03, .22, body, 0, 0, -.11, cv); }
+      B(.13, .13, .16, dark, 0, -.065, 0, mag); for (let i = 0; i < 5; i++) B(.012, .02, .03, new THREE.MeshStandardMaterial({ color: 0xc8a040, metalness: 1, roughness: .3 }), .06 + i * .012, .02 - i * .006, 0, mag);
+      B(.04, .03, .04, dark, 0, 0, 0, bolt); break;
+    case 'shotgun': B(.07, .09, .4, acc, 0, -.01, .08); Cy(.022, .62, body, 0, .03, -.38); Cy(.02, .42, dark, 0, -.02, -.3); B(.06, .06, .14, body, 0, -.005, -.08);
+      bolt.position.set(0, 0, 0); B(.075, .065, .18, acc, 0, -.03, -.36, bolt); break;
+    case 'launcher': Cy(.08, .9, acc, 0, .04, -.2, g, 14); Cy(.085, .06, dark, 0, .04, -.62, g, 14); B(.05, .14, .06, body, 0, -.1, 0); B(.04, .08, .05, dark, -.06, .12, -.1);
+      { const tip = new THREE.Mesh(new THREE.ConeGeometry(.07, .2, 10), body); tip.rotation.x = -Math.PI / 2; tip.position.z = -.07; mag.add(tip); Cy(.05, .1, new THREE.MeshStandardMaterial({ color: 0x5a6a3a, roughness: .7 }), 0, 0, .05, mag); } break;
+    case 'wonder': { B(.09, .12, .45, body, 0, 0, -.1); const orb = new THREE.Mesh(new THREE.SphereGeometry(.08, 14, 10), new THREE.MeshStandardMaterial({ color: 0x000, emissive: up ? 0xd060ff : 0x55ccff, emissiveIntensity: 3 })); orb.name = 'orb'; mag.add(orb);
       for (let i = 0; i < 4; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(.06, .012, 6, 16), new THREE.MeshStandardMaterial({ color: 0xc08040, metalness: 1, roughness: .3 })); r.position.set(0, 0, -.38 - i * .06); g.add(r); }
-      B(.05, .14, .06, acc, 0, -.1, .02); len = .6; break; }
+      B(.05, .14, .06, acc, 0, -.1, .02); break; }
   }
   // Hände
-  B(.08, .08, .1, glove, 0, -.12, .04).rotation.x = .3;
-  if (d.kind !== 'pistol') { B(.08, .07, .1, glove, .0, -.07, -.32); B(.07, .07, .4, skin, -.08, -.16, -.12).rotation.y = .4; }
-  B(.07, .07, .35, skin, .03, -.2, .2);
-  const muzzle = new THREE.Object3D(); muzzle.position.set(0, .03, -len - .02); muzzle.name = 'muzzle'; g.add(muzzle);
+  const rh = grp('rhand', [0, 0, 0]); B(.08, .08, .1, glove, 0, -.12, .04, rh).rotation.x = .3; B(.075, .075, .35, sleeve, .03, -.2, .22, rh);
+  const lh = grp('lhand', C.front); B(.08, .07, .1, glove, 0, 0, 0, lh); { const fa = B(.075, .075, .42, sleeve, -.08, -.09, .2, lh); fa.rotation.y = .4; }
+  if (d.kind === 'shotgun') { const sh = new THREE.Group(); sh.name = 'shell'; const s1 = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .055, 8), new THREE.MeshStandardMaterial({ color: 0xaa1a14, roughness: .5 })); s1.rotation.x = Math.PI / 2; sh.add(s1);
+    const s2 = new THREE.Mesh(new THREE.CylinderGeometry(.0125, .0125, .014, 8), new THREE.MeshStandardMaterial({ color: 0xc8a040, metalness: 1, roughness: .3 })); s2.rotation.x = Math.PI / 2; s2.position.z = .032; sh.add(s2); sh.position.set(0, .04, -.03); sh.visible = false; lh.add(sh); }
+  if (display) { rh.visible = lh.visible = false; }
+  const muzzle = new THREE.Object3D(); muzzle.position.set(0, .03, -C.len - .02); muzzle.name = 'muzzle'; g.add(muzzle);
   const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: texFlash, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, color: d.kind === 'wonder' ? 0x88ddff : 0xffffff }));
   flash.scale.setScalar(.35); flash.visible = false; flash.name = 'flash'; muzzle.add(flash);
-  g.scale.setScalar(.8); gunCache.set(id, g); return g.clone();
+  g.scale.setScalar(.8); gunCache.set(id, g); return cloneGun(g);
+}
+function cloneGun(t) { const g = t.clone(); const o = g.getObjectByName('orb'); if (o) o.material = o.material.clone(); return g; }
+
+// ---------- Nachladen ----------
+const kf3 = (keys, k, out) => { if (k <= keys[0][0]) return out.set(keys[0][1], keys[0][2], keys[0][3]);
+  for (let i = 1; i < keys.length; i++) if (k <= keys[i][0]) { const a = keys[i - 1], b = keys[i], q = sstep(0, 1, (k - a[0]) / (b[0] - a[0] || 1)); return out.set(lerp(a[1], b[1], q), lerp(a[2], b[2], q), lerp(a[3], b[3], q)); }
+  const l = keys[keys.length - 1]; return out.set(l[1], l[2], l[3]); };
+const kf1 = (keys, k) => { if (k <= keys[0][0]) return keys[0][1]; for (let i = 1; i < keys.length; i++) if (k <= keys[i][0]) { const a = keys[i - 1], b = keys[i]; return lerp(a[1], b[1], sstep(0, 1, (k - a[0]) / (b[0] - a[0] || 1))); } return keys[keys.length - 1][1]; };
+const POUCH = [-.18, -.5, .2];
+function planReload(w, s) {
+  const C = GUNCFG[s.kind], R = s.reload, empty = w.mag === 0, F = C.front, M = C.mag, H = C.hold;
+  const at = [M[0] + H[0], M[1] + H[1], M[2] + H[2]], below = [at[0], at[1] - .2, at[2] + .04], Bo = [C.bolt[0] + .03, C.bolt[1], C.bolt[2]], BoB = [Bo[0], Bo[1], Bo[2] + C.bt];
+  const rl = { t: 0, empty, style: C.style, fired: new Set(), bump: 0 };
+  if (C.style === 'shell') { rl.phase = 'start'; rl.pt = 0; return rl; }
+  if (C.style === 'mag' || C.style === 'lmg') {
+    const lmg = C.style === 'lmg', drop = empty || C.drop, cv = lmg ? [0, .1, -.12] : null, cvUp = lmg ? [0, .2, -.02] : null;
+    const bolt = empty && !C.drop;
+    rl.dur = R * (bolt || lmg ? 1 : .82);
+    const k = drop ? { out: .12, pouch: .34, back: .5, in: .66, bolt: .78 } : { out: .22, pouch: .38, back: .52, in: .72, bolt: .8 };
+    if (lmg) Object.assign(k, { out: .26, pouch: .4, back: .52, in: .66 });
+    const hk = [[0, ...F]];
+    if (lmg) hk.push([.08, ...cv], [.16, ...cvUp]);
+    if (!drop || lmg) hk.push([k.out - .08, ...at], [k.out, ...at]);
+    hk.push([k.pouch, ...POUCH], [k.back - .04, ...POUCH], [k.back + .06, ...below], [k.in, ...at], [k.in + .04, ...at]);
+    if (lmg) hk.push([k.in + .1, ...cvUp], [k.in + .16, ...cv]);
+    if (bolt) hk.push([k.bolt, ...Bo], [k.bolt + .05, ...BoB], [k.bolt + .08, ...BoB]);
+    hk.push([.97, ...F]);
+    rl.hand = hk; rl.k = k; rl.drop = drop;
+    rl.boltK = C.style === 'mag' && C.drop ? (empty ? [[0, 1], [.84, 1], [.88, 0]] : [[0, 0]]) : bolt ? [[k.bolt + .03, 0], [k.bolt + .05, 1], [k.bolt + .085, 1], [k.bolt + .1, 0]] : [[0, 0]];
+    rl.cover = lmg ? [[.1, 0], [.16, 1.15], [k.in + .1, 1.15], [k.in + .16, 0]] : null;
+    rl.tilt = [[0, 0], [.12, .5], [k.in + .05, .5], [bolt ? k.bolt : .9, bolt ? -.25 : 0], [1, 0]];
+    rl.ev = [[k.out, drop ? 'magDrop' : 'magOut'], [k.in, 'magIn']]; if (bolt) rl.ev.push([k.bolt + .05, 'boltBack'], [k.bolt + .09, 'boltFwd']);
+    if (C.drop && empty) rl.ev.push([.88, 'boltFwd']); if (lmg) rl.ev.push([.16, 'cover'], [k.in + .16, 'cover']);
+    rl.attach = [[k.out, k.pouch + .02], [k.back - .02, k.in]]; // Magazin folgt der Hand
+  } else if (C.style === 'rocket') {
+    rl.dur = R; const front = [M[0] + H[0], M[1] + H[1], M[2] + H[2] - .3];
+    rl.hand = [[0, ...F], [.25, ...POUCH], [.4, ...POUCH], [.6, ...front], [.72, M[0] + H[0], M[1] + H[1], M[2] + H[2]], [.78, M[0] + H[0], M[1] + H[1], M[2] + H[2]], [.95, ...F]];
+    rl.attach = [[.4, .72]]; rl.ev = [[.72, 'magIn']]; rl.tilt = [[0, 0], [.2, -.3], [.8, -.3], [1, 0]]; rl.hidden = [0, .4];
+  } else { // cell
+    rl.dur = R; const side = [M[0] + .16, M[1] + .02, M[2] + .05];
+    rl.hand = [[0, ...F], [.3, ...POUCH], [.45, ...POUCH], [.62, ...side], [.74, M[0] + H[0], M[1] + H[1], M[2] + H[2]], [.95, ...F]];
+    rl.attach = [[.45, .74]]; rl.ev = [[.12, 'cellOut'], [.74, 'magIn']]; rl.tilt = [[0, 0], [.15, .35], [.8, .35], [1, 0]]; rl.eject = [.12, .3];
+  }
+  return rl;
+}
+function finishReload(w, s) { const need = s.mag - w.mag, take = Math.min(need, w.reserve); w.mag += take; w.reserve -= take; w.reloading = false; w.rl = null; }
+function reloadSound(e) { const S = SFX;
+  if (e === 'magOut' || e === 'magDrop') { S.nz({ dur: .07, f: 2400, type: 'bandpass', q: 3, vol: .5 }); S.tone({ f: 620, dur: .03, type: 'square', vol: .1 }); if (e === 'magDrop') S.tone({ f: 260, f2: 180, dur: .06, type: 'triangle', vol: .2, delay: .32 }); }
+  else if (e === 'magIn') { S.tone({ f: 380, dur: .04, type: 'square', vol: .16 }); S.nz({ dur: .06, f: 1800, type: 'bandpass', q: 2, vol: .6 }); }
+  else if (e === 'boltBack') S.nz({ dur: .09, f: 1200, f2: 3200, type: 'bandpass', q: 3, vol: .6 });
+  else if (e === 'boltFwd') { S.nz({ dur: .06, f: 2600, type: 'bandpass', q: 2, vol: .7 }); S.tone({ f: 300, dur: .05, type: 'square', vol: .14 }); }
+  else if (e === 'shell') { S.tone({ f: 950, dur: .03, type: 'triangle', vol: .14 }); S.nz({ dur: .05, f: 3800, type: 'bandpass', q: 3, vol: .35 }); }
+  else if (e === 'pumpB') S.nz({ dur: .1, f: 900, f2: 2000, type: 'bandpass', q: 2, vol: .7 });
+  else if (e === 'pumpF') { S.nz({ dur: .07, f: 2200, f2: 1200, type: 'bandpass', q: 2, vol: .7 }); S.tone({ f: 240, dur: .05, type: 'square', vol: .14 }); }
+  else if (e === 'cover') S.tone({ f: 260, dur: .06, type: 'square', vol: .15 });
+  else if (e === 'cellOut') { S.tone({ f: 1400, f2: 200, dur: .4, type: 'sine', vol: .25 }); S.nz({ dur: .3, f: 5000, type: 'highpass', vol: .25 }); }
+}
+// Hülsen
+const casings = []; const casingGeo = new THREE.CylinderGeometry(.006, .006, .03, 6), casingMat = new THREE.MeshStandardMaterial({ color: 0xc8a040, metalness: 1, roughness: .3 }), shellCasingMat = new THREE.MeshStandardMaterial({ color: 0xaa1a14, roughness: .5 });
+function ejectCasing(shell = false) {
+  const gm = P.gunModel, C = GUNCFG[wstats(curW()).kind]; if (!gm || !C.port) return;
+  let c = casings.find(c => c.life <= 0); if (!c) { if (casings.length >= 16) return; c = { mesh: new THREE.Mesh(casingGeo, casingMat), v: new THREE.Vector3(), life: 0 }; vmPivot.add(c.mesh); casings.push(c); }
+  c.mesh.material = shell ? shellCasingMat : casingMat; c.mesh.scale.set(shell ? 2 : 1, shell ? 2 : 1, shell ? 2 : 1);
+  gm.updateMatrixWorld(true); c.mesh.position.copy(vmPivot.worldToLocal(gm.localToWorld(new THREE.Vector3(...C.port))));
+  c.v.set(rand(1.2, 1.9), rand(1.1, 1.7), rand(.1, .5)); c.life = .7; c.mesh.visible = true; c.mesh.rotation.set(rand(0, 6), rand(0, 6), rand(0, 6));
+  SFX.tone({ f: rand(2800, 3600), dur: .03, type: 'triangle', vol: .05, delay: .38 });
+}
+function updateCasings(dt) { for (const c of casings) { if (c.life <= 0) continue; c.life -= dt; c.v.y -= 9 * dt; c.mesh.position.addScaledVector(c.v, dt); c.mesh.rotation.x += dt * 20; c.mesh.rotation.z += dt * 13; if (c.life <= 0) c.mesh.visible = false; } }
+const _hv = new THREE.Vector3();
+// pro Frame: Nachladezustand fortschreiben und Teile posieren. Liefert Zusatz-Neigung {rx, rz, y}
+function animGun(w, s, dt, wantFire) {
+  const gm = P.gunModel, C = GUNCFG[s.kind], out = { rx: 0, rz: 0, y: 0 }; if (!gm) return out;
+  const lh = gm.getObjectByName('lhand'), mag = gm.getObjectByName('mag'), bolt = gm.getObjectByName('bolt'), cover = gm.getObjectByName('cover'), orb = gm.getObjectByName('orb'), shell = gm.getObjectByName('shell');
+  lh.position.set(...C.front); mag.position.set(...C.mag); mag.visible = true; mag.rotation.set(0, 0, 0); if (shell) shell.visible = false;
+  let boltA = 0, pump = 0;
+  if (orb) orb.material.emissiveIntensity = .4 + 2.8 * (w.mag / s.mag);
+  if (s.kind === 'launcher' && w.mag === 0 && !w.reloading) mag.visible = false;
+  if (s.kind === 'pistol') boltA = w.mag === 0 ? 1 : P.recoilAnim; else if (s.kind !== 'shotgun') boltA = P.recoilAnim * .5;
+  if (w.pumpT > 0) { w.pumpT -= dt; const q = 1 - w.pumpT / .5; pump = kf1([[.1, 0], [.4, 1], [.7, 0]], q);
+    if (q > .4 && !w.pumpE) { w.pumpE = 1; reloadSound('pumpB'); ejectCasing(true); } if (q > .7 && w.pumpE === 1) { w.pumpE = 2; reloadSound('pumpF'); } out.rx -= pump * .06; }
+  const rl = w.rl;
+  if (w.reloading && rl) {
+    rl.t += dt; rl.bump = Math.max(0, rl.bump - dt * 6);
+    if (rl.style === 'shell') {
+      const L = s.reload * .17; rl.pt += dt; const port = [C.port[0], C.port[1] - .04, C.port[2] + .02];
+      if (wantFire && w.mag > 0) rl.stop = true;
+      if (rl.phase === 'start') { const q = rl.pt / .3; kf3([[0, ...C.front], [1, ...POUCH]], q, lh.position); out.rz += .35 * sstep(0, 1, q); if (q >= 1) { rl.phase = 'load'; rl.pt = 0; } }
+      else if (rl.phase === 'load') { const q = rl.pt / L; out.rz += .35; kf3([[0, ...POUCH], [.45, port[0], port[1] - .03, port[2] + .02], [.6, ...port], [1, ...POUCH]], q, lh.position); shell.visible = q < .6;
+        if (q >= .6 && !rl.ins) { rl.ins = true; w.mag++; w.reserve--; reloadSound('shell'); rl.bump = 1; }
+        if (q >= 1) { rl.ins = false; rl.pt = 0; if (w.mag >= s.mag || w.reserve <= 0 || rl.stop) rl.phase = 'end'; }
+        else if (rl.stop && q < .3) { rl.phase = 'end'; rl.pt = 0; } }
+      else { const q = rl.pt / .45; out.rz += .35 * (1 - sstep(0, 1, q)); kf3([[0, ...POUCH], [.6, ...C.front]], q, lh.position);
+        if (q >= .6 && rl.empty && !w.pumpT) { w.pumpT = .5; w.pumpE = 0; rl.empty = false; }
+        if (q >= 1) { w.reloading = false; w.rl = null; } }
+      w.reloadT = 1 - w.mag / s.mag;
+    } else {
+      const k = Math.min(1, rl.t / rl.dur); w.reloadT = 1 - k;
+      for (const [ek, e] of rl.ev) if (k >= ek && !rl.fired.has(ek + e)) { rl.fired.add(ek + e); reloadSound(e); if (e === 'magIn') rl.bump = 1; }
+      kf3(rl.hand, k, lh.position);
+      const att = rl.attach.some(([a, b]) => k >= a && k <= b);
+      if (att) mag.position.set(lh.position.x - C.hold[0], lh.position.y - C.hold[1], lh.position.z - C.hold[2]);
+      if (rl.drop && k >= rl.k.out && k < rl.k.pouch) { const f = (k - rl.k.out) * rl.dur; mag.position.set(C.mag[0], C.mag[1] - 4.5 * f * f, C.mag[2] + f * .1); mag.rotation.x = f * 3; if (f > .35) mag.visible = false; }
+      if (rl.drop && k >= rl.k.pouch && k < rl.k.back - .02) mag.visible = false;
+      if (rl.hidden && k >= rl.hidden[0] && k < rl.hidden[1]) mag.visible = false;
+      if (rl.eject && orb) { if (k >= rl.eject[0] && k < rl.attach[0][0]) { const f = (k - rl.eject[0]) * rl.dur; mag.position.y += f * 1.2; mag.position.x += f * .4; orb.material.emissiveIntensity = Math.max(0, 1.5 - f * 4); if (f > .6) mag.visible = false; }
+        else if (k >= rl.attach[0][0]) orb.material.emissiveIntensity = k < .74 ? .3 : .3 + sstep(.74, .88, k) * 3; }
+      if (rl.boltK) boltA = Math.max(boltA, kf1(rl.boltK, k));
+      if (cover) cover.rotation.x = rl.cover ? kf1(rl.cover, k) : 0;
+      out.rz += kf1(rl.tilt, k); out.rx -= .12 * Math.sin(k * Math.PI);
+      if (k >= 1) finishReload(w, s);
+    }
+    out.rx += rl ? rl.bump * .08 : 0; out.y -= .03 * Math.sin(Math.min(1, rl.t / (rl.dur || 2)) * Math.PI);
+  } else if (cover) cover.rotation.x = 0;
+  if (s.kind === 'shotgun') { bolt.position.z = pump * C.bt; if (!w.reloading) lh.position.z = C.front[2] + pump * C.bt; }
+  else bolt.position.set(C.bolt[0], C.bolt[1], C.bolt[2] + boltA * C.bt);
+  return out;
 }
 const knifeModel = (() => { const g = new THREE.Group();
   boxMesh(.03, .02, .28, new THREE.MeshStandardMaterial({ color: 0xcccccc, metalness: 1, roughness: .2 }), 0, 0, -.18, g);
@@ -1795,7 +1938,7 @@ function giveWeapon(key, up = false) {
 }
 function switchTo(i, force = false) {
   if (!P.weapons[i] || (i === P.cur && !force && P.gunModel)) return;
-  const old = curW(); if (old) { old.reloading = false; }
+  const old = curW(); if (old) { old.reloading = false; old.rl = null; old.pumpT = 0; }
   P.cur = i; P.switchT = .35;
   if (P.gunModel) vmPivot.remove(P.gunModel);
   const w = curW(); P.gunModel = buildGun(w.key, w.up); vmPivot.add(P.gunModel);
@@ -1803,7 +1946,7 @@ function switchTo(i, force = false) {
 }
 function startReload() {
   const w = curW(); if (!w || w.reloading) return; const s = wstats(w);
-  if (w.mag >= s.mag || w.reserve <= 0) return; w.reloading = true; w.reloadT = s.reload; SFX.reload();
+  if (w.mag >= s.mag || w.reserve <= 0) return; w.reloading = true; w.rl = planReload(w, s); w.reloadT = 1;
 }
 const _o = new THREE.Vector3(), _d = new THREE.Vector3(), _v = new THREE.Vector3();
 function raySphere(o, d, c, r) { const ox = o.x - c.x, oy = o.y - c.y, oz = o.z - c.z; const b = ox * d.x + oy * d.y + oz * d.z, cc = ox * ox + oy * oy + oz * oz - r * r, h = b * b - cc; if (h < 0) return Infinity; const t = -b - Math.sqrt(h); return t > 0 ? t : Infinity; }
@@ -1825,6 +1968,7 @@ function fire() {
   const w = curW(), s = wstats(w);
   w.mag--; w.fireCd = 60 / s.rpm;
   SFX.shot(s.kind); P.kick += s.recoil * (P.ads > .5 ? .6 : 1); P.recoilAnim = 1;
+  if (s.kind === 'shotgun') { w.pumpT = .5; w.pumpE = 0; } else if (s.kind !== 'launcher' && s.kind !== 'wonder') ejectCasing();
   P.flash.visible = true; P.flash.material.rotation = Math.random() * 6; P.flashT = .05;
   const mw = P.muzzle.getWorldPosition(new THREE.Vector3());
   // Weltposition der Mündung in Hauptszene (vmPivot folgt Kamera)
@@ -1964,9 +2108,9 @@ function updateBox(dt) {
   m.t += dt; m.lid.position.y = .86 + .3; m.lid.rotation.x = -.3;
   if (m.state === 'spin') {
     m.display.position.y = 1.0 + Math.min(m.t, 2.6) * .25;
-    if (!m.lastSwap || m.t - m.lastSwap > .12 + m.t * .03) { m.lastSwap = m.t; m.display.clear(); const k = pick(Object.keys(WEAPONS).filter(k => k !== 'p9')); const gm = buildGun(k, false); gm.scale.setScalar(1.6); gm.rotation.y = Math.PI / 2; m.display.add(gm); }
+    if (!m.lastSwap || m.t - m.lastSwap > .12 + m.t * .03) { m.lastSwap = m.t; m.display.clear(); const k = pick(Object.keys(WEAPONS).filter(k => k !== 'p9')); const gm = buildGun(k, false, true); gm.scale.setScalar(1.6); gm.rotation.y = Math.PI / 2; m.display.add(gm); }
     if (m.t > 3) { const own = new Set(P.weapons.map(w => w.key)); let k; do k = weighted(BOX_POOL); while (own.has(k) && own.size < 7);
-      m.result = k; m.state = 'ready'; m.t = 0; m.display.clear(); const gm = buildGun(k, false); gm.scale.setScalar(1.6); gm.rotation.y = Math.PI / 2; m.display.add(gm); SFX.buy(); }
+      m.result = k; m.state = 'ready'; m.t = 0; m.display.clear(); const gm = buildGun(k, false, true); gm.scale.setScalar(1.6); gm.rotation.y = Math.PI / 2; m.display.add(gm); SFX.buy(); }
   } else if (m.state === 'ready') {
     m.display.position.y = 1.65 - Math.min(1, m.t / 9) * .55; m.display.rotation.y = Math.sin(m.t * 2) * .4;
     if (m.t > 9) { m.state = 'idle'; m.display.clear(); m.lastSwap = 0; }
@@ -2078,7 +2222,6 @@ function updatePlayer(dt, rdt) {
   camera.fov = lerp(75, s.fov, P.ads); camera.updateProjectionMatrix();
   // Waffe
   w.fireCd -= rdt; P.switchT = Math.max(0, P.switchT - rdt); P.meleeT -= rdt; P.nadeT -= rdt;
-  if (w.reloading) { w.reloadT -= rdt; if (w.reloadT <= 0) { const need = s.mag - w.mag, take = Math.min(need, w.reserve); w.mag += take; w.reserve -= take; w.reloading = false; SFX.click(); } }
   const busy = P.switchT > 0 || P.meleeT > 0 || P.nadeT > 0 || w.reloading || P.sprinting;
   if (mouseL && !busy && w.fireCd <= 0 && (s.auto || !triggerHeld)) {
     if (w.mag > 0) fire(); else { SFX.click(); w.fireCd = .25; if (w.reserve > 0) startReload(); }
@@ -2095,7 +2238,7 @@ function updatePlayer(dt, rdt) {
   base.z += P.recoilAnim * .06;
   if (P.sprinting) { base.x -= .05; base.y -= .05; }
   let rx = P.recoilAnim * .08, ry = P.sprinting ? .6 : 0, rz = P.sprinting ? .2 : 0;
-  if (w.reloading) { const k = 1 - w.reloadT / s.reload; const e = Math.sin(k * Math.PI); base.y -= e * .12; rx -= e * .5; rz += e * .5; }
+  { const ga = animGun(w, s, rdt, mouseL); rx += ga.rx; rz += ga.rz; base.y += ga.y; } updateCasings(rdt);
   if (P.switchT > 0) base.y -= P.switchT * .8;
   if (P.meleeT > 0 || P.nadeT > 0) base.y -= .5;
   gm.position.lerp(base, Math.min(1, rdt * 20)); gm.rotation.set(rx, ry + P.swayX * .4, rz + P.swayX * .2);
@@ -2129,7 +2272,7 @@ function updateHUD(dt) {
   setText('points', G.points);
   const w = curW(), s = wstats(w);
   setText('wname', s.name); $('wname').className = w.up ? 'up' : '';
-  setText('mag', w.reloading ? '<span style="font-size:22px;color:var(--muted)">LÄDT…</span>' : w.mag); setText('reserve', w.reserve);
+  setText('mag', w.reloading && GUNCFG[WEAPONS[w.key].kind].style !== 'shell' ? '<span style="font-size:22px;color:var(--muted)">LÄDT…</span>' : w.mag); setText('reserve', w.reserve); { const rb = $('rlbar'); rb.classList.toggle('on', !!w.reloading); if (w.reloading) rb.firstChild.style.width = ((1 - w.reloadT) * 100).toFixed(0) + '%'; }
   $('ammo').classList.toggle('low', w.mag <= Math.ceil(s.mag * .25));
   setText('nades', '● '.repeat(P.nades) + `<span style="opacity:.6">Granaten [G]</span>`);
   $('hpBar').firstChild.style.width = (P.hp / P.maxHp * 100) + '%';
@@ -2308,7 +2451,7 @@ $('loading').remove(); if (!composer) $('game').classList.add('nopost');
 loop();
 
 // Debug-/Testzugriff
-window.__tw = { G, P, zombies, camera, rayZombies, rayGrid, THREE, startGame, spawnZombie, giveWeapon, WINDOWS, DOORS, openDoor, addPoints, startWave, hurtZombie, makeCrawler, killZombie, updateZombie, computeFlow, flow };
+window.__tw = { G, P, zombies, camera, rayZombies, rayGrid, THREE, startGame, spawnZombie, giveWeapon, WINDOWS, DOORS, openDoor, addPoints, startWave, hurtZombie, makeCrawler, killZombie, updateZombie, computeFlow, flow, startReload, curW: () => curW() };
 </script>
 </body>
 </html>
