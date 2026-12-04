@@ -44,27 +44,22 @@ test('Automatisch nachrüsten: Bestellung am Rundenende, Lieferung in der nächs
 test('Einfach-Einkauf: 4 Karten, Kaufen legt Panzer in die Bestellung', async () => {
   const g = await openGame(); await startAs(g.page, 'Deutschland');
   await g.page.click('#bnav [data-nav="army"]');
-  assert.equal(await g.page.locator('#modal .pk').count(), 4);
-  await g.page.click('#modal .pk[data-pk="armor"] [data-pk-buy][data-times="1"]');
+  assert.equal(await g.page.locator('#army .pk').count(), 4);
+  assert.equal(await g.page.locator('#army #proShop, #army [data-econ]').count(), 0);
+  await g.page.click('#army .pk[data-pk="armor"] [data-pk-buy][data-times="1"]');
   assert.ok(await g.page.evaluate(() => __td.S.queue.some(o => o.k === 'tank')));
   await g.close();
 });
 test('USA am Handy: kein Überlauf', async () => {
   const g = await openGame({ width: 390, height: 844 }); await startAs(g.page, 'USA');
   await g.page.click('#bnav [data-nav="army"]');
-  assert.ok(await g.page.evaluate(() => { const s = document.querySelector('#modal .sheet'); return s.scrollWidth <= s.clientWidth + 1 && document.documentElement.scrollWidth <= 390; }));
+  assert.ok(await g.page.evaluate(() => { const s = document.querySelector('#view'); return s.scrollWidth <= s.clientWidth + 1 && document.documentElement.scrollWidth <= 390; }));
   await g.close();
 });
 test('Costa Rica: Pakete zu teuer, Knöpfe aus', async () => {
   const g = await openGame(); await startAs(g.page, 'Costa Rica');
   await g.page.click('#bnav [data-nav="army"]');
-  assert.equal(await g.page.locator('#modal [data-pk-buy]:disabled').count(), 8);
+  assert.equal(await g.page.locator('#army [data-pk-buy]:disabled').count(), 8);
   assert.deepEqual(g.errors, []);
-  await g.close();
-});
-test('Profi-Einkauf unverändert', async () => {
-  const g = await openGame({ cfg: { v: 4, ui: 'pro' } }); await startAs(g.page, 'Deutschland');
-  await g.page.evaluate(() => __td.showForces());
-  assert.equal(await g.page.locator('#modal .srow [data-buy]').count(), 42);
   await g.close();
 });

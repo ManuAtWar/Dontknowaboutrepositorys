@@ -1249,6 +1249,8 @@ table.mil tr.zero td { color: var(--dim); }
   // ---------- fronts ----------
   const TER_ICON = { mountain: '⛰', desert: '🏜', jungle: '🌴', snow: '❄', steppe: '🌾', fields: '🌱', city: '🏙', beach: '🏖' };
   const realmName = o => ownerName(o);
+  // monthly reward: small countries bring hundredths of a billion
+  const perMonth = n => `+${n >= 1 ? money(n) : new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 }).format(Math.max(0.01, n)) + ' Mrd $'}/Monat`;
   const frontKey = f => `${f.kind}:${f.t}:${f.owner}`;
   const frontTitle = f => f.kind === 'capital' ? `Hauptstadt von ${realmName(f.owner)}` : C[f.t].n;
   // estimates of the fronts list (best tactic, "Alles rein"), cached per month; the prep window caches its own choices
@@ -1275,7 +1277,7 @@ table.mil tr.zero td { color: var(--dim); }
         <div class="front-h"><span class="front-n">${esc(frontTitle(f))}</span>${f.boss ? '<span class="badge-boss">Boss</span>' : ''}<span class="front-ter">${TER_ICON[f.terrain] || ''} ${TERRAIN[f.terrain].n}</span></div>${own}
         <div class="front-vsl"><span>Du</span><span>${esc(realmName(f.owner))}</span></div>
         <div class="front-vs wait"><i style="width:0%"></i></div>
-        <div class="front-f"><span class="amp amp-w">Chancen werden berechnet …</span><span class="front-loot">+${money(f.reward)}/Monat</span></div>
+        <div class="front-f"><span class="amp amp-w">Chancen werden berechnet …</span><span class="front-loot">${perMonth(f.reward)}</span></div>
         ${f.locked ? `<div class="front-lock">🔒 ${esc(f.lockText)}</div>` : ''}</button>`;
     };
     view.innerHTML = `<div class="pane" id="fronts"><div class="pane-h"><h2>Fronten</h2><span class="note">${list.length} Ziele · eine Schlacht pro Monat</span></div>
@@ -1314,7 +1316,7 @@ table.mil tr.zero td { color: var(--dim); }
     const title = f.kind === 'capital' ? `Hauptstadt von ${realmName(f.owner)}` : `Angriff auf ${C[f.t].n}`;
     const route = f.kind === 'capital' ? 'Hauptstadt-Schlacht: das ganze Reich verteidigt ×1,5' : `${ROUTE_TXT[f.rtype]} · Frontarmee von ${realmName(f.owner)}`;
     openModal(`<div id="prep"><div class="eyebrow">Vorbereitung${f.boss ? ' · Boss' : ''}</div><h2>${esc(title)}</h2>
-      <p class="sub">${esc(route)} · Beute +${money(f.reward)}/Monat</p>
+      <p class="sub">${esc(route)} · Beute ${perMonth(f.reward)}</p>
       <div id="prepTerrain">${TER_ICON[f.terrain] || ''} ${esc(TERRAIN[f.terrain].line)}</div>
       <h3 class="sec">Taktik</h3>
       <div class="tacs" role="group" aria-label="Taktik">${Object.keys(TACTICS).map(k => `<button type="button" data-tac="${k}" aria-pressed="${k === tac}"><b>${TACTICS[k].n}</b>${TACTICS[k].strong.includes(f.terrain) ? '<em>stark hier</em>' : ''}</button>`).join('')}</div>
