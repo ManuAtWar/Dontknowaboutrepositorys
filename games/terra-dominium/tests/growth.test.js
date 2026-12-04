@@ -232,3 +232,48 @@ test('Kleiner Inselstart kommt voran', { timeout: 300000 }, async () => {
   assert.deepEqual(g.errors, []);
   await g.close();
 });
+
+test('Kleinststaaten erobern dank Freiwilligen (Island, Malta, Luxemburg, Grenada)', { timeout: 900000 }, async () => {
+  const g = await openGame();
+  for (const name of ['Island', 'Malta', 'Luxemburg', 'Grenada']) {
+    const r = await g.page.evaluate(n => __td.camp.simCampaign(n, { seed: 1, maxMonths: 60 }), name);
+    console.log(name, JSON.stringify({ ...r, research: undefined, abilities: undefined }));
+    // mindestens eine Eroberung in den ersten 20 Monaten, nie länger als 20 Monate Stillstand
+    assert.ok(r.firstGain >= 1 && r.firstGain <= 20, JSON.stringify(r));
+    assert.ok(r.maxStall <= 20, JSON.stringify(r));
+    assert.ok(r.battles > 0 && r.lands > 1, JSON.stringify(r));
+  }
+  assert.deepEqual(g.errors, []);
+  await g.close();
+});
+
+test('Freiwillige: erst nach 9 Monaten ohne Eroberung, Meldung im Ticker, Zähler beginnt mit jeder Eroberung neu', async () => {
+  const g = await game('Island');
+  const r = await g.page.evaluate(() => {
+    const S = __td.S, cmp = __td.camp, army = () => Object.values(S.pools[S.P].m).reduce((s, x) => s + x, 0);
+    S.autoBuy = false;
+    const out = [];
+    for (let m = 0; m < 12; m++) {
+      S.warn = null;
+      const a0 = army(), { events } = cmp.endMonth();
+      const v = events.find(e => e.kind === 'volunteers');
+      out.push({ barren: S.barren, vol: !!v, text: v ? v.text : '', grew: army() > a0 });
+    }
+    // eine Eroberung setzt den Zähler zurück
+    const f = cmp.fronts({ est: false }).find(x => x.kind === 'country');
+    S.warn = null;
+    cmp.resolveAttack(f, { winner: 0, time: 50, timeout: false, survA: 0.9, survD: 0, res: { A: {}, D: {} }, lossA: {}, lossD: {} });
+    const { events } = cmp.endMonth();
+    return { out, after: S.barren, volAfter: events.some(e => e.kind === 'volunteers') };
+  });
+  console.log('Freiwillige', JSON.stringify(r));
+  r.out.slice(0, 8).forEach(x => assert.equal(x.vol, false, JSON.stringify(x)));
+  assert.equal(r.out[8].barren, 9);
+  assert.equal(r.out[8].vol, true);
+  assert.ok(r.out[8].grew);
+  assert.match(r.out[8].text, /^Freiwillige aus aller Welt schließen sich dir an/);
+  assert.equal(r.after, 0);
+  assert.equal(r.volAfter, false);
+  assert.deepEqual(g.errors, []);
+  await g.close();
+});

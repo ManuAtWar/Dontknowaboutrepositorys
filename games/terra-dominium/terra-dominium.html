@@ -894,6 +894,32 @@ table.mil tr.zero td { color: var(--dim); }
   const borderOf = (o, t) => [...NB[t]].find(n => S.owner[n] === o);
 
   function endMonth() {
+
+  // underdog help: a realm that has conquered nothing for FV_WAIT months gets volunteers every month, enough to close
+  // FV_STEP × (months beyond the wait) of the gap to FV_TARGET × the weakest reachable front (the defender's own mix of
+  // land and air units, at our technology). The clock (S.barren) resets with every conquest. Big starts never stall that
+  // long and stay untouched; a micro-state waits FV_WAIT months and more per step, so the smaller, the slower – but it goes on.
+  const FV_WAIT = 9, FV_STEP = 0.25, FV_TARGET = 1.6;
+  function volunteers() {
+    const P = S.P, A = S.pools[P], k = (S.barren || 0) - FV_WAIT + 1;
+    if (k < 1 || !terrOf(P).length) return null;
+    let best = null;
+    for (const f of frontList()) {
+      if (f.locked || f.kind !== 'country') continue;
+      const sp = frontSpec(f, bestTactic(f.terrain), 'all', 1);
+      const d = simPower(sp.def.m, sp.def.t, true, sp.pop) * (sp.def.mods.hp || 1) * (1 + 0.25 * sp.fort.w);
+      if (!best || d < best.d) best = { d, a: simPower(sp.att.m, sp.att.t, false, 0), m: sp.def.m };
+    }
+    if (!best || best.a >= FV_TARGET * best.d) return null;
+    let mix = {};
+    [...LAND, ...AIR].forEach(key => { if (best.m[key] > 0) mix[key] = best.m[key]; });
+    if (!Object.keys(mix).length) mix = { sol: 1, tank: 10, art: 5 };
+    const unit = simPower(mix, A.t, false, 0);
+    if (!(unit > 0)) return null;
+    const x = (FV_TARGET * best.d - best.a) * Math.min(1, k * FV_STEP) / unit, got = {};
+    Object.keys(mix).forEach(key => { const n = roundUnit(key, mix[key] * x); if (n > 0) { A.m[key] = roundUnit(key, (A.m[key] || 0) + n); got[key] = n; } });
+    return Object.keys(got).length ? got : null;
+  }
     terrCache = null;
     const events = [], P = S.P;
     if (S.over) return { events, defense: null };
@@ -934,6 +960,13 @@ table.mil tr.zero td { color: var(--dim); }
     if (S.warn) {
       const w = S.warn; S.warn = null;
       if (S.pools[w.o] && S.owner[w.t] === P && borderOf(w.o, w.t) != null) { defense = { o: w.o, t: w.t }; S.counter[w.o] = S.turn; }
+    // 3b. months without a conquest; a small realm gets volunteers after FV_WAIT of them
+    S.barren = S.gain ? 0 : (S.barren || 0) + 1; S.gain = false;
+    const vol = volunteers();
+    if (vol) {
+      const n = Math.round(KEYS.reduce((s, key) => s + (vol[key] ? (key === 'sol' || key === 'res' ? vol[key] * 1000 : vol[key]) : 0), 0));
+      events.push({ type: 'good', kind: 'volunteers', text: `Freiwillige aus aller Welt schließen sich dir an: +${nf0.format(n)} Mann und Gerät (${S.barren} Monate ohne Eroberung).` });
+    }
     } else if (Math.random() < COUNTER_P) {
       const c = counterCandidate();
       if (c) { S.warn = c; events.push({ type: 'bad', kind: 'warn', o: c.o, t: c.t, text: `⚠ ${C[c.o].n} zieht Truppen an deiner Grenze zu ${C[c.t].n} zusammen.` }); }
@@ -1021,7 +1054,7 @@ table.mil tr.zero td { color: var(--dim); }
     simRun = true;
     try {
       newGame(C.findIndex(c => c.n === name));
-      let battles = 0, wins = 0, months = 0, stall = 0, maxStall = 0, defenses = 0, defLost = 0;
+      let battles = 0, wins = 0, months = 0, stall = 0, maxStall = 0, defenses = 0, defLost = 0, firstGain = -1, volunteers = 0;
       while (months < maxMonths && !S.over && !S.superpower) {
         const n0 = terrOf(S.P).length;
         simShop();
@@ -1046,7 +1079,8 @@ table.mil tr.zero td { color: var(--dim); }
         stall = terrOf(S.P).length > n0 ? 0 : stall + 1;
         maxStall = Math.max(maxStall, stall);
       }
-      return { battles, wins, months, reached60: !!S.superpower, maxStall, lands: terrOf(S.P).length, defenses, defLost,
+          if (events.some(e => e.kind === 'volunteers')) { volunteers++; if (row) row.vol = true; }
+      return { battles, wins, months, reached60: !!S.superpower, maxStall, lands: terrOf(S.P).length, defenses, defLost, firstGain, volunteers,
         research: { ...S.research }, generals: S.generals.map(g => g.k), abilities: S.abilities.slice() };
     } finally {
       Math.random = keepRand; simRun = false;
@@ -1054,6 +1088,7 @@ table.mil tr.zero td { color: var(--dim); }
     }
   }
 
+        if (firstGain < 0 && terrOf(S.P).length > n0) firstGain = months;
   // =====================================================================
   //  COMBAT
   // =====================================================================
@@ -1152,6 +1187,7 @@ table.mil tr.zero td { color: var(--dim); }
       KEYS.forEach(k => { Pp.m[k] = roundUnit(k, Pp.m[k] - removed[k]); });
     }
     setOwner(tgt, att);
+    if (att === S.P) S.gain = true; // a conquest this month: the volunteers' clock (S.barren) starts over
     if (att === S.P) unlockAbility(tgt);
     if (S.fort[tgt]) { const f = S.fort[tgt]; f.w = Math.max(0, f.w - 1); f.a = Math.max(0, f.a - 1); f.c = Math.max(0, f.c - 1); }
     if (last && prev !== S.P) { delete S.pools[prev]; delete S.boss[prev]; }
