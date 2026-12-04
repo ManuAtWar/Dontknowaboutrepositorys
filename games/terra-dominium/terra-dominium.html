@@ -678,6 +678,40 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
   }
   const nearestOwn = (o, t) => { let md = Infinity, from = -1; for (const i of terrOf(o)) { const d = NB[i].has(t) ? 0 : dist(i, t); if (d < md) { md = d; from = i; } } return { from, d: md }; };
   const ROUTE_TXT = { land: 'Landgrenze', strait: 'Meerenge', sea: 'Seeweg / amphibische Landung' };
+  const ARID = new Set(['Ägypten', 'Libyen', 'Algerien', 'Tunesien', 'Marokko', 'Mauretanien', 'Mali', 'Niger', 'Tschad', 'Sudan', 'Saudi-Arabien', 'Jemen', 'Oman',
+    'Vereinigte Arabische Emirate', 'Katar', 'Bahrain', 'Kuwait', 'Irak', 'Iran', 'Syrien', 'Jordanien', 'Afghanistan', 'Turkmenistan', 'Usbekistan', 'Dschibuti',
+    'Somalia', 'Eritrea', 'Namibia', 'Botswana', 'Mongolei', 'Pakistan', 'Libanon', 'Palästina', 'Kasachstan']);
+  const TROPIC = new Set(['Brasilien', 'Kolumbien', 'Venezuela', 'Peru', 'Ecuador', 'Indonesien', 'Philippinen', 'Malaysia', 'Thailand', 'Myanmar', 'Kambodscha', 'Laos',
+    'DR Kongo', 'Republik Kongo', 'Gabun', 'Kamerun', 'Nigeria', 'Ghana', 'Elfenbeinküste', 'Liberia', 'Sierra Leone', 'Guinea', 'Papua-Neuguinea', 'Sri Lanka', 'Bangladesch']);
+
+  const SNOW = new Set(['Russland', 'Finnland', 'Schweden', 'Norwegen', 'Island', 'Kanada', 'Mongolei', 'Estland', 'Lettland']);
+  const STEPPE = new Set(['Ukraine', 'Kasachstan', 'Usbekistan', 'Turkmenistan', 'Argentinien', 'Moldau']);
+  const MOUNTAIN = new Set(['Schweiz', 'Österreich', 'Nepal', 'Bhutan', 'Afghanistan', 'Tadschikistan', 'Kirgisistan', 'Bolivien', 'Peru', 'Georgien', 'Armenien', 'Lesotho', 'Andorra', 'Liechtenstein', 'China']);
+  // fx: per unit type { speed, dmg, range, hp } multipliers (missing = 1). Side/time effects (defHp, attX, early) are read in spawn and fire.
+  const fxAll = o => Object.fromEntries(['inf', 'tank', 'art', 'heli', 'jet'].map(k => [k, { ...o }]));
+  const mergeFx = (...a) => { const r = {}; a.forEach(x => Object.entries(x).forEach(([k, v]) => { r[k] = { ...(r[k] || {}), ...v }; })); return r; };
+  const TERRAIN = {
+    mountain: { n: 'Gebirge', line: 'Gebirge: Panzer langsam, Infanterie stark', fx: { tank: { speed: 0.7 }, inf: { dmg: 1.2 }, art: { range: 1.15 } } },
+    desert:   { n: 'Wüste', line: 'Wüste: Panzer schnell, Luftwaffe stärker', fx: { tank: { speed: 1.2 }, heli: { dmg: 1.15 }, jet: { dmg: 1.15 } } },
+    jungle:   { n: 'Dschungel', line: 'Dschungel: kurze Sicht, Infanterie stark, Panzer langsam', fx: mergeFx(fxAll({ range: 0.7 }), { inf: { dmg: 1.15 }, tank: { speed: 0.8 } }) },
+    snow:     { n: 'Schnee', line: 'Schnee: alle langsam, Artillerie stärker', fx: mergeFx(fxAll({ speed: 0.8 }), { art: { dmg: 1.1 } }) },
+    steppe:   { n: 'Steppe', line: 'Steppe: Panzer stärker', fx: { tank: { dmg: 1.15 } } },
+    fields:   { n: 'Felder', line: 'Felder: keine Besonderheiten', fx: {} },
+    city:     { n: 'Stadt', line: 'Stadt: Verteidiger zäher, Panzer schwächer', fx: { tank: { dmg: 0.8 } }, defHp: 1.3 },
+    beach:    { n: 'Strand', line: 'Strand: Angreifer landet am Ufer, Verteidiger anfangs stärker', fx: {}, attX: 40, early: { t: 30, defDmg: 1.15 } },
+  };
+  // kind: 'land' | 'strait' | 'sea' | 'capital'
+  function terrainOf(t, kind) {
+    if (kind === 'sea') return 'beach';
+    if (kind === 'capital') return 'city';
+    const n = C[t].n;
+    if (SNOW.has(n)) return 'snow';
+    if (STEPPE.has(n)) return 'steppe';
+    if (MOUNTAIN.has(n)) return 'mountain';
+    if (ARID.has(n)) return 'desert';
+    if (TROPIC.has(n)) return 'jungle';
+    return C[t].ter >= 1.25 ? 'mountain' : 'fields';
+  }
 
   // =====================================================================
   //  COMBAT
@@ -2405,11 +2439,6 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
       'Niederlande': ['fleck', 'Koninklijke Landmacht', 'nato3'], 'Taiwan': ['cn', 'Heer der Republik China', 'nato3'], 'Vietnam': ['olive', 'Vietnamesische Volksarmee', 'plain'],
       'Griechenland': ['ua', 'Ellinikos Stratos', 'nato3'], 'Mexiko': ['ua', 'Ejército Mexicano', 'nato3'],
     };
-    const ARID = new Set(['Ägypten', 'Libyen', 'Algerien', 'Tunesien', 'Marokko', 'Mauretanien', 'Mali', 'Niger', 'Tschad', 'Sudan', 'Saudi-Arabien', 'Jemen', 'Oman',
-      'Vereinigte Arabische Emirate', 'Katar', 'Bahrain', 'Kuwait', 'Irak', 'Iran', 'Syrien', 'Jordanien', 'Afghanistan', 'Turkmenistan', 'Usbekistan', 'Dschibuti',
-      'Somalia', 'Eritrea', 'Namibia', 'Botswana', 'Mongolei', 'Pakistan', 'Libanon', 'Palästina', 'Kasachstan']);
-    const TROPIC = new Set(['Brasilien', 'Kolumbien', 'Venezuela', 'Peru', 'Ecuador', 'Indonesien', 'Philippinen', 'Malaysia', 'Thailand', 'Myanmar', 'Kambodscha', 'Laos',
-      'DR Kongo', 'Republik Kongo', 'Gabun', 'Kamerun', 'Nigeria', 'Ghana', 'Elfenbeinküste', 'Liberia', 'Sierra Leone', 'Guinea', 'Papua-Neuguinea', 'Sri Lanka', 'Bangladesch']);
     function lookFor(ci, accent) {
       const c = C[ci], sys = c.s || '', n = c.n;
       const nat = NATION[n];
@@ -2901,6 +2930,8 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
   const FIELD_CAP = 58;   // mobile units per side on the field at once
   const DMG_K = 0.12;     // global damage scale of unit fire (sets the length of a battle)
   const SIM_DT = 0.04;
+  const NOFX = {};
+  const fxOf = (B, ty) => (TERRAIN[B.terrain] || TERRAIN.fields).fx[ty] || NOFX;
   const UT = ['inf', 'tank', 'art', 'heli', 'jet']; // mobile troops (forts are added separately)
   const NOHOOKS = { add() {}, kill() {}, boom() {}, shot() {} };
   function mulberry32(a) {
@@ -2957,10 +2988,11 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
     const s = B.sides[side], d = TU[ty], rnd = B.rnd;
     if (s.res[ty] <= 0) return false;
     s.res[ty]--;
-    const hpMul = (s.mods.hp || 1) * (s.tactic === 'halten' && d.layer === 0 && !d.fort ? 1.2 : 1); // halten: own ground troops only
+    const TR = TERRAIN[B.terrain] || TERRAIN.fields;
+    const hpMul = (s.mods.hp || 1) * (side === 1 && TR.defHp && d.layer === 0 && !d.fort ? TR.defHp : 1) * (fxOf(B, ty).hp || 1) * (s.tactic === 'halten' && d.layer === 0 && !d.fort ? 1.2 : 1); // halten: own ground troops only
     let x, y = d.layer === 2 ? 40 + rnd() * 480 : 150 + rnd() * 380;
     if (d.fort) { const n = B.sides[1].init[ty], i = n - s.res[ty] - 1; y = 170 + (i + 0.5) / n * 340 + (rnd() - 0.5) * 30; }
-    if (side === 0) x = B.sea && d.layer === 0 ? 85 + rnd() * 20 : 20 + rnd() * 20;
+    if (side === 0) x = TR.attX && d.layer === 0 ? 20 + rnd() * (TR.attX - 20) : 20 + rnd() * 20;
     else x = ty === 'bunker' ? 640 + rnd() * 30 : ty === 'aa' ? 830 + rnd() * 90 : entrenched ? (d.layer === 0 ? 700 + rnd() * 250 : 850 + rnd() * 120) : 975 + rnd() * 15;
     const unit = { side, ty, x, y, hp: d.hp * hpMul, max: d.hp * hpMul, cd: rnd() * d.rof, dir: side ? -1 : 1, ent: entrenched, ph: rnd() * 6, aimX: null, aimY: null, tgt: null, retT: rnd() * 0.2 };
     B.units.push(unit);
@@ -3058,7 +3090,8 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
       }
       const best = u.tgt;
       const bd = best ? Math.hypot(best.x - u.x, best.y - u.y) : 0;
-      const inRange = best && bd <= d.range && !(d.minR && bd < d.minR);
+      const fx = fxOf(B, u.ty), rng = d.range * (fx.range || 1);
+      const inRange = best && bd <= rng && !(d.minR && bd < d.minR);
       u.aimX = best ? best.x : null; u.aimY = best ? best.y : null;
       if (inRange && u.cd <= 0) fire(B, u, best, d);
       const moving = d.layer === 2 || !inRange;
@@ -3068,7 +3101,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
           const holdT = s.tactic === 'halten' ? 60 : u.side === 1 ? 55 : 0;
           if (B.time < holdT) hold = u.ent || (u.side ? u.x <= HOLD_X : u.x >= 1000 - HOLD_X);
         }
-        if (!hold) u.x += u.dir * d.speed * dt;
+        if (!hold) u.x += u.dir * d.speed * (fx.speed || 1) * dt;
         if (best && d.layer < 2) u.y += clamp(best.y - u.y, -1, 1) * d.speed * 0.45 * dt;
         if (d.layer === 2) { if (u.x > 985) u.dir = -1; if (u.x < 15) u.dir = 1; if (best) u.y += clamp(best.y - u.y, -1, 1) * 30 * dt; }
         else u.x = clamp(u.x, 15, 985);
@@ -3126,8 +3159,9 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
     else if (B.time >= TIME_LIMIT - 1e-9) battleResult(B, 1, true); // the defender holds
   }
   function fire(B, u, e, d) {
-    const m = d.vs[e.ty], md = B.sides[u.side].mods.dmg;
-    const dmg = d.dmg * DMG_K * m * (md && md[u.ty] || 1) * (0.8 + B.rnd() * 0.4);
+    const m = d.vs[e.ty], md = B.sides[u.side].mods.dmg, TR = TERRAIN[B.terrain] || TERRAIN.fields;
+    const early = u.side === 1 && TR.early && B.time < TR.early.t ? TR.early.defDmg : 1;
+    const dmg = d.dmg * DMG_K * m * (fxOf(B, u.ty).dmg || 1) * early * (md && md[u.ty] || 1) * (0.8 + B.rnd() * 0.4);
     if (d.splash) B.shells.push({ x0: u.x, y0: u.y, x1: e.x + (B.rnd() - 0.5) * 24, y1: e.y + (B.rnd() - 0.5) * 24, t: 0, dur: 0.75, side: u.side, dmg, r: d.splash });
     else { e.hp -= dmg; B.shots.push({ x0: u.x, y0: u.y, x1: e.x, y1: e.y, t: 0, side: u.side, air: d.layer > 0, aa: u.ty === 'aa', tl: TU[e.ty].layer }); if (B.rnd() < 0.18) B.booms.push({ x: e.x, y: e.y, t: 0, dur: 0.3, s: 0.25 }); }
     B.hooks.shot(u, e);
@@ -3200,7 +3234,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
     }
     // land troops that made it ashore (naval phase) fight; air units always take part
     const attM = { ...commit }; LAND.forEach(k => { attM[k] = (commit[k] || 0) * nv.landCap; });
-    const FT = fortOf(t), terrain = 'fields'; // Task 2: terrainOf(t, rtype)
+    const FT = fortOf(t), terrain = terrainOf(t, rtype);
     const tacA = 'keil', tacD = defTactic(terrain);
     TB = makeBattle({
       att: { m: attM, t: tA, tactic: tacA, mods: {} },
@@ -3397,7 +3431,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
   resize(); homeZoom();
   showStart();
   // debugging / testing hook
-  window.__td = { sim: { makeBattle, stepBattle, runBattle, finishBattle, TACTICS, defTactic }, get TB() { return TB; }, get S() { return S; }, pick, endTurn, get busy() { return busy; }, C, screen: i => T.apply(MAIN[i].c), idx: n => C.findIndex(c => c.n === n), get fx() { return FX.length; },
+  window.__td = { sim: { makeBattle, stepBattle, runBattle, finishBattle, TACTICS, defTactic }, terrain: { TERRAIN, terrainOf }, get TB() { return TB; }, get S() { return S; }, pick, endTurn, get busy() { return busy; }, C, screen: i => T.apply(MAIN[i].c), idx: n => C.findIndex(c => c.n === n), get fx() { return FX.length; },
     startGame, select, showForces, showLog, showSettings, startTactical, launch, get CFG() { return CFG; },
     ui: { STAGES, stageOf, setStage, ampel, estimate, mapOdds: () => Object.fromEntries(oddsCache), ticker, recommendTarget, PKG, pkgValue, pkgContents, pkgCost, buyPkg, autoRestock, hasCoast, income } };
 })();
