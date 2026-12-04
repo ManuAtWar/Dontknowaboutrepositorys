@@ -827,6 +827,8 @@ table.mil tr.zero td { color: var(--dim); }
     subLoss(D.m, R.lossD || {});
     countBattle(R, t);
     if (R.winner !== 0) {
+    // the month's battle is fought: the month must end, also after a reload on the result screen (no free second battle)
+    S.pendEnd = true;
       S.stats.losses++;
       log('bad', `Angriff auf ${front.kind === 'capital' ? 'die Hauptstadt ' : ''}${C[t].n} gescheitert.`);
       save();
@@ -921,18 +923,22 @@ table.mil tr.zero td { color: var(--dim); }
     return Object.keys(got).length ? got : null;
   }
     terrCache = null;
-    const events = [], P = S.P;
+    const events = [], P = S.P, supply = { n: 0, cost: 0 };
+    S.pendEnd = false;
     if (S.over) return { events, defense: null };
     // 1. deliveries, income, automatic restock, rearmament
     if (S.queue.length) {
       const m = S.pools[P].m, parts = [];
       S.queue.forEach(o => { m[o.k] = roundUnit(o.k, (m[o.k] || 0) + o.n); parts.push(`${fmtUnit(o.k, o.n)} ${U[o.k].n}`); });
-      events.push({ type: 'good', text: `Lieferung: ${parts.join(', ')}.` });
+      // routine: the full list goes to the report only; the ticker gets one short line (S.supply, shown with the income)
+      log('good', `Lieferung: ${parts.join(', ')}.`);
+      supply.n = S.queue.length;
       S.queue = [];
     }
     S.money += income();
     const ar = autoRestock();
-    if (ar) events.push({ type: 'good', text: `Automatisch nachgerüstet für ${money(ar.cost)}: ${ar.text}.` });
+    if (ar) { log('good', `Automatisch nachgerüstet für ${money(ar.cost)}: ${ar.text}.`); supply.cost = ar.cost; }
+    S.supply = supply.n || supply.cost ? supply : null;
     regenerate();
     // 2. AI wars (realms stop at 20 %)
     const battles = [];
@@ -973,6 +979,8 @@ table.mil tr.zero td { color: var(--dim); }
     }
     checkEnd(events);
     // 6.
+    // the defence is fought after the month's news; kept in the save so a reload does not skip it
+    S.pendDef = defense && !S.over ? defense : null;
     S.turn++;
     events.forEach(e => log(e.type, e.text));
     save();
@@ -998,7 +1006,8 @@ table.mil tr.zero td { color: var(--dim); }
   function resolveDefense(defense, R) {
     terrCache = null;
     const { o, t } = defense, A = S.pools[o], D = S.pools[S.P];
-    if (!A || S.owner[t] !== S.P) return { lost: false };
+    S.pendDef = null;
+    if (!A || S.owner[t] !== S.P) { save(); return { lost: false }; }
     subLoss(A.m, R.lossA || {});
     subLoss(D.m, playerLoss(R.lossD || {}));
     countBattle(R, t);
@@ -1750,8 +1759,13 @@ table.mil tr.zero td { color: var(--dim); }
     const { events, defense } = endMonth();
     const news = () => {
       busy = false;
-      ticker('me', `${dateStr(S.turn)} · Einnahmen +${money(income())}`);
-      events.forEach((e, i) => setTimeout(() => ticker(e.type, e.text), 250 + i * 300));
+      // one routine line per month: income, plus deliveries and the automatic restock in short (details in the report)
+      const sp = S.supply, sup = sp ? ` · Nachschub: ${[sp.n ? `${sp.n} Lieferung${sp.n > 1 ? 'en' : ''} eingetroffen` : '', sp.cost ? `nachbestellt für ${money(sp.cost)}` : ''].filter(Boolean).join(', ')}` : '';
+      ticker('me', `${dateStr(S.turn)} · Einnahmen +${money(income())}${sup}`);
+      // the AI wars of the month as one line (each one stays in the report)
+      const ai = events.filter(e => e.kind === 'ai'), tk = events.filter(e => e.kind !== 'ai');
+      if (ai.length) tk.push({ type: 'info', text: ai.length === 1 ? ai[0].text : `Weltgeschehen: ${ai[0].text.slice(0, -1)} und ${ai.length - 1} weitere Eroberungen.` });
+      tk.forEach((e, i) => setTimeout(() => ticker(e.type, e.text), 250 + i * 300));
       renderAll();
       flushTk();
       if (S.over && !S.won) showEnd(); else celebrate();
@@ -1893,6 +1907,14 @@ table.mil tr.zero td { color: var(--dim); }
     const CAMO = {
       fleck: ['#5f6548', '#3c4a2e', '#1e221a', '#6d5b3c'], multicam: ['#a39a7c', '#7b7254', '#5a5340', '#c4bb98'],
       mtp: ['#8c8461', '#6a6648', '#4b4a35', '#a9a07a'], ru: ['#6b6f50', '#4a4f36', '#2e3223', '#8a8a68'],
+    if (S.over) { S.pendEnd = false; S.pendDef = null; }
+    // reloaded on the result screen: the month still has to end; reloaded during a defence: it is still due
+    if (S.pendEnd) { monthEnd(); return; }
+    if (S.pendDef) {
+      const d = S.pendDef;
+      if (S.owner[d.t] === S.P && S.pools[d.o]) { openDefense(d, () => { busy = false; renderAll(); flushTk(); celebrate(); }); return; }
+      S.pendDef = null; save();
+    }
       cn: ['#5e6a4a', '#3d4a33', '#283126', '#7e7c5d'], ua: ['#6c6f52', '#4c5238', '#30352a', '#8d8a6a'],
       kr: ['#5d6648', '#3f4a33', '#24291f', '#7a6c4e'], jp: ['#5d6a45', '#3f4d30', '#2a2a22', '#77684a'],
       woodland: ['#5a613f', '#3d4a2c', '#262019', '#6e5a3c'], desert: ['#c6b289', '#a8926a', '#8a7350', '#d8c8a0'],
