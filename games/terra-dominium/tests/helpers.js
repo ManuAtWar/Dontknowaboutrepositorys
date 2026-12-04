@@ -37,8 +37,9 @@ async function openGame({ width = 1280, height = 800, cfg = null, save = null } 
   return { browser, page, errors, close: () => { open.delete(browser); return browser.close(); } };
 }
 
-async function startAs(page, countryName) {
-  await page.evaluate(n => window.__td.startGame(window.__td.idx(n)), countryName);
+// history: false starts in a pristine world (no warm-up wars), for tests that rely on the original borders
+async function startAs(page, countryName, { history = true } = {}) {
+  await page.evaluate(([n, h]) => window.__td.startGame(window.__td.idx(n), h), [countryName, history]);
   await page.waitForTimeout(1200);
   await page.evaluate(() => { const m = document.querySelector('#modal'); if (m && !m.hidden) m.hidden = true; });
 }

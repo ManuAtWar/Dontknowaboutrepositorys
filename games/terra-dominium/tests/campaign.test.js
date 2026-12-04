@@ -3,7 +3,8 @@ const assert = require('node:assert');
 const { openGame, startAs } = require('./helpers');
 
 // Kampagne ohne Karte: Fronten, Reiche, Bosse, Monatszug (reine Logik auf S, über __td.camp).
-async function game(name) { const g = await openGame(); await startAs(g.page, name); return g; }
+// eine unberührte Welt ohne die Kriege der Vorgeschichte, damit die Grenzen bekannt sind
+async function game(name) { const g = await openGame(); await startAs(g.page, name, { history: false }); return g; }
 
 // Ein erfundenes Schlachtergebnis (Sieg/Niederlage des Angreifers) im Format von runBattle.
 function fakeRIn() {
@@ -253,6 +254,7 @@ test('Fix: Reich an der 20-%-Grenze greift den Spieler nicht an', async () => {
   const r = await g.page.evaluate(() => {
     const S = __td.S, C = __td.C, N = C.length, de = __td.idx('Deutschland'), cap = Math.floor(0.2 * N);
     const near = new Set(['Österreich', 'Schweiz', 'Liechtenstein', 'Italien', 'Slowenien', 'Ungarn', 'Slowakei', 'Tschechien']);
+    __td.CFG.aggr = 0; // keine KI-Kriege: Deutschland soll an der Grenze bleiben (sonst knabbern andere Reiche es an)
     C.map((c, t) => t).filter(t => t !== de && !near.has(C[t].n)).slice(0, cap - 1).forEach(t => { S.owner[t] = de; delete S.pools[t]; });
     let warnDe = 0, max = 0;
     for (let k = 0; k < 40; k++) {

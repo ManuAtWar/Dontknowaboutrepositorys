@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const { openGame, startAs } = require('./helpers');
 
 // Wachstum des Imperiums: Forschung, Generäle, Länderfähigkeiten und die Abnahme-Kampagnen.
-async function game(name) { const g = await openGame(); await startAs(g.page, name); return g; }
+async function game(name) { const g = await openGame(); await startAs(g.page, name, { history: false }); return g; }
 
 // Ein erfundenes Schlachtergebnis (Sieg/Niederlage des Angreifers) im Format von runBattle.
 function fakeRIn() {
@@ -171,7 +171,7 @@ test('Länderfähigkeiten wirken in der Schlacht und im Laden', async () => {
 
 test('Tab Forschung: Zweige, Generäle, Fähigkeiten', async () => {
   const g = await openGame({ width: 390, height: 844 });
-  await startAs(g.page, 'Österreich');
+  await startAs(g.page, 'Österreich', { history: false });
   await g.page.evaluate(() => { __td.S.money = 1e4; __td.S.abilities = ['USA']; });
   await g.page.click('#bnav [data-nav="research"]');
   assert.equal(await g.page.locator('#research [data-research]').count(), 3);

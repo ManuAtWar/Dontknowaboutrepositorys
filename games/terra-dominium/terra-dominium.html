@@ -452,7 +452,8 @@ table.mil tr.zero td { color: var(--dim); }
   const SAVE_KEY = 'terra-dominium-v3';
   let S = null;
 
-  function newGame(p) {
+  // history = false: a pristine world without the warm-up wars (tests)
+  function newGame(p, history = true) {
     S = { v: 3, turn: 0, P: p, owner: C.map((_, i) => i), pools: {}, money: Math.max(0.05, C[p].bud * 0.25) * CFG.money,
       econ: 1, queue: [], autoBuy: true, log: [],
       stats: { battles: 0, wins: 0, losses: 0, biggest: null },
@@ -462,7 +463,7 @@ table.mil tr.zero td { color: var(--dim); }
     initForts();
     terrCache = null;
     // world history: the AI powers have already waged some wars, so the first realms exist from the start
-    for (let k = 0; k < AI_WARMUP; k++) { regenerate(); aiTurn([]); }
+    if (history) for (let k = 0; k < AI_WARMUP; k++) { regenerate(); aiTurn([]); }
     terrCache = null;
     log('me', `Du übernimmst das Oberkommando von ${C[p].n}. Ziel: die Welt.`);
   }
@@ -938,9 +939,10 @@ table.mil tr.zero td { color: var(--dim); }
   // lands a won battle brings: the whole realm at its capital
   const frontLands = f => f.kind === 'capital' ? terrOf(f.owner).length : 1;
   // order of the fronts list: chances (power ratio, capped) × prize, so worthwhile targets come before tiny islands
-  const frontScore = (f, pr) => Math.min(pr, PR_CAP) * (frontLands(f) + f.reward / Math.max(0.01, income()));
+  // (below PR_MIN the chances alone count: a hopeless big realm does not come first)
+  const frontScore = (f, pr) => pr < PR_MIN ? pr : Math.min(pr, PR_CAP) * (frontLands(f) + f.reward / Math.max(0.01, income()));
   function simPick(row) {
-    const all = frontList(), cands = all.filter(f => !f.locked).map(f => { const r = powerRatio(f); return { f, r, v: r < PR_MIN ? r : frontScore(f, r) }; })
+    const all = frontList(), cands = all.filter(f => !f.locked).map(f => { const r = powerRatio(f); return { f, r, v: frontScore(f, r) }; })
       .sort((a, b) => b.v - a.v).slice(0, SIM_PICK);
     let best = null, bv = -1;
     cands.forEach(c => {
@@ -1415,8 +1417,9 @@ table.mil tr.zero td { color: var(--dim); }
   function renderFronts() {
     terrCache = null;
     const list = frontList();
-    list.forEach(f => { f.pr = f.locked ? -1 : powerRatio(f); });
-    list.sort((a, b) => b.pr - a.pr);
+    // order: chances (power ratio, capped) × prize, so worthwhile targets come before tiny islands; locked capitals last
+    list.forEach(f => { f.pr = f.locked ? -1 : powerRatio(f); f.score = f.locked ? -1 : frontScore(f, f.pr); });
+    list.sort((a, b) => b.score - a.score);
     curFronts = list;
     const card = (f, i) => {
       const own = f.kind === 'country' && f.owner !== f.t ? `<div class="front-own">gehört zu ${esc(realmName(f.owner))}</div>` : '';
@@ -1703,8 +1706,8 @@ table.mil tr.zero td { color: var(--dim); }
   $('#sortSel').addEventListener('change', renderList);
   $('#btnRandom').addEventListener('click', () => { openRow = Math.floor(Math.random() * N); $('#search').value = ''; renderList(); const el = listEl.querySelector(`.crow[data-i="${openRow}"]`); if (el) el.scrollIntoView({ block: 'center' }); });
 
-  function startGame(i) {
-    newGame(i);
+  function startGame(i, history = true) {
+    newGame(i, history);
     save();
     startEl.hidden = true;
     audio();
