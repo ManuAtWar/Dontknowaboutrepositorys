@@ -461,6 +461,9 @@ table.mil tr.zero td { color: var(--dim); }
     C.forEach((c, i) => { S.pools[i] = { m: { ...c.mil }, t: c.t }; });
     initForts();
     terrCache = null;
+    // world history: the AI powers have already waged some wars, so the first realms exist from the start
+    for (let k = 0; k < AI_WARMUP; k++) { regenerate(); aiTurn([]); }
+    terrCache = null;
     log('me', `Du übernimmst das Oberkommando von ${C[p].n}. Ziel: die Welt.`);
   }
   // ---- fortifications (enemy bunker lines, air defence, coastal batteries): w, a, c levels; the player does not build any ----
@@ -490,8 +493,10 @@ table.mil tr.zero td { color: var(--dim); }
   const setOwner = (t, o) => { S.owner[t] = o; terrCache = null; };
   const budEff = t => Math.max(C[t].bud, C[t].gdp * 0.004, 0.002);
   const ownerBud = o => terrOf(o).reduce((s, t) => s + budEff(t), 0);
-  const deployShare = (o, t) => { const ts = terrOf(o); if (ts.length <= 1 || (S && o === S.P && t === S.P)) return 1; return Math.min(1, DEPLOY_MIN + (1 - DEPLOY_MIN) * budEff(t) / ownerBud(o)); };
-  const DEPLOY_MIN = 0.1; // a country of a realm holds at least 10 % of the realm army (plus its budget share of the rest)
+  const deployShare = (o, t) => { const ts = terrOf(o); if (ts.length <= 1 || (S && o === S.P && t === S.P)) return 1; const b = budEff(t) / ownerBud(o); return Math.min(1, DEPLOY_MIN * Math.min(1, b * 20) + (1 - DEPLOY_MIN) * b); };
+  // a country of a realm holds its budget share of the realm army, plus up to 4 % extra (full extra from 5 % budget share on,
+  // so a tiny island of a big realm keeps only a small garrison)
+  const DEPLOY_MIN = 0.04;
   const ownerName = o => S && o === S.P ? (CFG.name || `Reich ${C[S.P].n}`) : C[o].n;
   const avail = () => { const m = S.pools[S.P].m, o = zero(); KEYS.forEach(k => { o[k] = Math.max(0, m[k] || 0); }); return o; };
   // monthly yield of a group of countries: defence budget, capped by economic power
@@ -499,7 +504,8 @@ table.mil tr.zero td { color: var(--dim); }
   // catch-up bonus: as long as the player holds fewer countries than the largest rival
   const CATCHUP_INC = 1.25, CATCHUP_LOOT = 1.1;
   const catchUp = () => { const n = terrOf(S.P).length; return [...new Set(S.owner)].some(o => o !== S.P && terrOf(o).length > n); };
-  const income = () => Math.max(0.01, yieldOf(terrOf(S.P)) * (catchUp() ? CATCHUP_INC : 1));
+  const INCOME_MIN = 0.05; // micro-states still earn enough to build a small army
+  const income = () => Math.max(INCOME_MIN, yieldOf(terrOf(S.P)) * (catchUp() ? CATCHUP_INC : 1));
 
   function seaRange(o) {
     const m = S.pools[o].m; const raw = seaRaw(m);
@@ -560,9 +566,9 @@ table.mil tr.zero td { color: var(--dim); }
   const LOOT = 0.25;          // share of the surviving defenders that defect
   const AI_CAP = 0.2;         // an AI realm owns at most 20 % of all countries
   const AI_TAKE = 1.4;        // an AI war takes a country only with clear superiority (land ratio)
-  const AI_WARS = 16, AI_PACE = 1.6; // at most 6 AI wars per month; scales how often a power goes to war
+  const AI_WARS = 16, AI_PACE = 1.5, AI_BIG = 8, AI_WARMUP = 12; // at most 16 AI wars per month; scales how often a power goes to war
   // a counter-attack brings at most as much battle power as the defending army (the homeland: 70 %, it defends ×1,5 on top)
-  const COUNTER_MAX = 1, COUNTER_HOME = 0.7;
+  const COUNTER_MAX = 0.9, COUNTER_HOME = 0.7;
   const COUNTER_GAP = 3, COUNTER_P = 0.25; // counter-attack of one power at most every 3 months, warning 1 month ahead
   const ANNEX_P = 0.15, ANNEX_MAX = 0.25;  // voluntary annexation: 15 %/month, only countries below 25 % of the player's strength
   const BOSS_N = 5, BOSS_CUT = 0.3, BOSS_TIME = 3;
@@ -590,7 +596,7 @@ table.mil tr.zero td { color: var(--dim); }
   const RESEARCH = { inf: { n: 'Infanterie', tys: ['inf'] }, armor: { n: 'Panzer & Artillerie', tys: ['tank', 'art'] }, air: { n: 'Luftwaffe', tys: ['heli', 'jet'] } };
   const RES_MAX = 5, RES_STEP = 0.08;  // 5 levels, +8 % damage of the arm per level
   // costs grow per level and follow the own income, so small countries research as fast as big ones
-  const RES_K = 0.08, RES_MIN = 0.2, GEN_K = 0.8, GEN_MIN = 0.5, GEN_ON = 2;
+  const RES_K = 0.2, RES_MIN = 1, GEN_K = 0.8, GEN_MIN = 2, GEN_ON = 2;
   const researchCost = b => Math.max(RES_MIN, income() * RES_K * ((S.research[b] || 0) + 1));
   function buyResearch(b) {
     if (!S || !RESEARCH[b] || (S.research[b] || 0) >= RES_MAX) return false;
@@ -679,13 +685,16 @@ table.mil tr.zero td { color: var(--dim); }
     return o;
   }
 
-  // a war-island without any front gets just enough landing ships for the nearest sea route;
-  // true only if ships were added (nothing helps when the nearest foreign coast is beyond the 7000 km cap)
-  function islandLift() {
-    const P = S.P, m = S.pools[P].m;
-    let md = Infinity;
-    for (const i of terrOf(P)) if (COAST[i]) for (let t = 0; t < N; t++) if (S.owner[t] !== P && COAST[t]) md = Math.min(md, dist(i, t));
-    if (!isFinite(md) || md > 7000) return false;
+  // an island realm with fewer than ISLAND_FRONTS targets gets just enough landing ships for its nearest sea routes
+  // (one at the start: the nearest one); true only if ships were added (nothing helps beyond the 7000 km cap)
+  const ISLAND_FRONTS = 3;
+  function islandLift(k = 1) {
+    const P = S.P, m = S.pools[P].m, near = new Map();
+    for (const i of terrOf(P)) if (COAST[i]) for (let t = 0; t < N; t++) if (S.owner[t] !== P && COAST[t]) { const d = dist(i, t); if (!near.has(t) || d < near.get(t)) near.set(t, d); }
+    const ds = [...near.values()].sort((a, b) => a - b);
+    let md = ds[Math.min(k, ds.length) - 1];
+    if (md > 7000) md = ds.filter(d => d <= 7000).pop();
+    if (md == null || !isFinite(md)) return false;
     const need = Math.pow(Math.max(0, md - 400 - 1100 * Math.min(3, m.cv || 0)) / 45, 2) + U.amph.w; // seaRaw for seaRange >= md
     const raw = seaRaw(m);
     if (raw >= need) return false;
@@ -711,7 +720,10 @@ table.mil tr.zero td { color: var(--dim); }
       out.push(mk(t, 'country', o, r.type));
       if (!caps.has(o) && terrOf(o).length > 1) { caps.add(o); out.push(mk(realmCapital(o), 'capital', o, r.type)); }
     }
-    if (!out.length && !lifted && terrOf(P).length && islandLift()) return frontList(true);
+    if (!lifted && terrOf(P).length && out.every(f => f.rtype !== 'land')) {
+      const n = out.filter(f => f.kind === 'country').length;
+      if (n < ISLAND_FRONTS && islandLift(n ? ISLAND_FRONTS : 1)) return frontList(true);
+    }
     return out;
   }
   // opt.stage (default 'all'), opt.est === false skips the test battles
@@ -768,12 +780,11 @@ table.mil tr.zero td { color: var(--dim); }
     }
     S.stats.wins++;
     // 25 % (catch-up: ×1,1) of the surviving defenders defect, in pool units
-    const rate = LOOT * (catchUp() ? CATCHUP_LOOT : 1);
-    TT.forEach(k => {
-      const r = R.res && R.res.D && R.res.D[k];
-      if (!r || !r.init) return;
-      TU[k].keys.forEach(key => { out.loot[key] += roundUnit(key, (defM[key] || 0) * (r.alive / r.init) * rate); });
-    });
+    // defectors bring their own (older) equipment: counted at our technology level, they are worth q(theirs)/q(ours)
+    const rate = LOOT * (catchUp() ? CATCHUP_LOOT : 1), conv = Math.min(1, q(D.t) / q(A.t));
+    // survivors = the defending front army minus what it lost in the battle (the sim ends only when no defender stands,
+    // so the battlefield count is always 0; the pool keeps the wounded, the scattered and the reserves)
+    BUYABLE.forEach(key => { const left = (defM[key] || 0) - ((R.lossD || {})[key] || 0); if (left > 0) out.loot[key] = roundUnit(key, left * rate * conv); });
     KEYS.forEach(k => { if (!out.loot[k]) return; D.m[k] = Math.max(0, roundUnit(k, D.m[k] - out.loot[k])); A.m[k] = roundUnit(k, (A.m[k] || 0) + out.loot[k]); });
     if (front.kind === 'capital') {
       out.conquered = terrOf(o).slice();
@@ -917,7 +928,7 @@ table.mil tr.zero td { color: var(--dim); }
   // branch as soon as money > 2 × its cost and hires a general as soon as it can afford one (until 2 serve).
   // Cheap pre-selection: only the SIM_PICK most promising fronts (power ratio × lands won) get the 3 test battles
   // of estimateFront; below "knapp" (share 0.34) the simulated player waits a month. trace: optional array, one row per month.
-  const SIM_PICK = 3, SIM_MIN_SHARE = 0.34, SIM_GOOD = 0.67, PR_CAP = 1.6, PR_MIN = 0.5;
+  const SIM_PICK = 3, SIM_MIN_SHARE = 0.2, SIM_RISK = 4, PR_CAP = 1.6, PR_MIN = 0.5;
   function powerRatio(f) {
     const sp = frontSpec(f, bestTactic(f.terrain), 'all', 1);
     const a = simPower(sp.att.m, sp.att.t, false, 0);
@@ -934,7 +945,7 @@ table.mil tr.zero td { color: var(--dim); }
     let best = null, bv = -1;
     cands.forEach(c => {
       c.f.est = estimateFront(c.f, bestTactic(c.f.terrain), 'all');
-      const v = c.f.est.share >= SIM_GOOD ? 1 + c.f.est.share * frontLands(c.f) : c.f.est.share; // good chances first, then the prize
+      const v = Math.pow(c.f.est.share, SIM_RISK) * frontLands(c.f); // chances first (steeply), then the prize
       if (v > bv) { bv = v; best = c.f; }
     });
     if (row) { row.c = cands.map(c => `${C[c.f.t].n}${c.f.kind === 'capital' ? '*' + frontLands(c.f) : ''}(${C[c.f.owner].n}):${c.r.toFixed(2)}:${c.f.est.share.toFixed(2)}`).join(' '); row.nf = all.length; row.locked = all.filter(f => f.locked).map(f => C[f.owner].n).join(','); }
@@ -1118,7 +1129,8 @@ table.mil tr.zero td { color: var(--dim); }
       const terrN = terrOf(o).length;
       if (terrN >= capN) return; // a realm at 20 % of all countries stops attacking
       // the 5 bosses expand slowly (they are strong on their own), mid-sized powers build the realms the player can take at their capital
-      const pAct = (idx < 5 ? 0.2 : idx < 12 ? 0.28 : idx < 30 ? 0.12 : 0.03) * CFG.aggr * AI_PACE;
+      // big realms grow more slowly (AI_BIG): many mid-sized realms instead of a few giants
+      const pAct = (idx < 5 ? 0.2 : idx < 12 ? 0.28 : idx < 30 ? 0.12 : 0.03) * CFG.aggr * AI_PACE * AI_BIG / (AI_BIG + terrN);
       if (Math.random() > pAct) return;
       const commit = scaleM(pool.m, 0.75, BUYABLE);
       const cands = [];
