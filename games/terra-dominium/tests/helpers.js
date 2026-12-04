@@ -14,13 +14,18 @@ afterEach(async () => {
 
 const GAME = pathToFileURL(path.resolve(__dirname, '..', 'terra-dominium.html')).href;
 
-async function openGame({ width = 1280, height = 800, cfg = null, save = null } = {}) {
+// seed: Math.random in the page is replaced by a seeded generator (mulberry32), so world history and battles repeat
+async function openGame({ width = 1280, height = 800, cfg = null, save = null, seed = 1 } = {}) {
   const browser = await chromium.launch();
   open.add(browser);
   const page = await browser.newPage({ viewport: { width, height } });
   await page.route('**/fonts.googleapis.com/**', r => r.abort());
   await page.route('**/fonts.gstatic.com/**', r => r.abort());
   // Seed settings and save game on the first load only, so a reload keeps the game's own state.
+  await page.addInitScript(s => {
+    let a = s | 0;
+    Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  }, seed);
   await page.addInitScript(({ cfg, save }) => {
     try {
       if (sessionStorage.getItem('td-test-seeded')) return;

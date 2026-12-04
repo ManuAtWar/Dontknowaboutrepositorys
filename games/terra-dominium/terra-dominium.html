@@ -596,7 +596,7 @@ table.mil tr.zero td { color: var(--dim); }
   // ---------- growth: research, generals, country abilities ----------
   const RESEARCH = { inf: { n: 'Infanterie', tys: ['inf'] }, armor: { n: 'Panzer & Artillerie', tys: ['tank', 'art'] }, air: { n: 'Luftwaffe', tys: ['heli', 'jet'] } };
   const RES_MAX = 5, RES_STEP = 0.08;  // 5 levels, +8 % damage of the arm per level
-  // costs grow per level and follow the own income, so small countries research as fast as big ones
+  // costs grow per level and follow the own income; the floors (RES_MIN, GEN_MIN) make small countries research and hire more slowly
   const RES_K = 0.2, RES_MIN = 1, GEN_K = 0.8, GEN_MIN = 2, GEN_ON = 2;
   const researchCost = b => Math.max(RES_MIN, income() * RES_K * ((S.research[b] || 0) + 1));
   function buyResearch(b) {
@@ -723,6 +723,7 @@ table.mil tr.zero td { color: var(--dim); }
     }
     if (!lifted && terrOf(P).length && out.every(f => f.rtype !== 'land')) {
       const n = out.filter(f => f.kind === 'country').length;
+      // intentional: the ships are a free gift (not bought), so a small island can reach its next targets at all
       if (n < ISLAND_FRONTS && islandLift(n ? ISLAND_FRONTS : 1)) return frontList(true);
     }
     return out;
@@ -928,7 +929,7 @@ table.mil tr.zero td { color: var(--dim); }
   // (terrain tactic, stage "Alles rein"), defends with "halten", restocks automatically, buys research in the cheapest
   // branch as soon as money > 2 × its cost and hires a general as soon as it can afford one (until 2 serve).
   // Cheap pre-selection: only the SIM_PICK most promising fronts (power ratio × lands won) get the 3 test battles
-  // of estimateFront; below "knapp" (share 0.34) the simulated player waits a month. trace: optional array, one row per month.
+  // of estimateFront; below share SIM_MIN_SHARE (0.2, i.e. "riskant") the simulated player waits a month. trace: optional array, one row per month.
   const SIM_PICK = 3, SIM_MIN_SHARE = 0.2, SIM_RISK = 4, PR_CAP = 1.6, PR_MIN = 0.5;
   function powerRatio(f) {
     const sp = frontSpec(f, bestTactic(f.terrain), 'all', 1);
@@ -1508,7 +1509,7 @@ table.mil tr.zero td { color: var(--dim); }
     const branches = Object.keys(RESEARCH).map(b => {
       const lv = r[b] || 0, c = researchCost(b), max = lv >= RES_MAX, poor = S.money + 1e-9 < c;
       return `<div class="rrow"><div class="rr-t"><b>${RESEARCH[b].n}</b><span class="dots" aria-label="Stufe ${lv} von ${RES_MAX}">${dots(lv)}</span>
-        <small>+${Math.round(RES_STEP * lv * 100)} % Kampfkraft</small></div>
+        <small>+${Math.round(RES_STEP * lv * 100)} % Schaden</small></div>
         <button class="btn sm" type="button" data-research="${b}" ${max || poor ? 'disabled' : ''}${poor && !max ? ' title="Zu wenig Geld"' : ''}>${max ? 'Ausgeforscht' : `Erforschen · ${money(c)}`}</button></div>`;
     }).join('');
     const gc = generalCost(), full = gensOn() >= GEN_ON;

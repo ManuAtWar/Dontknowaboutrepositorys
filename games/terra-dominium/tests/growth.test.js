@@ -193,26 +193,32 @@ test('Tab Forschung: Zweige, Generäle, Fähigkeiten', async () => {
 
 test('Abnahme Österreich 40–60 Schlachten', { timeout: 900000 }, async () => {
   const g = await openGame();
+  let lost = 0;
   for (const seed of [1, 2, 3]) {
     const r = await g.page.evaluate(s => __td.camp.simCampaign('Österreich', { seed: s, maxMonths: 200 }), seed);
     console.log('Österreich', seed, JSON.stringify(r));
     assert.equal(r.reached60, true, JSON.stringify(r));
     assert.ok(r.battles >= 40 && r.battles <= 60, JSON.stringify(r));
     assert.ok(r.maxStall <= 20, JSON.stringify(r));
+    lost += r.defLost;
   }
+  assert.ok(lost > 0, 'Verteidigungen müssen verlierbar sein'); // Gegenangriffe nehmen dem Spieler manchmal ein Land
   assert.deepEqual(g.errors, []);
   await g.close();
 });
 
 test('Abnahme Indien und USA 25–40 Schlachten', { timeout: 900000 }, async () => {
   const g = await openGame();
+  let lost = 0;
   for (const name of ['Indien', 'USA']) for (const seed of [1, 2]) {
     const r = await g.page.evaluate(([n, s]) => __td.camp.simCampaign(n, { seed: s, maxMonths: 200 }), [name, seed]);
     console.log(name, seed, JSON.stringify(r));
     assert.equal(r.reached60, true, JSON.stringify(r));
     assert.ok(r.battles >= 25 && r.battles <= 40, JSON.stringify(r));
     assert.ok(r.maxStall <= 20, JSON.stringify(r));
+    lost += r.defLost;
   }
+  assert.ok(lost > 0, 'Verteidigungen müssen verlierbar sein'); // Gegenangriffe nehmen dem Spieler manchmal ein Land
   assert.deepEqual(g.errors, []);
   await g.close();
 });
