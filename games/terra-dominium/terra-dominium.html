@@ -143,6 +143,11 @@ table.mil tr.zero td { color: var(--dim); }
 .power .v { font-family: var(--f-mono); font-size: 15px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .dots { font-size: 15px; letter-spacing: 2px; color: var(--gold); }
 .rrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid rgba(34,56,76,.6); }
+.rr-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rr-t small { color: var(--muted); font-size: 12px; }
+.rrow .btn { flex: none; white-space: nowrap; }
+.rr-off { opacity: .55; }
+.gen-sw[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
 
 /* preparation, defence and the shared bits of the old simple panel */
 .sp-vsl { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; margin: 12px 0 5px; }
@@ -579,6 +584,99 @@ table.mil tr.zero td { color: var(--dim); }
   const bossOpen = o => !!(S.boss[o] && S.boss[o].until >= S.turn);
   const bestTactic = ter => Object.keys(TACTICS).find(k => TACTICS[k].strong.includes(ter)) || 'keil';
 
+  // ---------- growth: research, generals, country abilities ----------
+  const RESEARCH = { inf: { n: 'Infanterie', tys: ['inf'] }, armor: { n: 'Panzer & Artillerie', tys: ['tank', 'art'] }, air: { n: 'Luftwaffe', tys: ['heli', 'jet'] } };
+  const RES_MAX = 5, RES_STEP = 0.08;  // 5 levels, +8 % damage of the arm per level
+  // costs grow per level and follow the own income, so small countries research as fast as big ones
+  const RES_K = 0.08, RES_MIN = 0.05, GEN_K = 0.8, GEN_MIN = 0.3, GEN_ON = 2;
+  const researchCost = b => Math.max(RES_MIN, income() * RES_K * ((S.research[b] || 0) + 1));
+  function buyResearch(b) {
+    if (!S || !RESEARCH[b] || (S.research[b] || 0) >= RES_MAX) return false;
+    const c = researchCost(b);
+    if (S.money + 1e-9 < c) return false;
+    S.money = Math.max(0, S.money - c); S.research[b] = (S.research[b] || 0) + 1;
+    growthChanged(); return true;
+  }
+  const GENERALS = {
+    blitz: { n: 'Blitzkrieg', d: 'Panzer +25 % Tempo in den ersten 30 s' },
+    eisen: { n: 'Eiserne Verteidigung', d: '+25 % Lebenspunkte bei Verteidigung' },
+    luft: { n: 'Luftmarschall', d: 'ein zusätzlicher Luftschlag' },
+    arzt: { n: 'Feldarzt', d: '−20 % Infanterieverluste' },
+  };
+  const generalCost = () => Math.max(GEN_MIN, income() * GEN_K);
+  const genOn = k => S.generals.some(g => g.k === k && g.on);
+  const gensOn = () => S.generals.filter(g => g.on).length;
+  function hireGeneral(k) {
+    if (!S || !GENERALS[k] || S.generals.some(g => g.k === k)) return false;
+    const c = generalCost();
+    if (S.money + 1e-9 < c) return false;
+    S.money = Math.max(0, S.money - c);
+    S.generals.push({ k, on: gensOn() < GEN_ON });
+    growthChanged(); return true;
+  }
+  // switches a hired general on or off; at most 2 serve at once. true if something changed
+  function toggleGeneral(k) {
+    const g = S && S.generals.find(x => x.k === k);
+    if (!g || (!g.on && gensOn() >= GEN_ON)) return false;
+    g.on = !g.on;
+    growthChanged(); return true;
+  }
+  // unlocked for good by conquering the country of that name
+  const ABILITIES = {
+    'Israel': { n: 'Raketenabwehr', d: '−30 % Schaden durch Artillerie und Luftschläge' },
+    'Russland': { n: 'Artilleriesturm', d: '+1 Sperrfeuer' },
+    'USA': { n: 'Trägerschlag', d: '+1 Luftschlag' },
+    'China': { n: 'Massenheer', d: '+20 % Infanterie in jeder Schlacht' },
+    'Deutschland': { n: 'Panzerbau', d: 'Panzer-Pakete 15 % billiger' },
+    'Türkei': { n: 'Drohnen', d: 'Luftschläge treffen 30 % stärker' },
+  };
+  const hasAb = n => !!(S && S.abilities.includes(n));
+  function unlockAbility(t) {
+    const n = C[t].n, a = ABILITIES[n];
+    if (!a || hasAb(n)) return;
+    S.abilities.push(n);
+    const text = `Neue Fähigkeit: ${a.n} (${n}) – ${a.d}.`;
+    log('good', text);
+    if (!simRun) ticker('good', text);
+    growthChanged();
+  }
+  function growthChanged() { if (!simRun) { estCache.clear(); save(); } }
+  // battle modifiers of the player's side (sim spec mods)
+  function playerMods(defending, base = {}) {
+    const md = { ...base }, dmg = {};
+    Object.keys(RESEARCH).forEach(b => { const lv = S.research[b] || 0; if (lv) RESEARCH[b].tys.forEach(ty => { dmg[ty] = 1 + RES_STEP * lv; }); });
+    if (Object.keys(dmg).length) md.dmg = dmg;
+    if (genOn('blitz')) { md.speed = { tank: 1.25 }; md.speedT = 30; }
+    if (defending && genOn('eisen')) md.hp = (md.hp || 1) * 1.25;
+    const air = (genOn('luft') ? 1 : 0) + (hasAb('USA') ? 1 : 0);
+    if (air) md.air = air;
+    if (hasAb('Russland')) md.bar = 1;
+    if (hasAb('Türkei')) md.airStrike = 1.3;
+    return md;
+  }
+  // modifiers of the player's opponent (Israel: their artillery and strikes hurt less)
+  function enemyMods(base = {}) {
+    const md = { ...base };
+    if (hasAb('Israel')) { md.strike = (md.strike || 1) * 0.7; md.dmg = { ...(md.dmg || {}), art: 0.7 }; }
+    return md;
+  }
+  // China: 20 % more infantry in every battle of the player (the extra conscripts are not taken from the pool)
+  const INF_BOOST = 1.2;
+  function playerTroops(m) {
+    if (!hasAb('China')) return m;
+    const o = { ...m };
+    ['sol', 'res'].forEach(k => { if (o[k]) o[k] = roundUnit(k, o[k] * INF_BOOST); });
+    return o;
+  }
+  // what the player's pool really loses: Feldarzt −20 % infantry, Massenheer conscripts do not count
+  function playerLoss(loss) {
+    const f = (genOn('arzt') ? 0.8 : 1) / (hasAb('China') ? INF_BOOST : 1);
+    if (f === 1) return loss;
+    const o = { ...loss };
+    ['sol', 'res'].forEach(k => { if (o[k]) o[k] = roundUnit(k, o[k] * f); });
+    return o;
+  }
+
   // a war-island without any front gets just enough landing ships for the nearest sea route;
   // true only if ships were added (nothing helps when the nearest foreign coast is beyond the 7000 km cap)
   function islandLift() {
@@ -627,8 +725,8 @@ table.mil tr.zero td { color: var(--dim); }
     terrCache = null;
     const F = fortOf(t);
     return {
-      att: { m: quickCommit('invade', cap ? 'land' : front.rtype, STAGES[stage] || STAGES.all), t: S.pools[P].t, tactic, mods: {} },
-      def: { m: cap ? { ...D.m } : scaleM(D.m, deployShare(o, t)), t: D.t, tactic: defTactic(front.terrain), mods: cap ? { hp: HOME_HP } : {} },
+      att: { m: playerTroops(quickCommit('invade', cap ? 'land' : front.rtype, STAGES[stage] || STAGES.all)), t: S.pools[P].t, tactic, mods: playerMods(false) },
+      def: { m: cap ? { ...D.m } : scaleM(D.m, deployShare(o, t)), t: D.t, tactic: defTactic(front.terrain), mods: enemyMods(cap ? { hp: HOME_HP } : {}) },
       terrain: front.terrain, sea: !cap && front.rtype !== 'land', fort: { w: F.w || 0, a: F.a || 0 }, capital: cap, seed, pop: C[t].pop,
     };
   }
@@ -657,7 +755,7 @@ table.mil tr.zero td { color: var(--dim); }
     if (front.kind === 'capital' && isBoss(o) && !bossOpen(o)) { out.locked = true; return out; }
     const defM = front.kind === 'capital' ? { ...D.m } : scaleM(D.m, deployShare(o, t));
     const boss = front.kind === 'country' && isBoss(o);
-    subLoss(A.m, R.lossA || {});
+    subLoss(A.m, playerLoss(R.lossA || {}));
     subLoss(D.m, R.lossD || {});
     countBattle(R, t);
     if (R.winner !== 0) {
@@ -790,8 +888,8 @@ table.mil tr.zero td { color: var(--dim); }
     const pa = simPower(am, A.t, false, 0), pd = simPower(dm, D.t, true, C[t].pop);
     if (pa > COUNTER_MAX * pd) am = scaleM(am, COUNTER_MAX * pd / pa);
     return {
-      att: { m: am, t: A.t, tactic: bestTactic(terrain), mods: {} },
-      def: { m: dm, t: D.t, tactic, mods: home ? { hp: HOME_HP } : {} },
+      att: { m: am, t: A.t, tactic: bestTactic(terrain), mods: enemyMods() },
+      def: { m: playerTroops(dm), t: D.t, tactic, mods: playerMods(true, home ? { hp: HOME_HP } : {}) },
       terrain, sea: false, fort: { w: F.w || 0, a: F.a || 0 }, capital: false, seed, pop: C[t].pop,
     };
   }
@@ -800,7 +898,7 @@ table.mil tr.zero td { color: var(--dim); }
     const { o, t } = defense, A = S.pools[o], D = S.pools[S.P];
     if (!A || S.owner[t] !== S.P) return { lost: false };
     subLoss(A.m, R.lossA || {});
-    subLoss(D.m, R.lossD || {});
+    subLoss(D.m, playerLoss(R.lossD || {}));
     countBattle(R, t);
     // an attacker at the 20 % cap cannot hold another country: its victory only bleeds the defender
     const lost = R.winner === 0 && !atCap(o);
@@ -960,6 +1058,7 @@ table.mil tr.zero td { color: var(--dim); }
       KEYS.forEach(k => { Pp.m[k] = roundUnit(k, Pp.m[k] - removed[k]); });
     }
     setOwner(tgt, att);
+    if (att === S.P) unlockAbility(tgt);
     if (S.fort[tgt]) { const f = S.fort[tgt]; f.w = Math.max(0, f.w - 1); f.a = Math.max(0, f.a - 1); f.c = Math.max(0, f.c - 1); }
     if (last && prev !== S.P) { delete S.pools[prev]; delete S.boss[prev]; }
     const A = S.pools[att], cap = zero();
@@ -1154,6 +1253,9 @@ table.mil tr.zero td { color: var(--dim); }
     return out;
   }
   const pkgCost = contents => Object.entries(contents).reduce((s, [k, n]) => s + n * U[k].cost, 0);
+  // Panzerbau (conquered Deutschland): the armour package costs 15 % less
+  const pkgDisc = kind => kind === 'armor' && hasAb('Deutschland') ? 0.85 : 1;
+  const pkgPrice = kind => pkgCost(pkgContents(kind, pkgValue())) * pkgDisc(kind);
   const hasCoast = () => terrOf(S.P).some(t => COAST[t]);
   function queueAdd(contents, times = 1) {
     for (const [k, n] of Object.entries(contents)) {
@@ -1163,7 +1265,7 @@ table.mil tr.zero td { color: var(--dim); }
   }
   function buyPkg(kind, times = 1) {
     if (!S || !PKG[kind] || (kind === 'navy' && !hasCoast())) return false;
-    const c = pkgContents(kind, pkgValue()), cost = pkgCost(c) * times;
+    const c = pkgContents(kind, pkgValue()), cost = pkgCost(c) * pkgDisc(kind) * times;
     if (S.money + 1e-9 < cost) return false;
     S.money = Math.max(0, S.money - cost); queueAdd(c, times);
     save(); renderHud(); return true;
@@ -1172,12 +1274,13 @@ table.mil tr.zero td { color: var(--dim); }
   function autoRestock() {
     if (!S || !S.autoBuy) return null;
     const budget = S.money * 0.5, coast = hasCoast(), all = {};
+    let cost = 0;
     for (const [kind, share] of Object.entries(AUTO_MIX)) {
       if (kind === 'navy' && !coast) continue;
-      const s = share + (kind === 'armor' && !coast ? AUTO_MIX.navy : 0);
-      for (const [k, n] of Object.entries(pkgContents(kind, budget * s, false))) all[k] = (all[k] || 0) + n;
+      const s = share + (kind === 'armor' && !coast ? AUTO_MIX.navy : 0), c = pkgContents(kind, budget * s / pkgDisc(kind), false);
+      cost += pkgCost(c) * pkgDisc(kind);
+      for (const [k, n] of Object.entries(c)) all[k] = (all[k] || 0) + n;
     }
-    const cost = pkgCost(all);
     if (cost <= 0) return null;
     S.money = Math.max(0, S.money - cost); queueAdd(all);
     return { cost, text: Object.entries(all).map(([k, n]) => `${fmtUnit(k, n)} ${U[k].n}`).join(', ') };
@@ -1186,7 +1289,7 @@ table.mil tr.zero td { color: var(--dim); }
   function armyHtml() {
     const pool = S.pools[S.P], v = pkgValue(), coast = hasCoast(), mc = modCost();
     const cards = Object.keys(PKG).map(kind => {
-      const c = pkgContents(kind, v), cost = pkgCost(c), noSea = kind === 'navy' && !coast;
+      const c = pkgContents(kind, v), cost = pkgCost(c) * pkgDisc(kind), noSea = kind === 'navy' && !coast;
       const btn = (times, label) => {
         const poor = S.money + 1e-9 < cost * times;
         return `<button class="btn${times === 1 ? ' primary' : ''}" type="button" data-pk-buy data-times="${times}" ${noSea || poor ? 'disabled' : ''}${noSea ? ' title="Nur mit Küstenland"' : poor ? ' title="Zu wenig Geld"' : ''}>${label}</button>`;
@@ -1238,7 +1341,7 @@ table.mil tr.zero td { color: var(--dim); }
     document.querySelectorAll('#bnav [data-nav]').forEach(b => { if (b.dataset.nav === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     stopEstimates();
     if (tab === 'army') { view.innerHTML = armyHtml(); bindArmy(); }
-    else if (tab === 'research') view.innerHTML = researchHtml();
+    else if (tab === 'research') { view.innerHTML = researchHtml(); bindResearch(); }
     else if (tab === 'log') view.innerHTML = reportHtml();
     else if (tab === 'menu') { view.innerHTML = menuHtml(); bindMenu(); }
     else renderFronts();
@@ -1357,14 +1460,37 @@ table.mil tr.zero td { color: var(--dim); }
     paint();
   }
 
-  // ---------- research (the branches arrive with the next build step) ----------
-  const RESEARCH_N = { inf: 'Infanterie', armor: 'Panzer & Artillerie', air: 'Luftwaffe' };
+  // ---------- research, generals, country abilities ----------
   function researchHtml() {
-    const r = S.research || {};
-    return `<div class="pane" id="research"><div class="pane-h"><h2>Forschung</h2></div>
-      <p class="note">Drei Zweige mit je 5 Stufen machen deine Truppen stärker.</p>
-      ${Object.keys(RESEARCH_N).map(k => `<div class="rrow"><span>${RESEARCH_N[k]}</span><span class="dots">${'●'.repeat(r[k] || 0)}${'○'.repeat(5 - (r[k] || 0))}</span></div>`).join('')}
-      <p class="note" style="margin-top:12px">Forschen, Generäle und Länderfähigkeiten werden bald freigeschaltet.</p></div>`;
+    const r = S.research, dots = lv => '●'.repeat(lv) + '○'.repeat(RES_MAX - lv);
+    const branches = Object.keys(RESEARCH).map(b => {
+      const lv = r[b] || 0, c = researchCost(b), max = lv >= RES_MAX, poor = S.money + 1e-9 < c;
+      return `<div class="rrow"><div class="rr-t"><b>${RESEARCH[b].n}</b><span class="dots" aria-label="Stufe ${lv} von ${RES_MAX}">${dots(lv)}</span>
+        <small>+${Math.round(RES_STEP * lv * 100)} % Kampfkraft</small></div>
+        <button class="btn sm" type="button" data-research="${b}" ${max || poor ? 'disabled' : ''}${poor && !max ? ' title="Zu wenig Geld"' : ''}>${max ? 'Ausgeforscht' : `Erforschen · ${money(c)}`}</button></div>`;
+    }).join('');
+    const gc = generalCost(), full = gensOn() >= GEN_ON;
+    const gens = Object.keys(GENERALS).map(k => {
+      const g = S.generals.find(x => x.k === k), poor = S.money + 1e-9 < gc;
+      const btn = !g ? `<button class="btn sm" type="button" data-gen="${k}" ${poor ? 'disabled title="Zu wenig Geld"' : ''}>Anwerben · ${money(gc)}</button>`
+        : `<button class="btn sm gen-sw" type="button" data-gen="${k}" aria-pressed="${g.on}" ${!g.on && full ? 'disabled title="Höchstens 2 Generäle im Einsatz"' : ''}>${g.on ? 'im Einsatz' : 'in Reserve'}</button>`;
+      return `<div class="rrow"><div class="rr-t"><b>${GENERALS[k].n}</b><small>${GENERALS[k].d}</small></div>${btn}</div>`;
+    }).join('');
+    const abil = Object.keys(ABILITIES).map(n => {
+      const a = ABILITIES[n], own = hasAb(n);
+      return `<div class="rrow${own ? '' : ' rr-off'}"><div class="rr-t"><b>${a.n}</b><small>${a.d}</small></div><span class="note">${own ? '✓ freigeschaltet' : `erobere ${esc(n)}`}</span></div>`;
+    }).join('');
+    return `<div class="pane" id="research"><div class="pane-h"><h2>Forschung</h2><span class="note">Kasse ${money(S.money)}</span></div>
+      <p class="note">Jede Stufe macht die Gattung 8 % stärker, höchstens 5 Stufen.</p>${branches}
+      <h3 class="sec">Generäle <small>höchstens ${GEN_ON} im Einsatz</small></h3>${gens}
+      <h3 class="sec">Länderfähigkeiten <small>dauerhaft durch Eroberung</small></h3>${abil}</div>`;
+  }
+  function bindResearch() {
+    view.querySelectorAll('[data-research]').forEach(b => b.addEventListener('click', () => { if (buyResearch(b.dataset.research)) renderAll(); }));
+    view.querySelectorAll('[data-gen]').forEach(b => b.addEventListener('click', () => {
+      const k = b.dataset.gen, ok = S.generals.some(x => x.k === k) ? toggleGeneral(k) : hireGeneral(k);
+      if (ok) renderAll();
+    }));
   }
 
   // ---------- report ----------
@@ -2073,6 +2199,8 @@ table.mil tr.zero td { color: var(--dim); }
   //     dmg:    { [TU key]: number } – multiplier on the damage dealt by that unit type (e.g. { tank: 1.16 })
   //     strike: number – multiplier on the damage of that side's air strikes and barrages
   //     air:    number – extra air strikes, bar: number – extra barrages
+  //     airStrike: number – extra multiplier on the damage of that side's air strikes only
+  //     speed:  { [TU key]: number } – multiplier on the speed of that unit type, while B.time < speedT (if speedT is set)
   // All randomness goes through B.rnd() (mulberry32 seeded with spec.seed). Graphics/sound hook in via B.hooks.
   const TACTICS = {
     keil:   { n: 'Panzerkeil', desc: 'Panzer zuerst und geballt, Infanterie folgt nach 6 s', strong: ['steppe', 'desert', 'fields'] },
@@ -2252,12 +2380,13 @@ table.mil tr.zero td { color: var(--dim); }
       if (inRange && u.cd <= 0) fire(B, u, best, d);
       const moving = d.layer === 2 || !inRange;
       if (moving && d.speed > 0) {
+        const sp = s.mods.speed && s.mods.speed[u.ty] && !(s.mods.speedT && B.time >= s.mods.speedT) ? s.mods.speed[u.ty] : 1;
         let hold = false;
         if (d.layer === 0) {
           const holdT = s.tactic === 'halten' ? 60 : u.side === 1 ? 55 : 0;
           if (B.time < holdT) hold = u.ent || (u.side ? u.x <= HOLD_X : u.x >= 1000 - HOLD_X);
         }
-        if (!hold) u.x += u.dir * d.speed * (fx.speed || 1) * dt;
+        if (!hold) u.x += u.dir * d.speed * (fx.speed || 1) * sp * dt;
         if (best && d.layer < 2) u.y += clamp(best.y - u.y, -1, 1) * d.speed * 0.45 * dt;
         if (d.layer === 2) { if (u.x > 985) u.dir = -1; if (u.x < 15) u.dir = 1; if (best) u.y += clamp(best.y - u.y, -1, 1) * 30 * dt; }
         else u.x = clamp(u.x, 15, 985);
@@ -2280,7 +2409,7 @@ table.mil tr.zero td { color: var(--dim); }
     // strikes (planes that drop bombs, barrages)
     for (let i = B.strikes.length - 1; i >= 0; i--) {
       const st = B.strikes[i]; st.t += dt;
-      const sm = B.sides[st.side].mods.strike || 1;
+      const smd = B.sides[st.side].mods, sm = (smd.strike || 1) * (st.kind === 'air' ? smd.airStrike || 1 : 1);
       if (st.kind === 'air' && !st.dropped && st.t > 0.75) {
         st.dropped = true;
         for (let k = 0; k < 6; k++) B.shells.push({ x0: st.x, y0: st.y - 40, x1: st.x + (B.rnd() - 0.5) * 110, y1: st.y + (B.rnd() - 0.5) * 90, t: 0, dur: 0.18 + k * 0.07, side: st.side, dmg: 120 * sm, r: 42, big: true });
@@ -2476,9 +2605,11 @@ table.mil tr.zero td { color: var(--dim); }
   // debugging / testing hook
   window.__td = { sim: { makeBattle, stepBattle, runBattle, finishBattle, TACTICS, defTactic }, terrain: { TERRAIN, terrainOf }, get TB() { return TB; }, project: (x, y) => R3.project(x, y), get estCalls() { return estCalls; }, get S() { return S; }, get busy() { return busy; }, C,
     // tests may edit S.owner directly, so every entry point starts with a fresh territory cache
-    camp: Object.fromEntries(Object.entries({ fronts, estimateFront, frontSpec, resolveAttack, endMonth, defenseSpec, resolveDefense, realmCapital, isBoss, simCampaign, terrainOf })
+    camp: Object.fromEntries(Object.entries({ fronts, estimateFront, frontSpec, resolveAttack, endMonth, defenseSpec, resolveDefense, realmCapital, isBoss, simCampaign, terrainOf,
+      researchCost, buyResearch, generalCost, hireGeneral, toggleGeneral })
       .map(([k, f]) => [k, (...a) => { terrCache = null; return f(...a); }])), idx: n => C.findIndex(c => c.n === n),
     startGame, endTurn: () => { if (S && !busy && !S.over) monthEnd(); }, setTab, get CFG() { return CFG; },
-    ui: { STAGES, ticker, PKG, pkgValue, pkgContents, pkgCost, buyPkg, autoRestock, hasCoast, income } };
+    ui: { STAGES, ticker, PKG, pkgValue, pkgContents, pkgCost, pkgPrice, buyPkg, autoRestock, hasCoast, income },
+    growth: { RESEARCH, GENERALS, ABILITIES, RES_K, RES_MIN, GEN_K, GEN_MIN } };
 })();
 </script>
