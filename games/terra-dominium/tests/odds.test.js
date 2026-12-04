@@ -28,7 +28,7 @@ test('Ampel für Deutschland in Runde 1', async () => {
 test('setStage speichert die Stufe', async () => {
   const g = await openGame(); await startAs(g.page, 'Deutschland');
   await g.page.evaluate(() => __td.ui.setStage('all'));
-  const saved = await g.page.evaluate(() => JSON.parse(localStorage.getItem('terra-dominium-v2')).prefs);
+  const saved = await g.page.evaluate(() => JSON.parse(localStorage.getItem('terra-dominium-v3')).prefs);
   assert.deepEqual(saved, { land: 100, air: 100, sea: 100 });
   await g.close();
 });

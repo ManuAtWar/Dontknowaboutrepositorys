@@ -598,14 +598,17 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
   // =====================================================================
   //  STATE
   // =====================================================================
-  const SAVE_KEY = 'terra-dominium-v2';
+  const SAVE_KEY = 'terra-dominium-v3';
   let S = null;
   let shown = C.map((_, i) => i); // owner shown on the map (lags behind S.owner while animations play)
 
   function newGame(p) {
-    S = { v: 2, turn: 0, P: p, owner: C.map((_, i) => i), pools: {}, used: zero(), money: Math.max(0.05, C[p].bud * 0.25) * CFG.money,
-      econ: 1, queue: [], prog: {}, tension: 0, log: [], over: false, won: false, ai: {}, prefs: { land: 60, air: 70, sea: 70 },
-      milestones: {}, keepPlaying: false };
+    S = { v: 3, turn: 0, P: p, owner: C.map((_, i) => i), pools: {}, money: Math.max(0.05, C[p].bud * 0.25) * CFG.money,
+      econ: 1, queue: [], autoBuy: true, log: [],
+      stats: { battles: 0, wins: 0, losses: 0, biggest: null },
+      research: { inf: 0, armor: 0, air: 0 }, generals: [], abilities: [],
+      boss: {}, counter: {}, warn: null, superpower: false, over: false, won: false,
+      prefs: { land: 60, air: 70, sea: 70 } /* map UI only, goes with the map in Task 4 */ };
     C.forEach((c, i) => { S.pools[i] = { m: { ...c.mil }, t: c.t }; });
     initForts();
     terrCache = null;
@@ -620,7 +623,6 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
   };
   const ROMAN = ['', 'I', 'II', 'III'];
   const fortOf = t => (S && S.fort && S.fort[t]) || { w: 0, a: 0, c: 0 };
-  const fortCost = (t, k) => (FORT[k].base + C[t].gdp * FORT[k].per) * (fortOf(t)[k] + 1);
   const PRESET_FORTS = {
     'Südkorea': { w: 2, a: 2 }, 'Nordkorea': { w: 2, a: 1 }, 'Israel': { w: 2, a: 3 }, 'Schweiz': { w: 2, a: 1 }, 'Finnland': { w: 1 },
     'Ukraine': { w: 1, a: 1 }, 'Russland': { a: 2 }, 'USA': { a: 1, c: 1 }, 'Taiwan': { a: 2, c: 2 }, 'China': { a: 1, c: 1 }, 'Polen': { w: 1 },
@@ -629,11 +631,12 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
     'Singapur': { a: 1, c: 1 }, 'Vereinigte Arabische Emirate': { a: 2 }, 'Katar': { a: 1 }, 'Griechenland': { c: 1 }, 'Türkei': { a: 1 },
   };
   function initForts() {
-    S.fort = {}; S.fortQ = [];
+    S.fort = {};
     C.forEach((c, i) => { const p = PRESET_FORTS[c.n]; if (p) S.fort[i] = { w: p.w || 0, a: p.a || 0, c: COAST[i] ? (p.c || 0) : 0 }; });
   }
-  const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* storage unavailable */ } };
-  const loadSave = () => { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); return s && s.v === 2 && s.owner && s.owner.length === N ? s : null; } catch (e) { return null; } };
+  let simRun = false; // simCampaign runs on a scratch state and must not touch the save game
+  const save = () => { if (simRun) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* storage unavailable */ } };
+  const loadSave = () => { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); return s && s.v === 3 && s.owner && s.owner.length === N ? s : null; } catch (e) { return null; } };
   const clearSave = () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } };
   function log(type, text, rep) { S.log.unshift({ type, text, turn: S.turn, rep: rep || null }); if (S.log.length > 200) S.log.length = 200; }
 
@@ -647,13 +650,13 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
   const ownerBud = o => terrOf(o).reduce((s, t) => s + budEff(t), 0);
   const deployShare = (o, t) => { const ts = terrOf(o); if (ts.length <= 1 || (S && o === S.P && t === S.P)) return 1; return Math.min(1, 0.35 + 0.65 * budEff(t) / ownerBud(o)); };
   const ownerName = o => S && o === S.P ? (CFG.name || `Reich ${C[S.P].n}`) : C[o].n;
-  const avail = () => { const m = S.pools[S.P].m, o = zero(); KEYS.forEach(k => { o[k] = Math.max(0, (m[k] || 0) - (S.used[k] || 0)); }); return o; };
-  const income = () => {
-    const ts = terrOf(S.P);
-    const base = ts.reduce((s, t) => s + C[t].bud, 0) * S.econ / 12;
-    const cap = ts.reduce((s, t) => s + C[t].gdp, 0) * 0.22 / 12;
-    return Math.max(0.01, Math.min(base, cap));
-  };
+  const avail = () => { const m = S.pools[S.P].m, o = zero(); KEYS.forEach(k => { o[k] = Math.max(0, m[k] || 0); }); return o; };
+  // monthly yield of a group of countries: defence budget, capped by economic power
+  const yieldOf = ts => Math.min(ts.reduce((s, t) => s + budEff(t), 0) * S.econ, ts.reduce((s, t) => s + C[t].gdp, 0) * 0.22) / 12;
+  // catch-up bonus: as long as the player holds fewer countries than the largest rival
+  const CATCHUP_INC = 1.25, CATCHUP_LOOT = 1.1;
+  const catchUp = () => { const n = terrOf(S.P).length; return [...new Set(S.owner)].some(o => o !== S.P && terrOf(o).length > n); };
+  const income = () => Math.max(0.01, yieldOf(terrOf(S.P)) * (catchUp() ? CATCHUP_INC : 1));
 
   function seaRange(o) {
     const m = S.pools[o].m; const raw = seaRaw(m);
@@ -711,6 +714,315 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
     if (ARID.has(n)) return 'desert';
     if (TROPIC.has(n)) return 'jungle';
     return C[t].ter >= 1.25 ? 'mountain' : 'fields';
+  }
+
+  // =====================================================================
+  //  CAMPAIGN – fronts, realms, bosses and the monthly turn (no map)
+  // =====================================================================
+  const LOOT = 0.25;          // share of the surviving defenders that defect
+  const AI_CAP = 0.2;         // an AI realm owns at most 20 % of all countries
+  const AI_TAKE = 1.4;        // an AI war takes a country only with clear superiority (land ratio)
+  const AI_WARS = 6, AI_PACE = 0.5; // at most 6 AI wars per month; scales how often a power goes to war
+  const COUNTER_MAX = 0.5;    // a counter-attack brings at most half the battle power of the defending army
+  const COUNTER_GAP = 3, COUNTER_P = 0.25; // counter-attack of one power at most every 3 months, warning 1 month ahead
+  const ANNEX_P = 0.15, ANNEX_MAX = 0.25;  // voluntary annexation: 15 %/month, only countries below 25 % of the player's strength
+  const BOSS_N = 5, BOSS_CUT = 0.3, BOSS_TIME = 3;
+  const HOME_HP = 1.5;        // capitals and the player's homeland defend with everything ×1.5
+  const SUPER_SHARE = 0.6;
+  const WORDS = { g: 'gute Chancen', y: 'knapp', r: 'riskant' };
+
+  // capital of realm o: its homeland while it holds it, else its richest country
+  function realmCapital(o) {
+    if (S.owner[o] === o) return o;
+    let best = -1, bv = -Infinity;
+    for (const t of terrOf(o)) { const v = budEff(t); if (v > bv) { bv = v; best = t; } }
+    return best;
+  }
+  // the 5 strongest AI powers (strength of the pool); the player is never a boss
+  function bossList() {
+    return [...new Set(S.owner)].filter(o => o !== S.P && S.pools[o])
+      .map(o => ({ o, s: strength(S.pools[o].m, S.pools[o].t) })).sort((a, b) => b.s - a.s).slice(0, BOSS_N).map(r => r.o);
+  }
+  const isBoss = o => { terrCache = null; return terrOf(o).length > 1 && bossList().includes(o); };
+  const bossOpen = o => !!(S.boss[o] && S.boss[o].until >= S.turn);
+  const bestTactic = ter => Object.keys(TACTICS).find(k => TACTICS[k].strong.includes(ter)) || 'keil';
+
+  // a war-island without any front gets just enough landing ships for the nearest sea route
+  function islandLift() {
+    const P = S.P, m = S.pools[P].m;
+    let md = Infinity;
+    for (const i of terrOf(P)) if (COAST[i]) for (let t = 0; t < N; t++) if (S.owner[t] !== P && COAST[t]) md = Math.min(md, dist(i, t));
+    if (!isFinite(md)) return false;
+    const need = Math.pow(Math.max(0, md - 400 - 1100 * Math.min(3, m.cv || 0)) / 45, 2) + U.amph.w; // seaRaw for seaRange >= md
+    const raw = seaRaw(m);
+    if (raw < need) m.amph = (m.amph || 0) + Math.ceil((need - raw) / U.amph.w);
+    return true;
+  }
+
+  // fronts without estimate: every reachable foreign country, plus the capital of each multi-country realm we border
+  function frontList() {
+    terrCache = null;
+    const P = S.P, out = [], caps = new Set(), bosses = bossList();
+    const mk = (t, kind, o, rtype) => {
+      const boss = terrOf(o).length > 1 && bosses.includes(o);
+      const locked = kind === 'capital' && boss && !bossOpen(o);
+      return { t, kind, owner: o, terrain: terrainOf(t, kind === 'capital' ? 'capital' : rtype), rtype, est: null,
+        reward: yieldOf(kind === 'capital' ? terrOf(o) : [t]), boss, locked, lockText: locked ? 'Erst die Grenzschlacht gewinnen' : '' };
+    };
+    for (let t = 0; t < N; t++) {
+      const o = S.owner[t];
+      if (o === P) continue;
+      const r = route(P, t);
+      if (!r || r.type === 'none') continue;
+      out.push(mk(t, 'country', o, r.type));
+      if (!caps.has(o) && terrOf(o).length > 1) { caps.add(o); out.push(mk(realmCapital(o), 'capital', o, r.type)); }
+    }
+    if (!out.length && terrOf(P).length && islandLift()) return frontList();
+    return out;
+  }
+  // opt.stage (default 'all'), opt.est === false skips the test battles
+  function fronts(opt = {}) {
+    const list = frontList();
+    if (opt.est === false) return list;
+    list.forEach(f => { f.est = f.locked ? { cls: 'r', word: WORDS.r, share: 0 } : estimateFront(f, bestTactic(f.terrain), opt.stage || 'all'); });
+    return list.sort((a, b) => b.est.share - a.est.share);
+  }
+
+  function frontSpec(front, tactic, stage, seed) {
+    const P = S.P, o = front.owner, D = S.pools[o], t = front.t, cap = front.kind === 'capital';
+    terrCache = null;
+    const F = fortOf(t);
+    return {
+      att: { m: quickCommit('invade', cap ? 'land' : front.rtype, STAGES[stage] || STAGES.all), t: S.pools[P].t, tactic, mods: {} },
+      def: { m: cap ? { ...D.m } : scaleM(D.m, deployShare(o, t)), t: D.t, tactic: defTactic(front.terrain), mods: cap ? { hp: HOME_HP } : {} },
+      terrain: front.terrain, sea: !cap && front.rtype !== 'land', fort: { w: F.w || 0, a: F.a || 0 }, capital: cap, seed, pop: C[t].pop,
+    };
+  }
+  // 3 test battles (seeds 1–3); share = wins weighted with the attacker's survivors
+  function estimateFront(front, tactic, stage) {
+    let share = 0;
+    for (let s = 1; s <= 3; s++) { const R = runBattle(frontSpec(front, tactic, stage, s)); if (R.winner === 0) share += R.survA; }
+    share /= 3;
+    const cls = share >= 0.67 ? 'g' : share >= 0.34 ? 'y' : 'r';
+    return { cls, word: WORDS[cls], share };
+  }
+
+  function countBattle(R, t) {
+    const st = S.stats, sum = o => o ? Object.values(o).reduce((s, x) => s + (x.init || 0), 0) : 0;
+    const units = sum(R.res && R.res.A) + sum(R.res && R.res.D);
+    st.battles++;
+    if (!st.biggest || units > st.biggest.units) st.biggest = { t, units };
+  }
+
+  function resolveAttack(front, R) {
+    terrCache = null;
+    const P = S.P, o = front.owner, t = front.t, D = S.pools[o], A = S.pools[P];
+    const out = { conquered: [], loot: zero(), stars: 0 };
+    if (!D || S.owner[t] !== o) return out; // front is out of date
+    const defM = front.kind === 'capital' ? { ...D.m } : scaleM(D.m, deployShare(o, t));
+    const boss = front.kind === 'country' && isBoss(o);
+    subLoss(A.m, R.lossA || {});
+    subLoss(D.m, R.lossD || {});
+    countBattle(R, t);
+    if (R.winner !== 0) {
+      S.stats.losses++;
+      log('bad', `Angriff auf ${front.kind === 'capital' ? 'die Hauptstadt ' : ''}${C[t].n} gescheitert.`);
+      save();
+      return out;
+    }
+    S.stats.wins++;
+    // 25 % (catch-up: ×1,1) of the surviving defenders defect, in pool units
+    const rate = LOOT * (catchUp() ? CATCHUP_LOOT : 1);
+    TT.forEach(k => {
+      const r = R.res && R.res.D && R.res.D[k];
+      if (!r || !r.init) return;
+      TU[k].keys.forEach(key => { out.loot[key] += roundUnit(key, (defM[key] || 0) * (r.alive / r.init) * rate); });
+    });
+    KEYS.forEach(k => { if (!out.loot[k]) return; D.m[k] = Math.max(0, roundUnit(k, D.m[k] - out.loot[k])); A.m[k] = roundUnit(k, (A.m[k] || 0) + out.loot[k]); });
+    if (front.kind === 'capital') {
+      out.conquered = terrOf(o).slice();
+      out.conquered.forEach(x => conquer(P, x, false));
+      delete S.boss[o];
+      log('good', `Die Hauptstadt ${C[t].n} ist gefallen – ${out.conquered.length} Länder gehören nun zu deinem Reich.`);
+    } else {
+      conquer(P, t, false);
+      out.conquered = [t];
+      if (boss && S.pools[o]) {
+        S.boss[o] = { until: S.turn + BOSS_TIME };
+        KEYS.forEach(k => { D.m[k] = roundUnit(k, (D.m[k] || 0) * (1 - BOSS_CUT)); });
+        log('good', `Grenzschlacht gewonnen: ${C[o].n} verliert 30 % seiner Armee. Die Hauptstadt muss binnen ${BOSS_TIME} Monaten fallen.`);
+      }
+      log('good', `${C[t].n} gehört nun zu deinem Reich.`);
+    }
+    out.stars = 1 + (R.survA > 0.7 ? 1 : 0) + (R.time < 60 ? 1 : 0);
+    checkEnd();
+    save();
+    return out;
+  }
+
+  // every power rearms toward the peacetime armies of its countries (5 % of the gap per month);
+  // conquered countries thus slowly raise troops for their new owner
+  const REGEN_AI = 0.05, REGEN_P = 0.05;
+  function regenerate() {
+    const P = S.P;
+    [...new Set(S.owner)].forEach(o => {
+      const pool = S.pools[o]; if (!pool) return;
+      const target = zero();
+      terrOf(o).forEach(t => KEYS.forEach(k => { target[k] += C[t].mil[k]; }));
+      const rate = o === P ? REGEN_P : REGEN_AI;
+      KEYS.forEach(k => { if (k !== 'nuk' && pool.m[k] < target[k]) pool.m[k] = roundUnit(k, pool.m[k] + (target[k] - pool.m[k]) * rate); });
+    });
+  }
+  // the strongest bordering power that may counter-attack now, and which of our countries it targets (not the homeland if possible)
+  function counterCandidate() {
+    const P = S.P, by = new Map();
+    for (const t of terrOf(P)) for (const n of NB[t]) {
+      const o = S.owner[n];
+      if (o === P || !S.pools[o]) continue;
+      if (S.counter[o] != null && S.turn - S.counter[o] < COUNTER_GAP) continue;
+      if (!by.has(o) || (by.get(o) === P && t !== P)) by.set(o, t);
+    }
+    let best = null, bs = -1;
+    by.forEach((t, o) => { const s = strength(S.pools[o].m, S.pools[o].t); if (s > bs) { bs = s; best = { o, t }; } });
+    return best;
+  }
+  // raw battle power of a unit table (the measure makeBattle sizes the armies with)
+  const simPower = (m, t, isDef, pop) => { const r = sideRaw(unitTable(m), t, isDef, pop); return UT.reduce((s, k) => s + r[k], 0); };
+  const borderOf = (o, t) => [...NB[t]].find(n => S.owner[n] === o);
+
+  function endMonth() {
+    terrCache = null;
+    const events = [], P = S.P;
+    if (S.over) return { events, defense: null };
+    // 1. deliveries, income, automatic restock, rearmament
+    if (S.queue.length) {
+      const m = S.pools[P].m, parts = [];
+      S.queue.forEach(o => { m[o.k] = roundUnit(o.k, (m[o.k] || 0) + o.n); parts.push(`${fmtUnit(o.k, o.n)} ${U[o.k].n}`); });
+      events.push({ type: 'good', text: `Lieferung: ${parts.join(', ')}.` });
+      S.queue = [];
+    }
+    S.money += income();
+    const ar = autoRestock();
+    if (ar) events.push({ type: 'good', text: `Automatisch nachgerüstet für ${money(ar.cost)}: ${ar.text}.` });
+    regenerate();
+    // 2. AI wars (realms stop at 20 %)
+    const battles = [];
+    aiTurn(battles);
+    battles.forEach(rep => { if (rep.conquered) events.push({ type: 'info', kind: 'ai', o: rep.att, t: rep.tgt, text: `${C[rep.att].n} erobert ${C[rep.tgt].n}.` }); });
+    // 3. voluntary annexation of one small independent neighbour
+    if (Math.random() < ANNEX_P) {
+      const myS = strength(S.pools[P].m, S.pools[P].t), cands = [];
+      for (let t = 0; t < N; t++) {
+        if (t === P || S.owner[t] !== t || terrOf(t).length !== 1 || !S.pools[t]) continue;
+        const r = route(P, t);
+        if (r && r.type !== 'none' && strength(S.pools[t].m, S.pools[t].t) < ANNEX_MAX * myS) cands.push(t);
+      }
+      if (cands.length) {
+        const t = cands[Math.floor(Math.random() * cands.length)], A = S.pools[P].m, J = S.pools[t].m;
+        BUYABLE.forEach(k => { A[k] = roundUnit(k, (A[k] || 0) + (J[k] || 0)); });
+        conquer(P, t, false);
+        events.push({ type: 'good', kind: 'annex', t, text: `${C[t].n} schließt sich deinem Reich an.` });
+      }
+    }
+    // 4. bosses recover once their 3 months are over
+    Object.keys(S.boss).forEach(o => { if (S.turn >= S.boss[o].until || !S.pools[o]) delete S.boss[o]; });
+    // 5. counter-attack: last month's warning becomes the attack, otherwise maybe a new warning
+    let defense = null;
+    if (S.warn) {
+      const w = S.warn; S.warn = null;
+      if (S.pools[w.o] && S.owner[w.t] === P && borderOf(w.o, w.t) != null) { defense = { o: w.o, t: w.t }; S.counter[w.o] = S.turn; }
+    } else if (Math.random() < COUNTER_P) {
+      const c = counterCandidate();
+      if (c) { S.warn = c; events.push({ type: 'bad', kind: 'warn', o: c.o, t: c.t, text: `⚠ ${C[c.o].n} zieht Truppen an deiner Grenze zu ${C[c.t].n} zusammen.` }); }
+    }
+    checkEnd(events);
+    // 6.
+    S.turn++;
+    events.forEach(e => log(e.type, e.text));
+    save();
+    return { events, defense };
+  }
+
+  function defenseSpec(defense, tactic, seed) {
+    terrCache = null;
+    const { o, t } = defense, A = S.pools[o], D = S.pools[S.P], from = borderOf(o, t);
+    const home = t === S.P; // the homeland defends with everything ×1,5 (only while the player holds it)
+    const terrain = terrainOf(t, 'land'), F = fortOf(t);
+    const dm = home ? { ...D.m } : scaleM(D.m, deployShare(S.P, t));
+    let am = scaleM(A.m, deployShare(o, from != null ? from : realmCapital(o)), BUYABLE);
+    const pa = simPower(am, A.t, false, 0), pd = simPower(dm, D.t, true, C[t].pop);
+    if (pa > COUNTER_MAX * pd) am = scaleM(am, COUNTER_MAX * pd / pa);
+    return {
+      att: { m: am, t: A.t, tactic: bestTactic(terrain), mods: {} },
+      def: { m: dm, t: D.t, tactic, mods: home ? { hp: HOME_HP } : {} },
+      terrain, sea: false, fort: { w: F.w || 0, a: F.a || 0 }, capital: false, seed, pop: C[t].pop,
+    };
+  }
+  function resolveDefense(defense, R) {
+    terrCache = null;
+    const { o, t } = defense, A = S.pools[o], D = S.pools[S.P];
+    if (!A || S.owner[t] !== S.P) return { lost: false };
+    subLoss(A.m, R.lossA || {});
+    subLoss(D.m, R.lossD || {});
+    countBattle(R, t);
+    const lost = R.winner === 0;
+    if (lost) { S.stats.losses++; conquer(o, t, false); log('bad', `${C[o].n} hat ${C[t].n} von dir erobert!`); }
+    else { S.stats.wins++; log('good', `${C[t].n} hat den Angriff von ${C[o].n} abgewehrt.`); }
+    checkEnd();
+    save();
+    return { lost };
+  }
+
+  // headless campaign: every month the front with the best share (terrain tactic, stage "Alles rein"), defence with "halten".
+  // Cheap pre-selection: only the SIM_PICK fronts with the best power ratio get the 3 test battles of estimateFront;
+  // below "knapp" (share 0.34) the simulated player waits a month instead of attacking. trace: optional array, one row per month.
+  const SIM_PICK = 3, SIM_MIN_SHARE = 0.34;
+  function powerRatio(f) {
+    const sp = frontSpec(f, bestTactic(f.terrain), 'all', 1);
+    const a = simPower(sp.att.m, sp.att.t, false, 0);
+    const d = simPower(sp.def.m, sp.def.t, true, sp.pop) * (sp.def.mods.hp || 1) * (sp.capital ? 1.3 : 1) * (1 + 0.25 * sp.fort.w);
+    return a / (d + 1e-9);
+  }
+  function simPick(row) {
+    const all = frontList(), cands = all.filter(f => !f.locked).map(f => ({ f, r: powerRatio(f) })).sort((a, b) => b.r - a.r).slice(0, SIM_PICK);
+    let best = null;
+    cands.forEach(c => { c.f.est = estimateFront(c.f, bestTactic(c.f.terrain), 'all'); if (!best || c.f.est.share > best.est.share) best = c.f; });
+    if (row) { row.c = cands.map(c => `${C[c.f.t].n}${c.f.kind === 'capital' ? '*' : ''}(${C[c.f.owner].n}):${c.r.toFixed(2)}:${c.f.est.share.toFixed(2)}`).join(' '); row.nf = all.length; row.locked = all.filter(f => f.locked).map(f => C[f.owner].n).join(','); }
+    return best && best.est.share >= SIM_MIN_SHARE ? best : null;
+  }
+  function simCampaign(name, { seed = 1, maxMonths = 200, trace = null } = {}) {
+    const keepS = S, keepRand = Math.random;
+    Math.random = mulberry32(((seed | 0) || 1) * 7919);
+    simRun = true;
+    try {
+      newGame(C.findIndex(c => c.n === name));
+      let battles = 0, months = 0, stall = 0, maxStall = 0;
+      while (months < maxMonths && !S.over && !S.superpower) {
+        const n0 = terrOf(S.P).length;
+        const row = trace && { m: months, n0, army: Math.round(strength(S.pools[S.P].m, S.pools[S.P].t)) };
+        const f = simPick(row);
+        if (f) {
+          const R = runBattle(frontSpec(f, bestTactic(f.terrain), 'all', seed * 100000 + months)), res = resolveAttack(f, R); battles++;
+          if (row) Object.assign(row, { f: C[f.t].n + (f.kind === 'capital' ? '*' : ''), share: Math.round(f.est.share * 100) / 100, win: R.winner === 0, got: res.conquered.length });
+        }
+        if (!S.superpower) {
+          const { defense, events } = endMonth();
+          if (row && events.some(e => e.kind === 'annex')) row.annex = true;
+          if (defense) {
+            const d = resolveDefense(defense, runBattle(defenseSpec(defense, 'halten', seed * 100000 + months + 50000))); battles++;
+            if (row) row.def = C[defense.o].n + '>' + C[defense.t].n + (d.lost ? ' LOST' : ' held');
+          }
+        } else S.turn++;
+        if (row) { row.n1 = terrOf(S.P).length; trace.push(row); }
+        months++;
+        stall = terrOf(S.P).length > n0 ? 0 : stall + 1;
+        maxStall = Math.max(maxStall, stall);
+      }
+      return { battles, months, reached60: !!S.superpower, maxStall, lands: terrOf(S.P).length };
+    } finally {
+      Math.random = keepRand; simRun = false;
+      S = keepS; terrCache = null; shown = S ? S.owner.slice() : C.map((_, i) => i);
+    }
   }
 
   // =====================================================================
@@ -805,58 +1117,44 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
 
   function subLoss(m, loss) { KEYS.forEach(k => { m[k] = Math.max(0, roundUnit(k, (m[k] || 0) - (loss[k] || 0))); }); }
 
+  // map-era player attacks and AI wars: one won battle (land ratio > 1) takes the country
   function applyBattle(rep) {
     const { att, def, tgt } = rep;
-    const A = S.pools[att], Dp = S.pools[def];
     rep.prevOwner = def;
-    subLoss(A.m, rep.lossA);
-    subLoss(Dp.m, rep.lossD);
-    if (att === S.P) KEYS.forEach(k => { S.used[k] = (S.used[k] || 0) + (rep.commit[k] || 0) - (rep.lossA[k] || 0); });
-    let p = S.prog[tgt];
-    if (!p || p.by !== att) p = S.prog[tgt] = { by: att, v: 0, t: S.turn };
-    p.v = Math.min(100, p.v + rep.gain); p.t = S.turn;
-    rep.progress = p.v;
-
-    if (rep.kind === 'invade' && (Dp.m.nuk || 0) > 0 && p.v >= 60 && p.v < 100 && Math.random() < 0.3) {
-      rep.nuke = true;
-      const extra = zero(); addLoss(extra, rep.commit, LAND, 0.2); subLoss(A.m, extra);
-      KEYS.forEach(k => { rep.lossA[k] += extra[k]; });
-      p.v = Math.max(0, p.v - 45); rep.progress = p.v;
-      if (att === S.P) S.tension += 3;
-    }
-    if (p.v >= 100) { rep.captured = conquer(att, tgt); rep.conquered = true; }
+    subLoss(S.pools[att].m, rep.lossA);
+    subLoss(S.pools[def].m, rep.lossD);
+    rep.conquered = rep.kind === 'invade' && !rep.repulsed && rep.ratio > (att === S.P ? 1 : AI_TAKE);
+    rep.progress = rep.conquered ? 100 : 0;
+    if (rep.conquered) rep.captured = conquer(att, tgt);
     return rep;
   }
 
-  function conquer(att, tgt) {
+  // hands tgt to att; the previous owner loses the part of his army stationed there.
+  // capture: the AI winner takes over part of it (the player gets the loot of resolveAttack instead)
+  function conquer(att, tgt, capture = true) {
     const prev = S.owner[tgt], Pp = S.pools[prev];
     const ts = terrOf(prev);
     const last = ts.length <= 1;
     let removed;
-    if (last) { removed = { ...Pp.m }; if (prev === S.P) KEYS.forEach(k => { if (k !== 'nuk') Pp.m[k] = 0; }); }
+    if (last) { removed = { ...Pp.m }; if (prev === S.P) KEYS.forEach(k => { Pp.m[k] = 0; }); }
     else {
       const s = Math.min(0.6, 0.5 * budEff(tgt) / ownerBud(prev) + 0.08);
       removed = scaleM(Pp.m, s);
-      KEYS.forEach(k => { if (k !== 'nuk') Pp.m[k] = roundUnit(k, Pp.m[k] - removed[k]); });
+      KEYS.forEach(k => { Pp.m[k] = roundUnit(k, Pp.m[k] - removed[k]); });
     }
     setOwner(tgt, att);
-    delete S.prog[tgt];
     if (S.fort[tgt]) { const f = S.fort[tgt]; f.w = Math.max(0, f.w - 1); f.a = Math.max(0, f.a - 1); f.c = Math.max(0, f.c - 1); }
-    S.fortQ = S.fortQ.filter(q2 => q2.t !== tgt);
-    if (last && prev !== S.P) {
-      delete S.pools[prev]; delete S.ai[prev];
-      Object.keys(S.prog).forEach(k => { if (S.prog[k].by === prev) delete S.prog[k]; });
+    if (last && prev !== S.P) { delete S.pools[prev]; delete S.boss[prev]; }
+    const A = S.pools[att], cap = zero();
+    if (capture) {
+      const conv = Math.min(1.5, q(Pp.t) / q(A.t));
+      BUYABLE.forEach(k => { cap[k] = roundUnit(k, (removed[k] || 0) * (k === 'sol' ? 0.1 : 0.2) * conv); A.m[k] = roundUnit(k, (A.m[k] || 0) + cap[k]); });
     }
-    const A = S.pools[att];
-    const conv = Math.min(1.5, q(Pp.t) / q(A.t));
-    const cap = zero();
-    BUYABLE.forEach(k => { cap[k] = roundUnit(k, (removed[k] || 0) * (k === 'sol' ? 0.1 : 0.2) * conv); A.m[k] = roundUnit(k, (A.m[k] || 0) + cap[k]); });
-    if (att === S.P) S.tension += 1;
     return cap;
   }
 
   // =====================================================================
-  //  AI – every power plays for world domination
+  //  AI – realms grow by wars among themselves (at most 20 % of the world each)
   // =====================================================================
   function powersRanking() {
     const m = new Map();
@@ -865,189 +1163,75 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
       .sort((a, b) => b.n - a.n || b.pop - a.pop);
   }
 
-  function aiTurn(battles, events) {
-    const P = S.P;
+  function aiTurn(battles) {
+    const P = S.P, capN = Math.floor(AI_CAP * N);
     const ranked = [...new Set(S.owner)].filter(o => o !== P && S.pools[o])
       .map(o => ({ o, s: strength(S.pools[o].m, S.pools[o].t) })).sort((a, b) => b.s - a.s);
-    const playerN = terrOf(P).length;
     let n = 0;
     ranked.forEach((r, idx) => {
-      if (n >= 16) return;
+      if (n >= AI_WARS) return;
       const o = r.o, pool = S.pools[o];
       if (!pool) return;
-      const ai = S.ai[o] || (S.ai[o] = { focus: -1 });
       const terrN = terrOf(o).length;
-      let pAct = (idx < 5 ? 0.55 : idx < 12 ? 0.28 : idx < 30 ? 0.1 : 0.025) * CFG.aggr;
-      pAct += Math.min(0.3, (terrN - 1) * 0.04);
-      if (ai.focus >= 0) pAct += 0.35; // finish what was started
+      if (terrN >= capN) return; // a realm at 20 % of all countries stops attacking
+      // the 5 bosses expand slowly (they are strong on their own), mid-sized powers build the realms the player can take at their capital
+      const pAct = (idx < 5 ? 0.2 : idx < 12 ? 0.28 : idx < 30 ? 0.12 : 0.03) * CFG.aggr * AI_PACE;
       if (Math.random() > pAct) return;
-
       const commit = scaleM(pool.m, 0.75, BUYABLE);
-      let tgt = -1, rt = null, est = null;
-      if (ai.focus >= 0 && S.owner[ai.focus] !== o) {
-        rt = route(o, ai.focus);
-        if (rt && rt.type !== 'none') { tgt = ai.focus; est = battle(o, tgt, commit, rt.type, true); if (est.ratio < 0.8) tgt = -1; }
+      const cands = [];
+      for (let t = 0; t < N; t++) {
+        const ow = S.owner[t]; if (ow === o || ow === P) continue; // the player is only attacked by announced counter-attacks
+        const rr = route(o, t); if (!rr || rr.type === 'none') continue;
+        const d = S.pools[ow];
+        const defS = (strength(scaleM(d.m, deployShare(ow, t)), d.t) + C[t].pop * 0.4) * C[t].ter * (1 + 0.3 * fortOf(t).w + 0.1 * fortOf(t).a) + 1;
+        let score = (Math.sqrt(C[t].gdp) + 4 + C[t].pop * 0.05) / defS;
+        if (rr.type === 'land') score *= 1.6;
+        else { if (rr.d > 1500) continue; score *= 0.5 / (1 + rr.d / 600); }
+        cands.push({ t, rr, score });
       }
-      if (tgt < 0) {
-        ai.focus = -1;
-        const cands = [];
-        for (let t = 0; t < N; t++) {
-          const ow = S.owner[t]; if (ow === o) continue;
-          const rr = route(o, t); if (!rr || rr.type === 'none') continue;
-          const d = S.pools[ow];
-          const defS = (strength(scaleM(d.m, deployShare(ow, t)), d.t) + C[t].pop * 0.4) * C[t].ter * (1 + 0.3 * fortOf(t).w + 0.1 * fortOf(t).a) + 1;
-          let score = (Math.sqrt(C[t].gdp) + 4 + C[t].pop * 0.05) / defS;
-          if (rr.type === 'land') score *= 1.6;
-          else { if (rr.d > 1500) continue; score *= 0.5 / (1 + rr.d / 600); }
-          if (ow === P) score *= 1 + Math.min(1, S.tension * 0.04 + playerN * 0.02); // the leader becomes everyone's target
-          cands.push({ t, rr, score });
-        }
-        cands.sort((a, b) => b.score - a.score);
-        for (const c of cands.slice(0, 5)) {
-          const e = battle(o, c.t, commit, c.rr.type, true);
-          if (e.ratio >= 1.15) { tgt = c.t; rt = c.rr; est = e; break; }
-        }
+      cands.sort((a, b) => b.score - a.score);
+      let tgt = -1, rt = null;
+      for (const c of cands.slice(0, 5)) {
+        if (battle(o, c.t, commit, c.rr.type, true).ratio >= 1.15) { tgt = c.t; rt = c.rr; break; }
       }
       if (tgt < 0) return;
-      ai.focus = tgt;
       n++;
       const rep = applyBattle(battle(o, tgt, commit, rt.type, false));
       rep.from = rt.from;
-      if (rep.conquered) ai.focus = -1;
       battles.push(rep);
-    });
-
-    // milestones: warn when a rival gets close to world domination
-    powersRanking().slice(0, 3).forEach(p => {
-      if (p.o === P) return;
-      const share = p.n / N;
-      [0.15, 0.3, 0.45].forEach(th => {
-        const key = p.o + ':' + th;
-        if (share >= th && !S.milestones[key]) {
-          S.milestones[key] = true;
-          events.push({ type: 'bad', text: `${ownerName(p.o)} kontrolliert ${pct(share * 100)} aller Länder. Ab ${pct(WIN_SHARE * 100)} hat ${C[p.o].n} die Weltherrschaft.` });
-        }
-      });
     });
   }
 
   // =====================================================================
-  //  TURN
+  //  TURN (map UI until Task 4: one month via endMonth, no playback)
   // =====================================================================
   let busy = false;
   function endTurn() {
-    if (S.over) return;
-    if (busy) { speed = 6; return; }
-    const events = [];
-    const P = S.P;
-    if (S.queue.length) {
-      const m = S.pools[P].m; const parts = [];
-      S.queue.forEach(o => { m[o.k] = roundUnit(o.k, (m[o.k] || 0) + o.n); parts.push(`${fmtUnit(o.k, o.n)} ${U[o.k].n}`); });
-      events.push({ type: 'good', text: `Lieferung: ${parts.join(', ')}.` });
-      S.queue = [];
-    }
-    const inc = income(); S.money += inc;
-    const ar = autoRestock();
-    if (ar) events.push({ type: 'good', text: `Automatisch nachgerüstet für ${money(ar.cost)}: ${ar.text}.` });
-
-    const battles = [];
-    aiTurn(battles, events);
-
-    // rebellions in occupied territories
-    const rebels = [];
-    const mine = terrOf(P).slice();
-    const garrisonLow = (S.pools[P].m.sol || 0) < 25 * mine.length;
-    for (const t of mine) {
-      if (t === P) continue;
-      const pr = 0.004 * S.econ * S.econ + (garrisonLow ? 0.02 : 0) + (S.econ >= 3 ? 0.01 : 0);
-      if (Math.random() < pr) {
-        setOwner(t, t);
-        S.pools[t] = { m: scaleM(C[t].mil, 0.35), t: C[t].t };
-        S.pools[t].m.nuk = 0;
-        delete S.prog[t];
-        rebels.push(t);
-        events.push({ type: 'bad', text: `Aufstand in ${C[t].n}! Das Land ist wieder unabhängig.${garrisonLow ? ' Zu wenige Soldaten für die Besatzung.' : ''}` });
-      }
-    }
-    // regeneration: AI powers rearm with their budgets, great powers build up beyond peace levels
-    const ranked = [...new Set(S.owner)];
-    ranked.forEach(o => {
-      const pool = S.pools[o]; if (!pool) return;
-      const target = zero();
-      terrOf(o).forEach(t => KEYS.forEach(k => { target[k] += C[t].mil[k]; }));
-      const isP = o === P;
-      const boost = isP ? 1 : 1 + Math.min(0.5, S.turn * 0.01);
-      const keys = isP ? ['sol', 'res'] : KEYS.filter(k => k !== 'nuk');
-      keys.forEach(k => { const tg = target[k] * boost; if (pool.m[k] < tg) pool.m[k] = roundUnit(k, pool.m[k] + (tg - pool.m[k]) * (isP ? 0.03 : 0.05)); });
-    });
-    Object.keys(S.prog).forEach(k => { const p = S.prog[k]; if (p.t < S.turn) { p.v -= 10; if (p.v <= 0) delete S.prog[k]; } });
-    // fortifications: finish player construction, AI powers fortify too
-    if (S.fortQ.length) {
-      const done = [];
-      S.fortQ.forEach(({ t, k }) => { if (S.owner[t] !== P) return; const f = S.fort[t] || (S.fort[t] = { w: 0, a: 0, c: 0 }); f[k] = Math.min(FORT[k].max, f[k] + 1); done.push(`${FORT[k].short} ${ROMAN[f[k]]} in ${C[t].n}`); });
-      if (done.length) events.push({ type: 'good', text: `Bau abgeschlossen: ${done.join(', ')}.` });
-      S.fortQ = [];
-    }
-    const strongAI = [...new Set(S.owner)].filter(o => o !== P && S.pools[o]).map(o => ({ o, s: strength(S.pools[o].m, S.pools[o].t) })).sort((a, b) => b.s - a.s).slice(0, 20);
-    strongAI.forEach(({ o }) => terrOf(o).forEach(t => {
-      if (Math.random() > 0.012 * CFG.aggr) return;
-      const ks = COAST[t] ? ['w', 'a', 'c'] : ['w', 'a'], k = ks[Math.floor(Math.random() * ks.length)];
-      const f = S.fort[t] || (S.fort[t] = { w: 0, a: 0, c: 0 });
-      if (f[k] < 2) { f[k]++; if (NB[t] && [...NB[t]].some(n => S.owner[n] === P)) events.push({ type: 'info', text: `${C[o].n} baut an deiner Grenze: ${FORT[k].short} ${ROMAN[f[k]]} in ${C[t].n}.` }); }
-    }));
-
-    S.turn++;
-    S.used = zero();
-    // battle events
-    battles.forEach(rep => { rep.ev = battleEvent(rep); if (rep.ev) log(rep.ev.type, rep.ev.text, rep); });
-    events.forEach(e => log(e.type, e.text, e.rep));
-    checkEnd();
-    save();
-
-    // --- playback ---
-    busy = true; speed = 1;
-    renderHud();
-    ticker('me', `${dateStr(S.turn)} · Einnahmen +${money(inc)}`);
+    if (!S || S.over || busy) return;
+    const { events, defense } = endMonth();
+    ticker('me', `${dateStr(S.turn)} · Einnahmen +${money(income())}`);
     events.forEach((e, i) => setTimeout(() => ticker(e.type, e.text), 200 + i * 250));
-    let tEnd = 0;
-    const playerFirst = battles.filter(b => b.def === P || b.att === P).concat(battles.filter(b => b.def !== P && b.att !== P));
-    const tp = tempo() * 0.9;
-    playerFirst.forEach((rep, i) => {
-      const mineB = rep.def === P || rep.att === P;
-      const tick = () => { if (rep.ev && (rep.def === P || rep.ev.type !== 'info' || rep.conquered)) ticker(rep.ev.type, rep.ev.text, rep); };
-      if (CFG.aiShow === 'none' || (CFG.aiShow === 'mine' && !mineB)) { if (rep.conquered) { shown[rep.tgt] = rep.att; } tick(); return; }
-      const delay = i * 420 / tempo();
-      const dur = playInvasion(rep, delay, tp, tick);
-      tEnd = Math.max(tEnd, delay + dur);
-    });
-    requestDraw();
-    rebels.forEach((t, i) => { fxFlood(t, MAIN[t].c, t, i * 300, 900); tEnd = Math.max(tEnd, i * 300 + 900); });
-    afterFx(tEnd + 100, () => {
-      busy = false; speed = 1;
-      shown = S.owner.slice(); requestDraw();
-      renderAll();
-      if (S.over) showEnd();
-      tourOnEvent('turnEnd');
-    });
+    if (defense) {
+      const r = resolveDefense(defense, runBattle(defenseSpec(defense, 'halten', Math.floor(Math.random() * 2147483647))));
+      ticker(r.lost ? 'bad' : 'good', r.lost ? `${C[defense.o].n} hat ${C[defense.t].n} von dir erobert!` : `${C[defense.t].n} hat den Angriff von ${C[defense.o].n} abgewehrt.`);
+    }
+    shown = S.owner.slice();
+    renderAll();
+    if (S.over) showEnd();
+    tourOnEvent('turnEnd');
   }
 
-  function battleEvent(rep) {
-    const P = S.P, o = rep.att, t = rep.tgt;
-    if (rep.def === P && t === P && !rep.conquered) return { type: 'bad', text: `⚠ ${C[o].n} greift dein Kernland ${C[t].n} an – schon ${pct(rep.progress)} erobert! Bei 100 % fällt es. Verstärke jetzt deine Armee.` };
-    if (rep.def === P) return { type: 'bad', text: rep.conquered ? `${C[o].n} hat ${C[t].n} von dir erobert!` : `${C[o].n} greift ${C[t].n} an – Fortschritt des Gegners ${pct(rep.progress)}.` };
-    if (rep.conquered) return { type: 'info', text: `${ownerName(o)} erobert ${C[t].n}${rep.prevOwner !== t ? ` (bisher ${ownerName(rep.prevOwner)})` : ''}.` };
-    if (rep.gain > 0) return { type: 'info', text: `${C[o].n} greift ${C[t].n} an (${pct(rep.progress)}).` };
-    return null;
-  }
-
-  function checkEnd() {
+  // 60 % once → "Supermacht" (play goes on), 100 % → world domination, no country left → defeat
+  function checkEnd(events) {
     if (S.over) return;
     const mine = terrOf(S.P).length;
-    if (mine === 0) { S.over = true; S.won = false; S.endReason = 'fallen'; log('bad', 'Dein Reich ist gefallen.'); return; }
-    if (mine === N) { S.over = true; S.won = true; S.endReason = 'total'; return; }
-    if (!S.keepPlaying && mine >= Math.ceil(N * WIN_SHARE)) { S.over = true; S.won = true; S.endReason = 'share'; return; }
-    const top = powersRanking().find(p => p.o !== S.P);
-    if (top && top.n >= Math.ceil(N * WIN_SHARE)) { S.over = true; S.won = false; S.endReason = 'rival'; S.rival = top.o; log('bad', `${C[top.o].n} hat die Weltherrschaft errungen.`); }
+    if (mine === 0) { S.over = true; S.won = false; log('bad', 'Dein Reich ist gefallen.'); return; }
+    if (!S.superpower && mine >= Math.ceil(N * SUPER_SHARE)) {
+      S.superpower = true;
+      const e = { type: 'good', kind: 'superpower', text: `Supermacht! ${ownerName(S.P)} beherrscht ${pct(mine / N * 100)} aller Länder.` };
+      if (events) events.push(e); else log(e.type, e.text);
+    }
+    if (mine === N) { S.over = true; S.won = true; log('good', 'Weltherrschaft! Alle Länder der Erde gehören zu deinem Reich.'); }
   }
 
   // =====================================================================
@@ -1266,7 +1450,6 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
     }
     if (S) {
       c.strokeStyle = COL.warn; c.lineWidth = 1.7 * px;
-      for (const f of FEAT) if (S.prog[f.id] && vis(f)) c.stroke(featPath(f, li));
     }
     if (hover != null && hover !== sel) { c.fillStyle = 'rgba(255,255,255,.12)'; BYC[hover].forEach(f => c.fill(featPath(f, li))); }
     if (sel != null) { c.strokeStyle = COL.white; c.lineWidth = 2.2 * px; BYC[sel].forEach(f => c.stroke(featPath(f, li))); }
@@ -1586,7 +1769,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
       cvFx.classList.toggle('hover', i != null);
       if (i == null || !S) { hideTip(); return; }
       const o = S.owner[i];
-      tip.innerHTML = `<b>${esc(C[i].n)}</b>${o !== i ? `<div class="o">besetzt von ${esc(ownerName(o))}</div>` : ''}${S.prog[i] ? `<div class="o">Kriegsfortschritt ${pct(S.prog[i].v)}</div>` : ''}`;
+      tip.innerHTML = `<b>${esc(C[i].n)}</b>${o !== i ? `<div class="o">besetzt von ${esc(ownerName(o))}</div>` : ''}`;
       tip.hidden = false;
       let x = ev.clientX - r.left + 14, y = ev.clientY - r.top + 14;
       if (x + tip.offsetWidth > r.width - 8) x = ev.clientX - r.left - tip.offsetWidth - 14;
@@ -1630,9 +1813,8 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
       <div class="pw ${p.o === S.P ? 'me' : ''}" style="color:${colorOf(p.o)}"><i style="background:${colorOf(p.o)}"></i>
       <span class="n">${esc(p.o === S.P ? C[p.o].n + ' (Du)' : C[p.o].n)}</span><span class="v">${p.n}</span>
       <span class="goal"><b style="width:${Math.min(100, p.n / goal * 100)}%"></b></span></div>`).join('') +
-      `<div class="foot">${r.length} unabhängige Mächte · Spannung ${tensionTxt()}</div>`;
+      `<div class="foot">${r.length} unabhängige Mächte</div>`;
   }
-  const tensionTxt = () => S.tension < 3 ? 'gering' : S.tension < 10 ? 'erhöht' : S.tension < 20 ? 'hoch' : 'extrem';
 
   // =====================================================================
   //  UI – panel
@@ -1731,25 +1913,9 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
       <div class="chips">${chips.join('')}</div>`;
   }
   // running offensive: ours/others' against a foreign country, or an enemy one against our land
-  function panelProgHtml(i) {
-    const p = S.prog[i];
-    if (!p) return '';
-    if (S.owner[i] !== S.P) return `<div class="note" style="display:flex;justify-content:space-between;margin-bottom:4px"><span>Kriegsfortschritt ${p.by === S.P ? '(deine Offensive)' : '– ' + esc(ownerName(p.by))}</span><b>${pct(p.v)}</b></div><div class="bar"><i style="width:${p.v}%"></i></div>`;
-    return `<div class="note warn" style="display:flex;justify-content:space-between;margin-bottom:4px"><span>Feindliche Offensive – ${esc(ownerName(p.by))}</span><b>${pct(p.v)}</b></div><div class="bar"><i style="width:${p.v}%"></i></div>`;
-  }
-  function panelFortsHtml(i) {
-    const FF = fortOf(i);
-    let h = `<h3 class="sec">Verteidigung <small>Bau dauert 1 Runde</small></h3><div class="forts">`;
-    ['w', 'a', 'c'].forEach(k => {
-      if (k === 'c' && !COAST[i]) return;
-      const lvl = FF[k], max = FORT[k].max, queued = S.fortQ.some(q2 => q2.t === i && q2.k === k);
-      const cost = fortCost(i, k);
-      h += `<div class="frow"><div class="fname">${FORT[k].n}<div class="note">${FORT[k].desc}</div></div>
-          <div class="flvl">${Array.from({ length: max }, (_, j) => `<i class="${j < lvl ? 'on' : ''}${queued && j === lvl ? ' q' : ''}"></i>`).join('')}</div>
-          <button class="btn sm" type="button" data-act="fort" data-k="${k}" ${lvl >= max || queued || S.money < cost || S.over ? 'disabled' : ''}>${lvl >= max ? 'Maximum' : queued ? 'Im Bau…' : `Ausbauen · ${priceStr(cost)}`}</button></div>`;
-    });
-    return h + `</div>`;
-  }
+  // war progress and player-built fortifications are gone (one battle decides, forts are only an inventory)
+  const panelProgHtml = () => '';
+  const panelFortsHtml = () => '';
   // key figures, then `mid` (the pro panel puts the forts here), forces, technology, table, weapon systems
   function panelDossierHtml(i, mid = '') {
     const c = C[i], o = S.owner[i];
@@ -1845,13 +2011,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
     else if (a === 'tac') { const r = route(S.P, sel); startTactical(sel, r.type, quickCommit('invade', r.type)); }
     else if (a === 'invade') openAttack(sel, 'invade');
     else if (a === 'air') openAttack(sel, 'air');
-    else if (a === 'fort') {
-      const k = b.dataset.k, t = sel, cost = fortCost(t, k);
-      if (S.money < cost || S.owner[t] !== S.P || S.fortQ.some(q2 => q2.t === t && q2.k === k) || fortOf(t)[k] >= FORT[k].max) return;
-      S.money -= cost; S.fortQ.push({ t, k });
-      ticker('me', `${FORT[k].short} ${ROMAN[fortOf(t)[k] + 1]} in ${C[t].n} wird gebaut – fertig nächste Runde.`);
-      save(); renderHud(); renderPanel(); requestDraw();
-    }
+
   });
 
   // launch an attack: resolve instantly, animate, then report
@@ -2030,16 +2190,11 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
   }
 
   function showEnd() {
-    const goal = Math.ceil(N * WIN_SHARE);
-    let title, sub;
-    if (S.won && S.endReason === 'share') { title = 'Weltherrschaft errungen'; sub = `Von ${esc(C[S.P].n)} aus kontrollierst du nach ${S.turn} Monaten ${terrOf(S.P).length} von ${N} Ländern (Ziel: ${goal}).`; }
-    else if (S.won) { title = 'Die ganze Welt gehört dir'; sub = `Alle ${N} Länder in ${S.turn} Monaten.`; }
-    else if (S.endReason === 'rival') { title = `${esc(C[S.rival].n)} beherrscht die Welt`; sub = `Ein Rivale kontrolliert ${goal} oder mehr Länder. Dein Reich hält noch ${terrOf(S.P).length}.`; }
-    else { title = 'Dein Reich ist gefallen'; sub = `Nach ${S.turn} Monaten ist das letzte Territorium verloren.`; }
+    const title = S.won ? 'Die ganze Welt gehört dir' : 'Dein Reich ist gefallen';
+    const sub = S.won ? `Alle ${N} Länder in ${S.turn} Monaten.` : `Nach ${S.turn} Monaten ist das letzte Land verloren.`;
     openModal(`<div class="eyebrow">${dateStr(S.turn)}</div><h2>${title}</h2><p class="sub">${sub}</p>
-      <div class="actions" style="justify-content:flex-end">${S.won && S.endReason === 'share' ? '<button class="btn" type="button" id="endGo">Weiterspielen bis zur ganzen Welt</button>' : ''}<button class="btn primary" type="button" id="endNew">Neues Spiel</button></div>`);
+      <div class="actions" style="justify-content:flex-end"><button class="btn primary" type="button" id="endNew">Neues Spiel</button></div>`);
     $('#endNew').addEventListener('click', () => { clearSave(); S = null; closeModal(); select(null); showStart(); });
-    const go = $('#endGo'); if (go) go.addEventListener('click', () => { S.over = false; S.keepPlaying = true; save(); closeModal(); renderAll(); });
   }
 
   // ---------- Forces / shop ----------
@@ -2223,7 +2378,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
     renderPowers();
     const sv = loadSave();
     $('#resumeBox').innerHTML = sv ? `<button class="btn primary" type="button" id="resume">Spiel fortsetzen: ${esc(C[sv.P].n)} · ${dateStr(sv.turn)}</button><span class="note">oder unten ein neues Land wählen</span>` : '';
-    if (sv) $('#resume').addEventListener('click', () => { S = sv; if (!S.fort) initForts(); if (!S.fortQ) S.fortQ = []; terrCache = null; shown = S.owner.slice(); startEl.hidden = true; afterStart(); });
+    if (sv) $('#resume').addEventListener('click', () => { S = sv; if (!S.fort) initForts(); terrCache = null; shown = S.owner.slice(); startEl.hidden = true; afterStart(); });
     renderList();
   }
   function renderList() {
@@ -3415,7 +3570,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
     WIN_SHARE = CFG.win;
     document.documentElement.style.setProperty('--me', CFG.color);
     document.documentElement.dataset.ui = CFG.ui;
-    if (S) { if (S.over && S.won && S.endReason === 'share' && WIN_SHARE > terrOf(S.P).length / N) S.over = false; renderAll(); }
+    if (S) renderAll();
   }
   $('#btnCfg').addEventListener('click', showSettings);
   $('#btnCfgStart').addEventListener('click', showSettings);
@@ -3431,7 +3586,10 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
   resize(); homeZoom();
   showStart();
   // debugging / testing hook
-  window.__td = { sim: { makeBattle, stepBattle, runBattle, finishBattle, TACTICS, defTactic }, terrain: { TERRAIN, terrainOf }, get TB() { return TB; }, get S() { return S; }, pick, endTurn, get busy() { return busy; }, C, screen: i => T.apply(MAIN[i].c), idx: n => C.findIndex(c => c.n === n), get fx() { return FX.length; },
+  window.__td = { sim: { makeBattle, stepBattle, runBattle, finishBattle, TACTICS, defTactic }, terrain: { TERRAIN, terrainOf }, get TB() { return TB; }, get S() { return S; }, pick, endTurn, get busy() { return busy; }, C,
+    // tests may edit S.owner directly, so every entry point starts with a fresh territory cache
+    camp: Object.fromEntries(Object.entries({ fronts, estimateFront, frontSpec, resolveAttack, endMonth, defenseSpec, resolveDefense, realmCapital, isBoss, simCampaign, terrainOf })
+      .map(([k, f]) => [k, (...a) => { terrCache = null; return f(...a); }])), screen: i => T.apply(MAIN[i].c), idx: n => C.findIndex(c => c.n === n), get fx() { return FX.length; },
     startGame, select, showForces, showLog, showSettings, startTactical, launch, get CFG() { return CFG; },
     ui: { STAGES, stageOf, setStage, ampel, estimate, mapOdds: () => Object.fromEntries(oddsCache), ticker, recommendTarget, PKG, pkgValue, pkgContents, pkgCost, buyPkg, autoRestock, hasCoast, income } };
 })();

@@ -61,7 +61,7 @@ test('Profi: altes Einführungsfenster, keine Führung', async () => {
 });
 test('Alter Spielstand ohne neue Felder', async () => {
   const g0 = await openGame(); await startAs(g0.page, 'Deutschland');
-  const save = await g0.page.evaluate(() => { const s = JSON.parse(localStorage.getItem('terra-dominium-v2')); delete s.tut; delete s.tutTarget; delete s.autoBuy; return s; });
+  const save = await g0.page.evaluate(() => { const s = JSON.parse(localStorage.getItem('terra-dominium-v3')); delete s.tut; delete s.tutTarget; delete s.autoBuy; return s; });
   await g0.close();
   const g = await openGame({ save });
   await g.page.click('#resume'); await g.page.waitForTimeout(800);

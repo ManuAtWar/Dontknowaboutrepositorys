@@ -64,10 +64,10 @@ test('Nur Luftschlag', async () => {
   await g.close();
 });
 
-test('Eigenes Land: Armee verstärken und 3 Befestigungen', async () => {
+test('Eigenes Land: Armee verstärken, keine Befestigungen mehr zu bauen', async () => {
   const g = await openGame(); await startAs(g.page, 'Deutschland'); await panelOf(g.page, 'Deutschland');
   assert.equal(await g.page.locator('#panel [data-act="army"]').count(), 1);
-  assert.equal(await g.page.locator('#panel [data-act="fort"]').count(), 3);
+  assert.equal(await g.page.locator('#panel [data-act="fort"]').count(), 0);
   await g.close();
 });
 
@@ -83,13 +83,5 @@ test('Ohne Luftwaffe: Luftschlag meldet fehlende Einheiten', async () => {
   await g.page.click('#panel details.sp-more > summary'); await g.page.click('#panel [data-act="airquick"]');
   assert.match(await g.page.locator('#ticker').innerText(), /Keine einsatzbereiten Einheiten/);
   assert.deepEqual(g.errors, []);
-  await g.close();
-});
-
-test('Während der KI-Runde ist Angreifen gesperrt', async () => {
-  const g = await openGame(); await startAs(g.page, 'Deutschland');
-  await g.page.evaluate(() => { __td.endTurn(); __td.select(__td.idx('Polen')); });
-  assert.equal(await g.page.evaluate(() => __td.busy), true);
-  assert.equal(await g.page.locator('#panel .sp-attack').isDisabled(), true);
   await g.close();
 });

@@ -31,7 +31,7 @@ async function openGame({ width = 1280, height = 800, cfg = null, save = null } 
       if (sessionStorage.getItem('td-test-seeded')) return;
       sessionStorage.setItem('td-test-seeded', '1');
       if (cfg) localStorage.setItem('td-cfg', JSON.stringify(cfg));
-      if (save) localStorage.setItem('terra-dominium-v2', JSON.stringify(save));
+      if (save) localStorage.setItem('terra-dominium-v3', JSON.stringify(save));
     } catch (e) { /* storage unavailable */ }
   }, { cfg, save });
   const errors = [];
