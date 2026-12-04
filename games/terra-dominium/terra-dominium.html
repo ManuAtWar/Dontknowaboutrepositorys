@@ -1935,9 +1935,10 @@ table.mil tr.zero td { color: var(--dim); }
     // builds sky data, the three parallax layers and the ground for one battle
     function buildBg(o) {
       const terrain = PAL[o.terrain] ? o.terrain : o.arid ? 'desert' : (o.ter || 1) > 1.15 ? 'mountain' : 'fields';
-      const P = PAL[terrain], tod = TODS.includes(o.tod) ? o.tod : todOf(o.seed);
+      const seed = Number.isFinite(o.seed) ? o.seed : 1;
+      const P = PAL[terrain], tod = TODS.includes(o.tod) ? o.tod : todOf(seed);
       const weather = o.weather !== undefined ? o.weather : WEATHER[terrain] || null;
-      const rnd = seeded(o.seed * 97 + 13);
+      const rnd = seeded(seed * 97 + 13);
       const base = Math.min(H / VH, Math.max(W / 1000, H / VH * .72));
       const res = clamp(base * dpr, 1, 1.5);
       const G = GY0 + 2, top = GY0 - 230, lit = [];
@@ -2038,7 +2039,7 @@ table.mil tr.zero td { color: var(--dim); }
       // sky: colours per time of day, a little of the terrain's own sky mixed in
       const sky = tod === 'day' ? P.sky : [mix(SKY[tod][0], P.sky[0], tod === 'night' ? .08 : .25), mix(SKY[tod][1], P.sky[1], tod === 'night' ? .05 : .2)];
       const overcast = terrain === 'snow' || terrain === 'city' || terrain === 'jungle';
-      const wr = seeded(o.seed * 31 + 5), wn = weather === 'snow' ? 130 : weather === 'rain' ? 140 : weather === 'dust' ? 80 : weather === 'fog' ? 12 : 0;
+      const wr = seeded(seed * 31 + 5), wn = weather === 'snow' ? 130 : weather === 'rain' ? 140 : weather === 'dust' ? 80 : weather === 'fog' ? 12 : 0;
       return {
         terrain, tod, weather, sky, sea, fort: o.fort || { w: 0, a: 0 }, lit,
         layers: [{ name: 'far', speed: .18, ...far }, { name: 'mid', speed: .42, ...mid }, { name: 'near', speed: .7, ...near }, { name: 'ground', speed: 1, ...gl }],
