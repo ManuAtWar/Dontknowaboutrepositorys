@@ -101,8 +101,9 @@ button, input, select { font: inherit; color: inherit; }
 .amp-g { color: var(--amp-g); } .amp-y { color: var(--amp-y); } .amp-r { color: var(--amp-r); } .amp-w { color: var(--dim); font-weight: 500; }
 .front-empty { padding: 18px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); }
 
-#ticker { position: fixed; left: var(--gut-l); top: 64px; display: flex; flex-direction: column; gap: 6px; width: min(380px, calc(100% - 32px)); z-index: 12; pointer-events: none; }
-.tk { pointer-events: auto; background: rgba(16,30,43,.95); border: 1px solid var(--line); border-left: 3px solid var(--muted); border-radius: 6px; padding: 7px 10px; font-size: 13px; box-shadow: 0 6px 18px rgba(0,0,0,.35); animation: tkIn .3s ease both; }
+#ticker { position: fixed; left: var(--gut-l); bottom: 86px; display: flex; flex-direction: column-reverse; gap: 6px; width: min(380px, calc(100% - 32px)); z-index: 12; pointer-events: none; }
+.tk { pointer-events: auto; background: rgb(16,30,43); border: 1px solid var(--line); border-left: 3px solid var(--muted); border-radius: 6px; padding: 7px 10px; font-size: 13px; box-shadow: 0 6px 18px rgba(0,0,0,.35); animation: tkIn .3s ease both; }
+.tk > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .tk.bad { border-left-color: var(--hostile); }
 .tk.good { border-left-color: var(--ok); }
 .tk.info { border-left-color: var(--warn); }
@@ -124,6 +125,7 @@ button, input, select { font: inherit; color: inherit; }
 .eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--dim); }
 .kv { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px 16px; margin-bottom: 16px; }
 .kv div { min-width: 0; }
+.kv .wide { grid-column: 1 / -1; }
 .kv .k { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: .07em; }
 .kv .v { font-family: var(--f-mono); font-size: 14px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 h3.sec { font-family: var(--f-display); font-weight: 600; font-size: 15px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 18px 0 8px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
@@ -247,8 +249,9 @@ table.mil tr.zero td { color: var(--dim); }
   .hud-stats { gap: 12px; }
   .stat .lbl { font-size: 9.5px; }
   .stat .val { font-size: 12.5px; }
-  #ticker { top: 56px; }
+  #ticker { bottom: calc(66px + env(safe-area-inset-bottom, 0px)); }
   .tk { font-size: 12.5px; padding: 6px 9px; }
+  .tk > span { -webkit-line-clamp: 2; }
   .cdetail .grid2 { grid-template-columns: minmax(0,1fr); }
   .crow .mini { display: none; }
   .sheet { padding: 18px 16px; }
@@ -271,7 +274,7 @@ table.mil tr.zero td { color: var(--dim); }
 .bt-side small { font-size: 11.5px; color: #d6dde3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bt-side.a b { color: var(--side-a, var(--me, var(--gold))); }
 .bt-side.d { text-align: right; } .bt-side.d b { color: var(--side-d, var(--hostile)); }
-.bt-side span { font-size: 11.5px; color: #b9c6d1; font-family: var(--f-mono); }
+.bt-side span { font-size: 11.5px; color: #d3dce4; font-family: var(--f-mono); text-shadow: 0 1px 2px #000, 0 0 6px rgba(0,0,0,.9); }
 .bt-mid { text-align: center; min-width: 0; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
 #btTitle { font-family: var(--f-display); font-weight: 700; font-size: 21px; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bt-sub { font-size: 11.5px; color: #c8d3dc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -295,8 +298,30 @@ table.mil tr.zero td { color: var(--dim); }
   .bt-top { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 4px 10px; }
   .bt-mid { grid-column: 1 / -1; order: -1; }
   .bt-side b { font-size: 15px; }
+  .bt-top { background: linear-gradient(rgba(8,14,20,.86) 55%, rgba(8,14,20,0)); }
   #btInstant { margin-left: 0; }
 }
+/* titles (report) */
+.titles { display: grid; gap: 6px; margin-bottom: 18px; }
+.ttl { display: grid; grid-template-columns: 22px minmax(0,1fr) auto; gap: 4px 8px; align-items: center; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--muted); }
+.ttl .ti { text-align: center; color: var(--dim); }
+.ttl .tn { min-width: 0; overflow-wrap: anywhere; font-size: 13.5px; }
+.ttl .tv { font-family: var(--f-mono); font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--dim); }
+.ttl .goal { grid-column: 2 / -1; height: 4px; background: var(--panel-2); border-radius: 2px; position: relative; overflow: hidden; }
+.ttl .goal b { position: absolute; inset: 0 auto 0 0; background: var(--gold); opacity: .7; }
+.ttl.got { border-color: var(--gold); color: var(--ink); }
+.ttl.got .ti, .ttl.got .tv { color: var(--gold); }
+/* celebration window (superpower, world domination) */
+#celebrate { text-align: center; padding: 6px 0 2px; }
+#celebrate .cel-burst { font-size: 54px; line-height: 1; color: var(--gold); text-shadow: 0 0 24px rgba(240,180,60,.55); animation: celPop .7s cubic-bezier(.2,1.6,.4,1) both; }
+#celebrate h2 { font-size: clamp(30px, 9vw, 44px); color: var(--gold); margin: 6px 0 4px; letter-spacing: .02em; animation: celPop .7s .12s cubic-bezier(.2,1.6,.4,1) both; }
+#celebrate .sub { margin-left: auto; margin-right: auto; max-width: 34em; }
+#celebrate .kv { text-align: left; margin: 14px 0; }
+#celebrate .cel-t { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 4px 0 14px; }
+#celebrate .cel-t span { border: 1px solid var(--gold); color: var(--gold); border-radius: 999px; padding: 3px 10px; font-size: 12.5px; }
+#celebrate .actions { justify-content: center; }
+#celebrate .actions .btn { min-width: 180px; }
+@keyframes celPop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
@@ -461,9 +486,10 @@ table.mil tr.zero td { color: var(--dim); }
   function newGame(p, history = true) {
     S = { v: 3, turn: 0, P: p, owner: C.map((_, i) => i), pools: {}, money: Math.max(0.05, C[p].bud * 0.25) * CFG.money,
       econ: 1, queue: [], autoBuy: true, log: [],
-      stats: { battles: 0, wins: 0, losses: 0, biggest: null },
+      stats: { battles: 0, wins: 0, losses: 0, biggest: null, stars: 0 },
       research: { inf: 0, armor: 0, air: 0 }, generals: [], abilities: [],
-      boss: {}, counter: {}, warn: null, superpower: false, over: false, won: false};
+      boss: {}, counter: {}, warn: null, superpower: false, over: false, won: false,
+      titles: [], celebrated: { super: false, world: false } };
     C.forEach((c, i) => { S.pools[i] = { m: { ...c.mil }, t: c.t }; });
     initForts();
     terrCache = null;
@@ -580,6 +606,27 @@ table.mil tr.zero td { color: var(--dim); }
   const BOSS_N = 5, BOSS_CUT = 0.3, BOSS_TIME = 3;
   const HOME_HP = 1.5;        // capitals and the player's homeland defend with everything ×1.5
   const SUPER_SHARE = 0.6;
+  // ---- continents (ISO numeric C[i].k → continent) for the titles; every one of the 196 countries has exactly one ----
+  // edge cases: Russia → Europe (capital and most people west of the Urals); Turkey, the Caucasus
+  // (Georgia, Armenia, Azerbaijan) and Kazakhstan → Asia; Egypt (Sinai aside) → Africa; Central America and the whole
+  // Caribbean, Trinidad and Tobago included → North America; Guyana and Suriname → South America; Cyprus → Europe
+  // (EU member, although the island lies off Asia); East Timor → Asia; Papua New Guinea → Oceania.
+  const CONT_LIST = {
+    eu: '008 020 040 056 070 100 112 191 196 203 208 233 246 250 276 300 336 348 352 372 380 428 438 440 442 470 492 498 499 528 '
+      + '578 616 620 642 643 674 688 703 705 724 752 756 804 807 826 XKX',
+    as: '004 031 048 050 051 064 096 104 116 144 156 158 268 275 356 360 364 368 376 392 398 400 408 410 414 417 418 422 458 462 '
+      + '496 512 524 586 608 626 634 682 702 704 760 762 764 784 792 795 860 887',
+    af: '012 024 072 108 120 132 140 148 174 178 180 204 226 231 232 262 266 270 288 324 384 404 426 430 434 450 454 466 478 480 '
+      + '504 508 516 562 566 624 646 678 686 690 694 706 710 716 728 729 748 768 788 800 818 834 854 894',
+    na: '028 044 052 084 124 188 192 212 214 222 308 320 332 340 388 484 558 591 659 662 670 780 840',
+    sa: '032 068 076 152 170 218 328 600 604 740 858 862',
+    oc: '036 090 242 296 520 548 554 583 584 585 598 776 882',
+  };
+  const CONT = {};
+  Object.entries(CONT_LIST).forEach(([ct, s]) => s.split(' ').forEach(k => { CONT[k] = ct; }));
+  const TITLES = { eu: 'Herrscher über Europa', as: 'Herrscher über Asien', af: 'Herrscher über Afrika',
+    na: 'Herrscher über Nordamerika', sa: 'Herrscher über Südamerika', oc: 'Herrscher über Ozeanien' };
+  const CONT_IDX = Object.fromEntries(Object.keys(TITLES).map(ct => [ct, C.map((c, i) => i).filter(i => CONT[C[i].k] === ct)]));
   const WORDS = { g: 'gute Chancen', y: 'knapp', r: 'riskant' };
 
   // capital of realm o: its homeland while it holds it, else its richest country
@@ -809,6 +856,7 @@ table.mil tr.zero td { color: var(--dim); }
       log('good', `${C[t].n} gehört nun zu deinem Reich.`);
     }
     out.stars = 1 + (R.survA > 0.7 ? 1 : 0) + (R.time < 60 ? 1 : 0);
+    S.stats.stars = (S.stats.stars || 0) + out.stars;
     checkEnd();
     save();
     return out;
@@ -1173,6 +1221,7 @@ table.mil tr.zero td { color: var(--dim); }
     if (S.over) return;
     const mine = terrOf(S.P).length;
     if (mine === 0) { S.over = true; S.won = false; log('bad', 'Dein Reich ist gefallen.'); return; }
+    checkTitles(events);
     if (!S.superpower && mine >= Math.ceil(N * SUPER_SHARE)) {
       S.superpower = true;
       const e = { type: 'good', kind: 'superpower', text: `Supermacht! ${ownerName(S.P)} beherrscht ${pct(mine / N * 100)} aller Länder.` };
@@ -1180,6 +1229,22 @@ table.mil tr.zero td { color: var(--dim); }
     }
     if (mine === N) { S.over = true; S.won = true; log('good', 'Weltherrschaft! Alle Länder der Erde gehören zu deinem Reich.'); }
   }
+
+  // titles: a continent whose countries all belong to the player; earned once, never lost (also older saves without the field)
+  let pendTk = []; // title news from a battle (the battle screen covers the ticker): shown with the month's news
+  function checkTitles(events) {
+    if (!S.titles) S.titles = [];
+    const got = [];
+    Object.keys(TITLES).forEach(ct => {
+      if (S.titles.includes(ct) || !CONT_IDX[ct].every(t => S.owner[t] === S.P)) return;
+      S.titles.push(ct); got.push(ct);
+      const e = { type: 'good', kind: 'title', ct, text: `Neuer Titel: ${TITLES[ct]}` };
+      if (events) events.push(e); else { log(e.type, e.text); if (!simRun) pendTk.push(e); }
+    });
+    if (!events) flushTk();
+    return got;
+  }
+  function flushTk() { if (busy || simRun) return; pendTk.splice(0).forEach((e, i) => { if (i) setTimeout(() => ticker(e.type, e.text), i * 300); else ticker(e.type, e.text); }); }
 
   // =====================================================================
   //  SOUND (WebAudio, synthesised)
@@ -1211,9 +1276,12 @@ table.mil tr.zero td { color: var(--dim); }
   function ticker(type, text) {
     const el = document.createElement('div');
     el.className = 'tk ' + type;
-    el.textContent = text;
+    el.append(Object.assign(document.createElement('span'), { textContent: text }));
+    el.title = 'Antippen zum Schließen';
+    el.addEventListener('click', () => el.remove());
     tickerEl.prepend(el);
-    while (tickerEl.children.length > 3) tickerEl.lastChild.remove();
+    const max = window.matchMedia && matchMedia('(max-width: 860px)').matches ? 2 : 3;
+    while (tickerEl.children.length > max) tickerEl.lastChild.remove();
     setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 420); }, type === 'bad' ? 9000 : 6000);
   }
   const hue = i => (i * 137.508) % 360;
@@ -1270,6 +1338,26 @@ table.mil tr.zero td { color: var(--dim); }
   modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
 
+  // superpower (60 %) and world domination (100 %): a window once per save game, remembered in the save
+  function celebrate() {
+    if (!S || !modal.hidden) return false;
+    const c = S.celebrated || (S.celebrated = { super: false, world: false });
+    const world = S.won && !c.world, sup = !world && S.superpower && !c.super;
+    if (!world && !sup) return false;
+    if (world) c.world = c.super = true; else c.super = true;
+    save();
+    const mine = terrOf(S.P).length, ti = S.titles || [];
+    const sub = world ? `${esc(ownerName(S.P))} beherrscht alle ${N} Länder der Erde – nach ${S.turn} Monaten Krieg.`
+      : `${esc(ownerName(S.P))} beherrscht ${mine} von ${N} Ländern (${pct(mine / N * 100).replace(' ', '&nbsp;')}). Keine Macht der Welt kann dich jetzt noch aufhalten.`;
+    openModal(`<div id="celebrate"><div class="cel-burst" aria-hidden="true">${world ? '♛' : '★'}</div><div class="eyebrow">${dateStr(S.turn)}</div>
+      <h2>${world ? 'Weltherrschaft!' : 'Supermacht!'}</h2><p class="sub">${sub}</p>
+      <div class="kv"><div><div class="k">Länder</div><div class="v">${mine} / ${N}</div></div><div><div class="k">Sterne</div><div class="v">★ ${S.stats.stars || 0}</div></div>
+        <div><div class="k">Siege</div><div class="v">${S.stats.wins}</div></div><div><div class="k">Titel</div><div class="v">${ti.length} / ${Object.keys(TITLES).length}</div></div></div>
+      ${ti.length ? `<div class="cel-t">${ti.map(t => `<span>${TITLES[t]}</span>`).join('')}</div>` : ''}
+      <div class="actions"><button class="btn primary" type="button" id="celGo">${world ? 'Neues Spiel' : 'Weiter erobern'}</button></div></div>`);
+    $('#celGo').addEventListener('click', world ? newGameFromMenu : closeModal);
+    return true;
+  }
   function showEnd() {
     const title = S.won ? 'Die ganze Welt gehört dir' : 'Dein Reich ist gefallen';
     const sub = S.won ? `Alle ${N} Länder in ${S.turn} Monaten.` : `Nach ${S.turn} Monaten ist das letzte Land verloren.`;
@@ -1542,6 +1630,14 @@ table.mil tr.zero td { color: var(--dim); }
   }
 
   // ---------- report ----------
+  function titlesHtml() {
+    const ti = S.titles || [];
+    return Object.keys(TITLES).map(ct => {
+      const all = CONT_IDX[ct], own = all.filter(t => S.owner[t] === S.P).length, got = ti.includes(ct);
+      return `<div class="ttl${got ? ' got' : ''}"><span class="ti" aria-hidden="true">${got ? '♛' : '○'}</span><span class="tn">${TITLES[ct]}</span>
+        <span class="tv">${got ? 'verdient' : `${own} / ${all.length}`}</span><span class="goal"><b style="width:${got ? 100 : Math.round(own / all.length * 100)}%"></b></span></div>`;
+    }).join('');
+  }
   function reportHtml() {
     const TAG = { good: 'Erfolg', bad: 'Alarm', info: 'Welt', me: 'Info' };
     const st = S.stats, big = st.biggest;
@@ -1550,8 +1646,12 @@ table.mil tr.zero td { color: var(--dim); }
         <div><div class="k">Länder</div><div class="v">${terrOf(S.P).length} / ${N}</div></div>
         <div><div class="k">Siege</div><div class="v">${st.wins}</div></div>
         <div><div class="k">Niederlagen</div><div class="v">${st.losses}</div></div>
-        <div><div class="k">Größte Schlacht</div><div class="v">${big ? `${esc(C[big.t].n)} · ${nf0.format(big.units)} Verbände` : '–'}</div></div>
+        <div><div class="k">Sterne</div><div class="v">★ ${st.stars || 0}</div></div>
+        <div><div class="k">Titel</div><div class="v">${(S.titles || []).length} / ${Object.keys(TITLES).length}</div></div>
+        <div class="wide"><div class="k">Größte Schlacht</div><div class="v">${big ? `${esc(C[big.t].n)} · ${nf0.format(big.units)} Verbände` : '–'}</div></div>
       </div>
+      <h3 class="sec">Titel <small>alle Länder eines Kontinents</small></h3>
+      <div class="titles">${titlesHtml()}</div>
       <div class="log-powers">${powersHtml()}</div>
       <h3 class="sec">Tagebuch</h3>
       <div>${S.log.map(e => `<div class="ev ${e.type}"><span class="tag2">${dateStr(e.turn).replace(/ \d{4}$/, '')}</span><span class="txt">${esc(e.text)}</span></div>`).join('')}</div></div>`;
@@ -1617,7 +1717,8 @@ table.mil tr.zero td { color: var(--dim); }
       ticker('me', `${dateStr(S.turn)} · Einnahmen +${money(income())}`);
       events.forEach((e, i) => setTimeout(() => ticker(e.type, e.text), 250 + i * 300));
       renderAll();
-      if (S.over) showEnd();
+      flushTk();
+      if (S.over && !S.won) showEnd(); else celebrate();
     };
     renderAll();
     if (defense && !S.over) openDefense(defense, news); else news();
@@ -1726,7 +1827,9 @@ table.mil tr.zero td { color: var(--dim); }
     $('#bnav').hidden = false;
     tab = 'fronts';
     estCache.clear();
+    pendTk = [];
     renderAll();
+    celebrate(); // a superpower reached but never celebrated (older save, window closed by a reload)
   }
   // =====================================================================
   //  2D BATTLE RENDERER – side view: soldiers, bazookas, tanks, rocket artillery,
@@ -3180,7 +3283,8 @@ table.mil tr.zero td { color: var(--dim); }
     const R = B.R, res = R.res, me = B.meta.player, won = (R.winner === 0) === (me === 0);
     const out = B.resolve(R, !!retreat);
     const mine = me ? res.D : res.A, foe = me ? res.A : res.D;
-    const rows = TT.filter(k => mine[k].init || foe[k].init).map(k => `<tr><td>${TU[k].n}</td><td class="n">−${mine[k].init - mine[k].alive}</td><td class="n">−${foe[k].init - foe[k].alive}</td></tr>`).join('');
+    const lost = n => n > 0 ? '−' + n : '0';
+    const rows = TT.filter(k => mine[k].init || foe[k].init).map(k => `<tr><td>${TU[k].n}</td><td class="n">${lost(mine[k].init - mine[k].alive)}</td><td class="n">${lost(foe[k].init - foe[k].alive)}</td></tr>`).join('');
     const head = retreat ? 'Rückzug' : won ? 'Sieg' : 'Niederlage';
     let sub, lootLine = '', stars = '';
     if (out.res) {
@@ -3218,7 +3322,8 @@ table.mil tr.zero td { color: var(--dim); }
       researchCost, buyResearch, generalCost, hireGeneral, toggleGeneral })
       .map(([k, f]) => [k, (...a) => { terrCache = null; return f(...a); }])), idx: n => C.findIndex(c => c.n === n),
     startGame, endTurn: () => { if (S && !busy && !S.over) monthEnd(); }, setTab, get CFG() { return CFG; },
-    ui: { STAGES, ticker, PKG, pkgValue, pkgContents, pkgCost, pkgPrice, buyPkg, autoRestock, hasCoast, income },
-    growth: { RESEARCH, GENERALS, ABILITIES, RES_K, RES_MIN, GEN_K, GEN_MIN } };
+    ui: { STAGES, ticker, PKG, pkgValue, pkgContents, pkgCost, pkgPrice, buyPkg, autoRestock, hasCoast, income, attack },
+    growth: { RESEARCH, GENERALS, ABILITIES, RES_K, RES_MIN, GEN_K, GEN_MIN },
+    meta: { CONT, TITLES, CONT_IDX, checkTitles: () => { terrCache = null; return checkTitles(); }, celebrate } };
 })();
 </script>
