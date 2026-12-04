@@ -244,6 +244,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 await new Promise(r => requestAnimationFrame(() => setTimeout(r, 30))); // Ladebildschirm zeigen, bevor Texturen erzeugt werden
 
 // =====================================================================
@@ -681,10 +682,12 @@ function genPBR(w, h, fn, strength = 3) {
   const r = imgTex(rm, false);
   return { map: imgTex(col, true), normalMap: imgTex(nrm, false), roughnessMap: r, metalnessMap: r };
 }
+const PBR_REG = []; let PBR_NOREG = false; // Materialien, die später Fototexturen bekommen können
 function pbrMat(set, rx = 1, ry = 1, { metal = false, ...extra } = {}) {
   const c = t => { const n = t.clone(); n.repeat.set(rx, ry); n.needsUpdate = true; return n; };
   const rm = c(set.roughnessMap);
-  return new THREE.MeshStandardMaterial({ map: c(set.map), normalMap: c(set.normalMap), roughnessMap: rm, metalnessMap: rm, roughness: 1, metalness: metal ? 1 : 0, ...extra });
+  const m = new THREE.MeshStandardMaterial({ map: c(set.map), normalMap: c(set.normalMap), roughnessMap: rm, metalnessMap: rm, roughness: 1, metalness: metal ? 1 : 0, ...extra });
+  if (!PBR_NOREG) PBR_REG.push({ set, rx, ry, mat: m, colored: 'color' in extra }); return m;
 }
 
 // Ziegelwand: 512x1024 = 2 m x 4 m
@@ -861,17 +864,19 @@ for (const d of DOORS) {
   d.mesh = g;
 }
 // Kisten/Bänke
+const xBoxes = [];
 for (let z = 0; z < MH; z++) for (let x = 0; x < MW; x++) if (grid[z][x] === 'X') {
   if (areaOf[z][x] === 3) { // Kirchenbank
     boxMesh(1.9, 0.5, 1.0, M.wood, cellC(x), 0.5, cellC(z)); boxMesh(1.9, 1.0, 0.12, M.wood, cellC(x), 1.0, cellC(z) + 0.5);
   } else {
-    boxMesh(1.7, 1.5, 1.7, M.crate, cellC(x), 0.75, cellC(z)).rotation.y = rand(-.15, .15);
-    if (Math.random() < .5) boxMesh(.9, .8, .9, M.crate, cellC(x) + rand(-.3, .3), 1.9, cellC(z) + rand(-.3, .3)).rotation.y = rand(0, 3);
+    const xb = { x: cellC(x), z: cellC(z), meshes: [] }; xBoxes.push(xb);
+    xb.meshes.push(boxMesh(1.7, 1.5, 1.7, M.crate, cellC(x), 0.75, cellC(z))); xb.meshes[0].rotation.y = rand(-.15, .15);
+    if (Math.random() < .5) { const m2 = boxMesh(.9, .8, .9, M.crate, cellC(x) + rand(-.3, .3), 1.9, cellC(z) + rand(-.3, .3)); m2.rotation.y = rand(0, 3); xb.meshes.push(m2); }
   }
 }
 // Altar in der Kapelle + Feuerfass im Hof
 boxMesh(3, 1.1, 1.2, M.metal, cellC(5), 0.55, cellC(10) + 0.6);
-const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.1, 14), M.metal); barrel.position.set(cellC(16), 0.55, cellC(5)); scene.add(barrel);
+const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.1, 14), M.metal); barrel.position.set(cellC(16), 0.55, cellC(5)); scene.add(barrel); const fireBarrel = barrel;
 const fireSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texFlash, color: 0xff7722, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
 fireSprite.position.set(cellC(16), 1.5, cellC(5)); fireSprite.scale.set(1.2, 1.6, 1); scene.add(fireSprite);
 grid[5][16] = 'X';
@@ -968,22 +973,144 @@ if (GFX >= 2) { moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048); con
 const beamMats = [];
 const roomLights = [
   { x: 16, z: 12, c: 0xffc27a, i: 95 }, { x: 16, z: 18, c: 0xffb46a, i: 85 }, { x: 16, z: 5, c: 0xff7722, i: 80, y: 1.6, fire: true },
-  { x: 26, z: 15, c: 0xd4e8ff, i: 95, flicker: true }, { x: 5, z: 15, c: 0xff5a44, i: 85 },
+  { x: 26, z: 15, c: 0xd4e8ff, i: 95, flicker: true }, { x: 5, z: 15, c: 0xff5a44, i: 85, flicker: true },
 ].map((l, idx) => { const p = new THREE.PointLight(l.c, l.i, 26, 1.35); p.position.set(cellC(l.x), l.y || 3.35, cellC(l.z)); scene.add(p); l.light = p;
   if (GFX >= 3 && (idx === 0 || idx === 3)) { p.castShadow = true; p.shadow.mapSize.set(512, 512); p.shadow.bias = -0.002; p.shadow.camera.near = .2; }
   if (!l.y) { // Hängelampe mit Schirm, Glühbirne und Lichtkegel
     const x = cellC(l.x), z = cellC(l.z);
-    const cord = new THREE.Mesh(new THREE.CylinderGeometry(.01, .01, .45, 4), M.dark); cord.position.set(x, WALL_H - .22, z); scene.add(cord);
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(.01, .01, .45, 4), M.dark); cord.position.set(x, WALL_H - .22, z); scene.add(cord); l.cord = cord;
     const shade = new THREE.Mesh(new THREE.ConeGeometry(.38, .26, 20, 1, true), new THREE.MeshStandardMaterial({ color: 0x2a2d2a, metalness: .7, roughness: .4, side: THREE.DoubleSide }));
-    shade.position.set(x, 3.5, z); scene.add(shade);
+    shade.position.set(x, 3.5, z); scene.add(shade); l.shade = shade;
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(.09, 12, 8), new THREE.MeshStandardMaterial({ color: 0, emissive: l.c, emissiveIntensity: 9 })); bulb.position.set(x, 3.38, z); scene.add(bulb); l.bulb = bulb;
     const bm = new THREE.MeshBasicMaterial({ map: texBeam, color: l.c, transparent: true, opacity: .05, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(.35, 2.4, 3.35, 32, 1, true), bm); beam.position.set(x, 3.4 - 1.675, z); scene.add(beam); l.beam = bm; beamMats.push(bm);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(.35, 2.4, 3.35, 32, 1, true), bm); beam.position.set(x, 3.4 - 1.675, z); scene.add(beam); l.beam = bm; l.beamMesh = beam; beamMats.push(bm);
   }
   return l; });
 const flashlight = new THREE.SpotLight(0xfff2dd, 34, 34, 0.48, 0.6, 1.4);
 camera.add(flashlight); flashlight.position.set(0.25, -0.25, 0.1); camera.add(flashlight.target); flashlight.target.position.set(0, -0.3, -5);
 if (GFX >= 2) { flashlight.castShadow = true; flashlight.shadow.mapSize.set(GFX >= 3 ? 2048 : 1024, GFX >= 3 ? 2048 : 1024); flashlight.shadow.bias = -0.0004; flashlight.shadow.normalBias = .02; flashlight.shadow.camera.near = .3; flashlight.shadow.camera.far = 34; }
+// =====================================================================
+//  Echte Fototexturen, Umgebungslicht und Requisiten (CC0, Poly Haven)
+//  Fallen bei Ladefehlern still auf die prozeduralen Varianten zurück.
+// =====================================================================
+const ASSET_BASE = 'assets/';
+// Prozedurales Set -> [Fototextur, Wiederholungs-Faktor X, Y, Farbton]
+const PHOTO_OF = new Map([[SET_BRICK, ['wall', 2, 4, 0x9a9490]], [SET_CONCRETE, ['floor', .67, .67, 0x6e6a66]], [SET_COBBLE, ['ground', 2, 2, 0x8a8a8a]],
+  [SET_CEIL, ['ceil', 1.5, 1.5, 0x55524e]], [SET_WOOD, ['wood', .5, 1, 0xb8b0a4]], [SET_METAL, ['metal', 1, 1, 0xa8a8a8]]]);
+const texLoader = new THREE.TextureLoader();
+function loadTex(url, srgb) { return new Promise((res, rej) => texLoader.load(url, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = MAX_ANISO; if (srgb) t.colorSpace = THREE.SRGBColorSpace; res(t); }, undefined, rej)); }
+async function applyPhotoTextures() {
+  const sets = {};
+  await Promise.all([...new Set([...PHOTO_OF.values()].map(v => v[0]))].map(async n => {
+    try { const [d, nm, arm] = await Promise.all([loadTex(`${ASSET_BASE}tex/${n}_diff.jpg`, true), loadTex(`${ASSET_BASE}tex/${n}_nor.jpg`), loadTex(`${ASSET_BASE}tex/${n}_arm.jpg`)]); sets[n] = { d, nm, arm }; }
+    catch (e) { console.warn('Fototextur fehlt:', n); } }));
+  let n = 0;
+  for (const r of PBR_REG) {
+    const P = PHOTO_OF.get(r.set); if (!P || !sets[P[0]]) continue; const S = sets[P[0]], m = r.mat;
+    const c = t => { const k = t.clone(); k.repeat.set(r.rx * P[1], r.ry * P[2]); k.needsUpdate = true; return k; };
+    const arm = c(S.arm);
+    m.map = c(S.d); m.normalMap = c(S.nm); m.roughnessMap = arm; m.metalnessMap = arm; m.aoMap = arm; m.aoMapIntensity = 1;
+    if (!r.colored) m.color.setHex(P[3]); m.needsUpdate = true; n++;
+  }
+  console.info('Fototexturen angewendet:', n);
+}
+async function applyHDRI() {
+  try {
+    const hdr = await new RGBELoader().loadAsync(`${ASSET_BASE}hdri/workshop.hdr`);
+    const pm = new THREE.PMREMGenerator(renderer), env = pm.fromEquirectangular(hdr).texture; hdr.dispose(); pm.dispose();
+    scene.environment = env; scene.environmentIntensity = .22; vmScene.environment = env; vmScene.environmentIntensity = .5;
+  } catch (e) { console.warn('HDRI fehlt, nutze Raum-Umgebung'); }
+}
+// ---------- Requisiten ----------
+const PROPS = {};
+const propLoader = new GLTFLoader();
+async function loadProp(name) {
+  try { const g = await propLoader.loadAsync(`${ASSET_BASE}props/${name}/${name}.gltf`);
+    g.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = GFX >= 2; if (o.material.map) o.material.map.anisotropy = 4; } });
+    PROPS[name] = g.scene; } catch (e) { console.warn('Requisite fehlt:', name); }
+}
+function placeProp(name, x, y, z, ry = 0, s = 1) { const t = PROPS[name]; if (!t) return null; const o = t.clone(); o.position.set(x, y, z); o.rotation.y = ry; o.scale.setScalar(s); scene.add(o); return o; }
+let srand = 12345; const srnd = (a = 0, b = 1) => { srand = (srand * 16807) % 2147483647; return a + (srand / 2147483647) * (b - a); };
+const spick = a => a[Math.floor(srnd(0, a.length))];
+const propColl = []; // kleine Kollisionskreise (nur Spieler)
+function collideProps(pos, r) { for (const c of propColl) { const dx = pos.x - c.x, dz = pos.z - c.z, d = Math.hypot(dx, dz), rr = r + c.r; if (d < rr && d > 1e-4) { pos.x += dx / d * (rr - d); pos.z += dz / d * (rr - d); } } }
+async function buildProps() {
+  await Promise.all(['wooden_crate_02', 'barrel_03', 'wooden_military_crate', 'metal_jerrycan', 'cardboard_box_01', 'hanging_industrial_lamp', 'portable_generator', 'ammo_box',
+    'metal_trash_can', 'mounted_fluorescent_lights', 'medical_box', 'vintage_radio_transceiver'].map(loadProp));
+  srand = 12345;
+  // Hindernis-Zellen: Kistenstapel, Fässer, Generator statt grauer Blöcke
+  for (const b of xBoxes) {
+    const x = b.x, z = b.z, ry = spick([0, Math.PI / 2, Math.PI, -Math.PI / 2]) + srnd(-.12, .12), kind = srnd();
+    let ok = false;
+    const rot = (dx, dz) => [x + dx * Math.cos(ry) + dz * Math.sin(ry), z - dx * Math.sin(ry) + dz * Math.cos(ry)];
+    if (kind < .35 && PROPS.wooden_military_crate) { for (const [dx, dz, y] of [[0, -.35, 0], [0, .35, 0], [.05, -.1, .46]]) { const [px, pz] = rot(dx, dz); placeProp('wooden_military_crate', px, y, pz, ry + srnd(-.08, .08), 1.2); }
+      const [px, pz] = rot(.2, .1); placeProp(srnd() < .5 ? 'ammo_box' : 'vintage_radio_transceiver', px, 1.02, pz, ry + srnd(-.5, .5)); ok = true; }
+    else if (kind < .6 && PROPS.barrel_03) { for (const [dx, dz] of [[-.4, -.35], [.4, -.3], [0, .4]]) { const [px, pz] = rot(dx, dz); placeProp('barrel_03', px, 0, pz, srnd(0, 6), 1.15); }
+      const [px, pz] = rot(-.4, -.35); if (srnd() < .5) placeProp('barrel_03', px, 1.07, pz, srnd(0, 6), 1.15); ok = true; }
+    else if (kind < .8 && PROPS.portable_generator) { const [gx, gz] = rot(0, -.3); placeProp('portable_generator', gx, 0, gz, ry, 1.3);
+      for (const [dx, dz] of [[-.5, .5], [-.1, .55], [.4, .5]]) { const [px, pz] = rot(dx, dz); placeProp('metal_jerrycan', px, 0, pz, ry + srnd(-.3, .3), 1.1); } ok = true; }
+    else if (PROPS.wooden_crate_02) { const [ax, az] = rot(-.3, 0); placeProp('wooden_crate_02', ax, 0, az, ry, 1.35); const [bx, bz] = rot(.45, -.2); placeProp('cardboard_box_01', bx, 0, bz, ry + .3, 1.3);
+      const [cx, cz] = rot(.4, .45); placeProp('cardboard_box_01', cx, 0, cz, ry - .2, 1.1); placeProp('cardboard_box_01', ax, .62, az, ry + .5, 1.1); ok = true; }
+    if (ok) b.meshes.forEach(m => m.visible = false);
+  }
+  if (PROPS.barrel_03) { placeProp('barrel_03', fireBarrel.position.x, 0, fireBarrel.position.z, 0, 1.2); fireBarrel.visible = false; }
+  // Kleinkram an den Wänden (keine Kollision außer bei großen Teilen)
+  const busy = new Set(); for (const w of WINDOWS) { busy.add(w.ix + ',' + w.iz); } for (const d of DOORS) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) busy.add((d.x + a) + ',' + (d.z + b));
+  for (const m of MACHINES) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) busy.add((m.x + a) + ',' + (m.z + b)); for (const wb of WALLBUYS) busy.add(wb.x + ',' + wb.z);
+  const spots = [];
+  for (let z = 1; z < MH - 1; z++) for (let x = 1; x < MW - 1; x++) { if (grid[z][x] !== '.' || busy.has(x + ',' + z)) continue;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (grid[z + dz][x + dx] === '#') spots.push([x, z, dx, dz]); }
+  const n = Math.min(spots.length, 34);
+  for (let i = 0; i < n; i++) {
+    const [x, z, dx, dz] = spots.splice(Math.floor(srnd(0, spots.length)), 1)[0], a = areaOf[z][x], outdoor = !AREAS[a].indoor;
+    const along = srnd(-.5, .5), px = cellC(x) + dx * .62 + (dz ? along : 0), pz = cellC(z) + dz * .62 + (dx ? along : 0), face = Math.atan2(-dx, -dz);
+    const name = outdoor ? spick(['metal_trash_can', 'barrel_03', 'cardboard_box_01', 'metal_jerrycan']) : spick(['cardboard_box_01', 'metal_jerrycan', 'ammo_box', 'medical_box', 'barrel_03', 'cardboard_box_01', 'wooden_crate_02']);
+    let s = 1, ry = face + srnd(-.3, .3), off = 0;
+    if (name === 'metal_trash_can') { ry = face + Math.PI / 2 * 0; off = .1; }
+    if (name === 'wooden_crate_02') ry = face + Math.PI / 2;
+    const o = placeProp(name, px + dx * off, 0, pz + dz * off, ry, s); if (!o) continue;
+    if (name === 'barrel_03' || name === 'wooden_crate_02') propColl.push({ x: px, z: pz, r: .4 });
+    if (name === 'metal_trash_can') propColl.push({ x: px, z: pz, r: .5 });
+    if (name === 'cardboard_box_01' && srnd() < .4) placeProp('cardboard_box_01', px, .34, pz, ry + srnd(-.6, .6), .85);
+  }
+  // Hängelampen als echte Modelle
+  if (PROPS.hanging_industrial_lamp) for (const l of roomLights) { if (l.y) continue; const x = cellC(l.x), z = cellC(l.z);
+    placeProp('hanging_industrial_lamp', x, WALL_H, z, srnd(0, 6), 1); l.cord.visible = l.shade.visible = false;
+    l.light.position.y = 2.6; l.light.intensity = l.i *= .7; l.bulb.position.y = 2.72; l.bulb.scale.setScalar(.7); l.beamMesh.scale.y = 2.62 / 3.35; l.beamMesh.position.y = 2.62 / 2; }
+  // Neonröhren in der Lagerhalle
+  if (PROPS.mounted_fluorescent_lights) for (const [x, z] of [[24, 12], [28, 12], [24, 18], [28, 18], [26, 15]]) {
+    placeProp('mounted_fluorescent_lights', cellC(x), WALL_H, cellC(z), Math.PI / 2, 1.4);
+    const tube = new THREE.Mesh(new THREE.BoxGeometry(.04, .03, 1.2), new THREE.MeshStandardMaterial({ color: 0, emissive: 0xd4e8ff, emissiveIntensity: 6 })); tube.position.set(cellC(x), WALL_H - .08, cellC(z)); scene.add(tube); neonTubes.push(tube); }
+}
+const neonTubes = [];
+// realistisches Flackern: ruhige Phasen, dann kurze Aussetzer-Serien
+function flickerLevel(l, dt) {
+  if (!l.fl) l.fl = { t: rand(2, 8), burst: 0, on: 1 };
+  const f = l.fl; f.t -= dt;
+  if (f.burst > 0) { f.burst -= dt; if (f.t <= 0) { f.on = f.on > .5 ? rand(0, .25) : 1; f.t = rand(.03, .14); if (f.on < .5 && SFX.ctx && Math.random() < .5) SFX.tone({ f: 120, dur: .05, type: 'sawtooth', vol: .04 }); } }
+  else if (f.t <= 0) { f.burst = rand(.3, 1.2); f.t = 0; }
+  if (f.burst <= 0 && f.burst > -1) { f.on = 1; f.burst = -1; f.t = rand(3, 12); }
+  return f.on;
+}
+// ---------- Einschusslöcher ----------
+const texHole = canvasTex(64, 64, (g) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 30); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(.18, 'rgba(10,8,6,.95)'); gr.addColorStop(.32, 'rgba(40,34,28,.6)'); gr.addColorStop(1, 'rgba(60,50,40,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); g.strokeStyle = 'rgba(20,16,12,.5)'; g.lineWidth = 1.2; for (let i = 0; i < 6; i++) { const a = Math.random() * 6.28, r = 8 + Math.random() * 14; g.beginPath(); g.moveTo(32, 32); g.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); g.stroke(); } });
+texHole.wrapS = texHole.wrapT = THREE.ClampToEdgeWrapping;
+const holeMat = new THREE.MeshStandardMaterial({ map: texHole, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, roughness: 1 });
+const holes = []; let holeI = 0; const holeGeo = new THREE.PlaneGeometry(.11, .11), _hn = new THREE.Vector3();
+function bulletHole(p, dir) {
+  // Fläche bestimmen: Boden, Hindernis-Oberseite oder Wandseite
+  if (p.y < .03) _hn.set(0, 1, 0);
+  else if (p.y > WALL_H - .03) _hn.set(0, -1, 0);
+  else { const fx = p.x / CS - Math.round(p.x / CS), fz = p.z / CS - Math.round(p.z / CS), h = cellH(cellOf(p.x - dir.x * .01), cellOf(p.z - dir.z * .01), 'b');
+    if (h < 90 && Math.abs(p.y - h) < .03) _hn.set(0, 1, 0);
+    else if (Math.abs(fx) < Math.abs(fz)) _hn.set(-Math.sign(dir.x) || 1, 0, 0); else _hn.set(0, 0, -Math.sign(dir.z) || 1); }
+  let m = holes[holeI]; if (!m) { m = new THREE.Mesh(holeGeo, holeMat); holes[holeI] = m; scene.add(m); }
+  holeI = (holeI + 1) % 120; m.visible = true;
+  m.position.copy(p).addScaledVector(_hn, .004); m.lookAt(p.x + _hn.x, p.y + _hn.y, p.z + _hn.z); m.rotateZ(Math.random() * 6.28); m.scale.setScalar(rand(.7, 1.3));
+}
+function clearHoles() { for (const m of holes) if (m) m.visible = false; }
+applyHDRI(); applyPhotoTextures(); buildProps();
 // Schwebender Staub
 const DUST = 700, dustGeo = new THREE.BufferGeometry(), dustPos = new Float32Array(DUST * 3), dustVel = new Float32Array(DUST * 3);
 for (let i = 0; i < DUST * 3; i++) { dustPos[i] = rand(-9, 9); dustVel[i] = rand(-.05, .05); }
@@ -1070,7 +1197,7 @@ const GUNCFG = {
 };
 function buildGun(key, up, display = false) {
   const id = key + (up ? '+' : '') + (display ? 'd' : ''); if (gunCache.has(id)) return cloneGun(gunCache.get(id));
-  const d = WEAPONS[key], C = GUNCFG[d.kind], g = new THREE.Group();
+  const d = WEAPONS[key], C = GUNCFG[d.kind], g = new THREE.Group(); PBR_NOREG = true;
   const body = pbrMat(SET_METAL, .15, .15, { metal: true, color: up ? 0x6a40a0 : 0x8a8f96, emissive: up ? 0x3a0866 : 0, emissiveIntensity: up ? .5 : 0 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x1c1d20, roughness: .45, metalness: .7 });
   const acc = up ? pbrMat(SET_METAL, .2, .2, { color: 0xb070ff, emissive: 0x6020b0, emissiveIntensity: .8 }) : pbrMat(SET_WOOD, .25, .1, { color: 0xb08868 });
@@ -1110,7 +1237,7 @@ function buildGun(key, up, display = false) {
   const muzzle = new THREE.Object3D(); muzzle.position.set(0, .03, -C.len - .02); muzzle.name = 'muzzle'; g.add(muzzle);
   const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: texFlash, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, color: d.kind === 'wonder' ? 0x88ddff : 0xffffff }));
   flash.scale.setScalar(.35); flash.visible = false; flash.name = 'flash'; muzzle.add(flash);
-  g.scale.setScalar(.8); gunCache.set(id, g); return cloneGun(g);
+  g.scale.setScalar(.8); gunCache.set(id, g); PBR_NOREG = false; return cloneGun(g);
 }
 function cloneGun(t) { const g = t.clone(); const o = g.getObjectByName('orb'); if (o) o.material = o.material.clone(); return g; }
 
@@ -2008,7 +2135,7 @@ function fire() {
       dmgMul *= .7; pierced++; endT = h.t;
     }
     const end = _o.clone().addScaledVector(dir, Math.min(endT, 120));
-    if (endT === wt && wt < 120) { sparkBurst(end, 4); dust(end, 3); }
+    if (endT === wt && wt < 120) { sparkBurst(end, 4); dust(end, 3); bulletHole(end, dir); }
     if (p < 3) tracer(mw, end, w.up ? [.8, .4, 1] : [1, .8, .45], .05);
   }
   for (const z of hitSet) if (!z.dead) addPoints(10);
@@ -2206,7 +2333,7 @@ function updatePlayer(dt, rdt) {
   P.vel.y -= 20 * dt; if (keys.Space && P.onGround) { P.vel.y = 6.2; P.onGround = false; }
   P.pos.addScaledVector(P.vel, dt);
   if (P.pos.y <= 0) { P.pos.y = 0; P.vel.y = 0; P.onGround = true; }
-  collideCircle(P.pos, .38, 'p');
+  collideCircle(P.pos, .38, 'p'); collideProps(P.pos, .38);
   const hs = Math.hypot(P.vel.x, P.vel.z);
   P.bob += dt * hs * (sprint ? 1.9 : 2.3);
   // Regeneration
@@ -2306,6 +2433,7 @@ function updateZed(rdt) {
 //  Spielablauf
 // =====================================================================
 function resetGame() {
+  clearHoles();
   for (const z of zombies) z.remove(); zombies.length = 0;
   for (const p of projectiles) scene.remove(p.mesh); projectiles.length = 0;
   for (const g of grenades) scene.remove(g.mesh); grenades.length = 0;
@@ -2428,7 +2556,7 @@ function loop() {
   } else if (G.state === 'trader') { updateWaves(rdt); renderTrader.t = (renderTrader.t || 0) + rdt; if (renderTrader.t > .5) { renderTrader.t = 0; $('tPoints').textContent = G.points; } }
   // Ambiente-Animation
   const t = performance.now() / 1000;
-  for (const l of roomLights) { if (l.fire) l.light.intensity = l.i * (.75 + Math.sin(t * 13) * .1 + Math.random() * .2); if (l.flicker) l.light.intensity = Math.random() < .03 ? l.i * .1 : l.i; }
+  for (const l of roomLights) { if (l.fire) l.light.intensity = l.i * (.75 + Math.sin(t * 13) * .1 + Math.random() * .2); if (l.flicker) { const f = flickerLevel(l, rdt); l.light.intensity = l.i * f; if (l.bulb) l.bulb.material.emissiveIntensity = 9 * f; if (l.beam) l.beam.opacity = .05 * f; if (l.x === 26) for (const tb of neonTubes) tb.material.emissiveIntensity = 6 * f; } }
   fireSprite.scale.set(1.2 + Math.sin(t * 9) * .15, 1.6 + Math.random() * .3, 1);
   for (const gm of glowMats) { if (gm.userData.base === undefined) gm.userData.base = gm.emissiveIntensity; gm.emissiveIntensity = gm.userData.base * (.85 + Math.sin(t * 3) * .15); }
   for (const m of MACHINES) if (m.ring) m.ring.rotation.y = t * 2;
@@ -2451,7 +2579,7 @@ $('loading').remove(); if (!composer) $('game').classList.add('nopost');
 loop();
 
 // Debug-/Testzugriff
-window.__tw = { G, P, zombies, camera, rayZombies, rayGrid, THREE, startGame, spawnZombie, giveWeapon, WINDOWS, DOORS, openDoor, addPoints, startWave, hurtZombie, makeCrawler, killZombie, updateZombie, computeFlow, flow, startReload, curW: () => curW() };
+window.__tw = { G, P, zombies, camera, rayZombies, rayGrid, THREE, startGame, spawnZombie, giveWeapon, WINDOWS, DOORS, openDoor, addPoints, startWave, hurtZombie, makeCrawler, killZombie, updateZombie, computeFlow, flow, startReload, curW: () => curW(), PROPS, PBR_REG };
 </script>
 </body>
 </html>
