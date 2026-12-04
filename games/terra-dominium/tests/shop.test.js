@@ -36,7 +36,8 @@ test('Automatisch nachrüsten: Bestellung am Rundenende, Lieferung in der nächs
   await waitFor(g.page, () => !__td.busy, 30000);
   const r = await g.page.evaluate(() => ({ log: __td.S.log.some(e => e.text.startsWith('Automatisch nachgerüstet')), tank: __td.S.queue.some(o => o.k === 'tank') }));
   assert.ok(r.log); assert.ok(r.tank);
-  await g.page.evaluate(() => __td.endTurn());
+  // a warned counter-attack would open the (interactive) defence window: none here
+  await g.page.evaluate(() => { __td.S.warn = null; __td.endTurn(); });
   await waitFor(g.page, () => !__td.busy, 30000);
   assert.ok(await g.page.evaluate(() => __td.S.log.some(e => e.text.startsWith('Lieferung:') && e.text.includes('Kampfpanzer'))));
   await g.close();

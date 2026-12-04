@@ -36,7 +36,7 @@ test('Inselstart Grenada hat eine Front', async () => {
   console.log('Grenada', JSON.stringify(r));
   assert.ok(r.length >= 1);
   // Kiribati hat keine Meerenge: Landungsschiffe werden aufgefüllt, bis der nächste Seeweg reicht
-  const k = await g.page.evaluate(() => { const i = __td.idx('Kiribati'); __td.startGame(i); const a0 = __td.S.pools[i].m.amph;
+  const k = await g.page.evaluate(() => { const i = __td.idx('Kiribati'); __td.startGame(i); const a0 = __td.C[i].mil.amph; // the fronts screen lifts at once
     const f = __td.camp.fronts({ est: false }); return { a0, a1: __td.S.pools[i].m.amph, n: f.length, sea: f.every(x => x.rtype === 'sea' && x.terrain === 'beach') }; });
   console.log('Kiribati', JSON.stringify(k));
   assert.equal(k.a0, 0);
