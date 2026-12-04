@@ -2879,17 +2879,311 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
   const btEl = $('#battle');
   let TB = null;
 
-  function sideRaw(m, t, isDef, c, landCap) {
+  // ---------- deterministic simulation (no graphics, no Math.random) ----------
+  // spec = { att: { m, t, tactic, mods }, def: { m, t, tactic, mods }, terrain, sea, fort: { w, a }, capital, seed, pop? }
+  //   m: unit table keyed by KEYS (an array in KEYS order is accepted too), t: tech 0..1, tactic: key of TACTICS.
+  //   pop (optional): defender population in millions, adds militia to the defender's infantry (as on the map).
+  //   mods (all fields optional, default {}):
+  //     hp:     number – multiplier on the hit points of every unit of that side
+  //     dmg:    { [TU key]: number } – multiplier on the damage dealt by that unit type (e.g. { tank: 1.16 })
+  //     strike: number – multiplier on the damage of that side's air strikes and barrages
+  //     air:    number – extra air strikes, bar: number – extra barrages
+  // All randomness goes through B.rnd() (mulberry32 seeded with spec.seed). Graphics/sound hook in via B.hooks.
+  const TACTICS = {
+    keil:   { n: 'Panzerkeil', desc: 'Panzer zuerst und geballt, Infanterie folgt nach 6 s', strong: ['steppe', 'desert', 'fields'] },
+    luft:   { n: 'Luftschlag zuerst', desc: 'Jets und Hubschrauber greifen zuerst an, der Bodenvorstoß folgt nach 15 s, Luftschlag sofort', strong: ['desert'] },
+    welle:  { n: 'Infanteriewelle', desc: 'Infanterie in Wellen, Panzer als Rückendeckung, Sperrfeuer früh', strong: ['mountain', 'jungle', 'city'] },
+    halten: { n: 'Halten', desc: 'Truppen bleiben 60 s in der Stellung und lassen den Gegner kommen, +20 % Lebenspunkte', strong: ['city'] },
+  };
+  const defTactic = ter => ['mountain', 'jungle', 'city'].includes(ter) ? 'welle' : ter === 'desert' ? 'luft' : 'halten';
+  // tuned so that a battle lasts 90–120 s on average and at most ~120 units stand on the field
+  const SIM_N = 56;       // units on the larger side
+  const FIELD_CAP = 58;   // mobile units per side on the field at once
+  const DMG_K = 0.12;     // global damage scale of unit fire (sets the length of a battle)
+  const SIM_DT = 0.04;
+  const UT = ['inf', 'tank', 'art', 'heli', 'jet']; // mobile troops (forts are added separately)
+  const NOHOOKS = { add() {}, kill() {}, boom() {}, shot() {} };
+  function mulberry32(a) {
+    return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  }
+  function sideRaw(m, t, isDef, pop) {
     const qq = q(t);
     return {
-      inf: ((m.sol || 0) + (isDef ? (m.res || 0) * U.res.w : 0)) * qq * landCap + (isDef ? c.pop * 0.4 : 0),
-      tank: ((m.tank || 0) * U.tank.w + (m.afv || 0) * U.afv.w) * qq * landCap,
-      art: ((m.art || 0) * U.art.w + (m.mlrs || 0) * U.mlrs.w) * qq * landCap,
+      inf: ((m.sol || 0) + (isDef ? (m.res || 0) * U.res.w : 0)) * qq + (isDef ? (pop || 0) * 0.4 : 0),
+      tank: ((m.tank || 0) * U.tank.w + (m.afv || 0) * U.afv.w) * qq,
+      art: ((m.art || 0) * U.art.w + (m.mlrs || 0) * U.mlrs.w) * qq,
       heli: (m.heli || 0) * U.heli.w * qq,
       jet: ((m.ftr || 0) * U.ftr.w + (m.bmb || 0) * U.bmb.w) * qq * 0.3,
     };
   }
   const z5 = () => ({ inf: 0, tank: 0, art: 0, heli: 0, jet: 0, bunker: 0, aa: 0 });
+  const unitTable = m => Array.isArray(m) ? Object.fromEntries(KEYS.map((k, i) => [k, m[i] || 0])) : { ...(m || {}) };
+
+  function makeBattle(spec) {
+    const rnd = mulberry32((spec.seed | 0) || 1);
+    const sp = [spec.att, spec.def].map((s, i) => ({
+      m: unitTable(s.m), t: s.t == null ? 0.5 : s.t, mods: s.mods || {},
+      tactic: TACTICS[s.tactic] ? s.tactic : i ? 'halten' : 'keil',
+    }));
+    const raw = [sideRaw(sp[0].m, sp[0].t, false, 0), sideRaw(sp[1].m, sp[1].t, true, spec.pop)];
+    const tot = r => UT.reduce((s, k) => s + r[k], 0);
+    const unit = Math.max(tot(raw[0]), tot(raw[1])) / SIM_N || 1;
+    const fort = spec.fort || { w: 0, a: 0 };
+    const sides = sp.map((s, i) => {
+      const res = z5();
+      UT.forEach(k => { const v = raw[i][k] / unit; res[k] = Math.floor(v) + (rnd() < v % 1 ? 1 : 0); });
+      if (i === 1) { res.bunker = (fort.w || 0) * 2; res.aa = (fort.a || 0) * 2; }
+      if (!TT.some(k => res[k])) res.inf = 1;
+      const md = s.mods, m = s.m;
+      return {
+        res, init: { ...res }, lost: z5(), m, t: s.t, tactic: s.tactic, mods: md, q: [], qT: 0, relT: 0, waveT: 0, abT: 0, abNext: 16,
+        abil: {
+          air: ((m.ftr || 0) + (m.bmb || 0) > 0 ? 1 + ((m.bmb || 0) > 0 ? 1 : 0) : 0) + (md.air || 0),
+          bar: ((m.art || 0) + (m.mlrs || 0) > 0 ? 1 : 0) + (md.bar || 0),
+        },
+      };
+    });
+    const B = {
+      spec, rnd, hooks: NOHOOKS, sea: !!spec.sea, terrain: spec.terrain || 'fields', capital: !!spec.capital,
+      sides, units: [], shells: [], shots: [], booms: [], strikes: [],
+      time: 0, speed: 1, over: false, R: null, aaLvl: fort.a || 0,
+    };
+    // defender is dug in: forts plus 40 % of every arm already in position
+    TT.forEach(k => { const n = TU[k].fort ? sides[1].res[k] : Math.round(sides[1].res[k] * 0.4); for (let i = 0; i < n; i++) spawn(B, 1, k, true); });
+    return B;
+  }
+
+  function spawn(B, side, ty, entrenched) {
+    const s = B.sides[side], d = TU[ty], rnd = B.rnd;
+    if (s.res[ty] <= 0) return false;
+    s.res[ty]--;
+    const hpMul = (s.mods.hp || 1) * (s.tactic === 'halten' ? 1.2 : 1);
+    let x, y = d.layer === 2 ? 40 + rnd() * 480 : 150 + rnd() * 380;
+    if (d.fort) { const n = B.sides[1].init[ty], i = n - s.res[ty] - 1; y = 170 + (i + 0.5) / n * 340 + (rnd() - 0.5) * 30; }
+    if (side === 0) x = B.sea && d.layer === 0 ? 85 + rnd() * 20 : 20 + rnd() * 20;
+    else x = ty === 'bunker' ? 640 + rnd() * 30 : ty === 'aa' ? 830 + rnd() * 90 : entrenched ? (d.layer === 0 ? 700 + rnd() * 250 : 850 + rnd() * 120) : 975 + rnd() * 15;
+    const unit = { side, ty, x, y, hp: d.hp * hpMul, max: d.hp * hpMul, cd: rnd() * d.rof, dir: side ? -1 : 1, ent: entrenched, ph: rnd() * 6, aimX: null, aimY: null, tgt: null, retT: rnd() * 0.2 };
+    B.units.push(unit);
+    B.hooks.add(unit);
+    if (side === 0 && B.sea && d.layer === 0) B.booms.push({ x: x - 30, y, t: 0, dur: 0.6, s: 0.5, water: true });
+    return true;
+  }
+
+  // ---------- tactic AI: which arm may deploy now, and when abilities fire ----------
+  function mayDeploy(tac, ty, T) {
+    if (TU[ty].fort) return false;
+    if (tac === 'keil') return ty !== 'inf' || T >= 6;
+    if (tac === 'luft') return TU[ty].layer > 0 || T >= 15;
+    if (tac === 'welle') return ty === 'tank' ? T >= 20 : ty !== 'inf'; // infantry only comes in waves
+    return true;
+  }
+  function deploy(B, side, dt) {
+    const s = B.sides[side], T = B.time, R = s.res;
+    const onField = () => B.units.reduce((n, u) => n + (u.side === side && !TU[u.ty].fort ? 1 : 0), 0);
+    // queued waves (infantry waves, "Alle vorrücken")
+    s.qT -= dt;
+    if (s.q.length && s.qT <= 0) {
+      if (onField() < FIELD_CAP) { spawn(B, side, s.q.shift()); s.qT = 0.1; }
+    }
+    if (s.tactic === 'welle' && T >= s.waveT && R.inf > 0) {
+      const n = Math.min(R.inf - s.q.filter(k => k === 'inf').length, Math.max(3, Math.ceil(s.init.inf / 4)));
+      for (let i = 0; i < n; i++) s.q.push('inf');
+      s.waveT += 8;
+    }
+    s.relT -= dt;
+    if (s.relT > 0) return;
+    const avail = UT.filter(k => R[k] > 0 && mayDeploy(s.tactic, k, T));
+    if (!avail.length || onField() >= FIELD_CAP) { s.relT = 0.25; return; }
+    let pick;
+    if (s.tactic === 'keil' && avail.includes('tank')) pick = 'tank';
+    else if (s.tactic === 'luft' && avail.some(k => TU[k].layer > 0)) pick = avail.find(k => TU[k].layer > 0 && R[k] > 0);
+    else {
+      const tot = avail.reduce((a, k) => a + R[k], 0); let x = B.rnd() * tot; pick = avail[0];
+      for (const k of avail) { x -= R[k]; if (x <= 0) { pick = k; break; } }
+    }
+    spawn(B, side, pick, false);
+    s.relT = s.tactic === 'keil' && pick === 'tank' ? 0.3 : s.tactic === 'halten' ? 0.35 : 0.6;
+  }
+  // densest cluster of enemy ground units (as seen from `side`)
+  function clusterOf(B, side) {
+    const g = B.units.filter(u => u.side !== side && TU[u.ty].layer === 0);
+    let best = null, bn = 0;
+    for (const a of g) { let n = 0; for (const b of g) { const dx = a.x - b.x, dy = a.y - b.y; if (dx * dx + dy * dy < 4900) n++; } if (n > bn) { bn = n; best = a; } }
+    return best ? { x: best.x, y: best.y, n: bn } : null;
+  }
+  function useAbilities(B, side, dt) {
+    const s = B.sides[side], T = B.time;
+    if (!s.abil.air && !s.abil.bar) return;
+    s.abT -= dt; if (s.abT > 0) return;
+    s.abT = 0.5;
+    const home = side ? { x: 160, y: 340, n: 0 } : { x: 820, y: 340, n: 0 };
+    const fireOne = (kind, tg) => {
+      const y = Math.max(150, tg.y);
+      if (kind === 'air') { airStrike2(B, side, tg.x, y); s.abil.air--; } else { barrage(B, side, tg.x, y); s.abil.bar--; }
+    };
+    const tac = s.tactic;
+    if (tac === 'luft' && !s.opened && T >= 2 && s.abil.air) { s.opened = true; fireOne('air', clusterOf(B, side) || home); s.abNext = T + 18; return; }
+    if (tac === 'welle' && !s.opened && T >= 5 && s.abil.bar) { s.opened = true; fireOne('bar', clusterOf(B, side) || home); s.abNext = T + 18; return; }
+    const c = clusterOf(B, side); if (!c) return;
+    // halten: fire as soon as the enemy comes into reach of the own position
+    const near = side ? c.x > 1000 - HOLD_X - 40 : c.x < HOLD_X + 40;
+    if (tac === 'halten' ? !near || T < (s.hNext || 0) : T < s.abNext || c.n < 3) return;
+    fireOne(s.abil.air ? 'air' : 'bar', c);
+    if (tac === 'halten') s.hNext = T + 6; else s.abNext = T + 18;
+  }
+
+  // ---------- simulation step ----------
+  function stepBattle(B, dt) {
+    if (B.over) return;
+    B.time += dt;
+    deploy(B, 0, dt); deploy(B, 1, dt);
+    useAbilities(B, 0, dt); useAbilities(B, 1, dt);
+    const units = B.units;
+    for (const u of units) {
+      if (u.hp <= 0) continue;
+      const d = TU[u.ty], s = B.sides[u.side]; u.cd -= dt; u.ph += dt; u.retT -= dt;
+      // (re)target every 0.2 s or when the target is gone
+      if (u.retT <= 0 || !u.tgt || u.tgt.hp <= 0) {
+        u.retT = 0.2;
+        let best = null, bs = Infinity; const minR2 = d.minR ? d.minR * d.minR : 0;
+        for (const e of units) {
+          if (e.side === u.side || e.hp <= 0) continue;
+          const m = d.vs[e.ty]; if (!m) continue;
+          const dx = e.x - u.x, dy = e.y - u.y, d2 = dx * dx + dy * dy;
+          if (d2 < minR2) continue;
+          const sc = d2 / m;
+          if (sc < bs) { bs = sc; best = e; }
+        }
+        u.tgt = best;
+      }
+      const best = u.tgt;
+      const bd = best ? Math.hypot(best.x - u.x, best.y - u.y) : 0;
+      const inRange = best && bd <= d.range && !(d.minR && bd < d.minR);
+      u.aimX = best ? best.x : null; u.aimY = best ? best.y : null;
+      if (inRange && u.cd <= 0) fire(B, u, best, d);
+      const moving = d.layer === 2 || !inRange;
+      if (moving && d.speed > 0) {
+        let hold = false;
+        if (d.layer === 0) {
+          const holdT = s.tactic === 'halten' ? 60 : u.side === 1 ? 55 : 0;
+          if (B.time < holdT) hold = u.ent || (u.side ? u.x <= HOLD_X : u.x >= 1000 - HOLD_X);
+        }
+        if (!hold) u.x += u.dir * d.speed * dt;
+        if (best && d.layer < 2) u.y += clamp(best.y - u.y, -1, 1) * d.speed * 0.45 * dt;
+        if (d.layer === 2) { if (u.x > 985) u.dir = -1; if (u.x < 15) u.dir = 1; if (best) u.y += clamp(best.y - u.y, -1, 1) * 30 * dt; }
+        else u.x = clamp(u.x, 15, 985);
+      }
+      u.y = clamp(u.y, d.layer === 2 ? 30 : 140, 540);
+      // keep formation: ground units of one side don't stack on top of each other
+      if (d.layer === 0 && d.speed > 0) for (const o of units) {
+        if (o === u || o.side !== u.side || TU[o.ty].layer !== 0) continue;
+        const ddx = u.x - o.x, ddy = u.y - o.y, dd = ddx * ddx + ddy * ddy;
+        if (dd < 400 && dd > 0.01) { const r = Math.sqrt(dd), f = (20 - r) * dt * 2.2; u.y += ddy / r * f; u.x += ddx / r * f * 0.5; }
+      }
+      // air defence: aircraft bleed over enemy-held ground
+      if (d.layer === 2 && (u.side === 0 ? u.x > HOLD_X : u.x < 1000 - HOLD_X)) u.hp -= (2.6 + (u.side === 0 ? B.aaLvl * 1.6 : 0)) * dt;
+    }
+    // shells
+    for (let i = B.shells.length - 1; i >= 0; i--) {
+      const sh = B.shells[i]; sh.t += dt;
+      if (sh.t >= sh.dur) { B.shells.splice(i, 1); explode(B, sh.side, sh.x1, sh.y1, sh.r, sh.dmg, sh.big); }
+    }
+    // strikes (planes that drop bombs, barrages)
+    for (let i = B.strikes.length - 1; i >= 0; i--) {
+      const st = B.strikes[i]; st.t += dt;
+      const sm = B.sides[st.side].mods.strike || 1;
+      if (st.kind === 'air' && !st.dropped && st.t > 0.75) {
+        st.dropped = true;
+        for (let k = 0; k < 6; k++) B.shells.push({ x0: st.x, y0: st.y - 40, x1: st.x + (B.rnd() - 0.5) * 110, y1: st.y + (B.rnd() - 0.5) * 90, t: 0, dur: 0.18 + k * 0.07, side: st.side, dmg: 120 * sm, r: 42, big: true });
+      }
+      if (st.kind === 'bar' && st.t > st.next && st.n > 0) {
+        st.n--; st.next += 0.17;
+        const x0 = st.side ? 1040 : -40;
+        B.shells.push({ x0, y0: 100 + B.rnd() * 400, x1: st.x + (B.rnd() - 0.5) * 160, y1: st.y + (B.rnd() - 0.5) * 140, t: 0, dur: 0.6, side: st.side, dmg: 75 * sm, r: 36 });
+      }
+      if (st.t > 2.8) B.strikes.splice(i, 1);
+    }
+    // fx timers
+    for (let i = B.shots.length - 1; i >= 0; i--) { B.shots[i].t += dt; if (B.shots[i].t > 0.09) B.shots.splice(i, 1); }
+    for (let i = B.booms.length - 1; i >= 0; i--) { B.booms[i].t += dt; if (B.booms[i].t > B.booms[i].dur) B.booms.splice(i, 1); }
+    // deaths
+    for (let i = units.length - 1; i >= 0; i--) {
+      const u = units[i];
+      if (u.hp > 0) continue;
+      units.splice(i, 1);
+      B.sides[u.side].lost[u.ty]++;
+      B.hooks.kill(u);
+      const big = u.ty === 'tank' || u.ty === 'jet' || u.ty === 'heli';
+      B.booms.push({ x: u.x, y: u.y, t: 0, dur: 0.8, s: big ? 1 : 0.6 });
+      if (u.ty !== 'inf') B.hooks.boom(u.x, u.y, 0.5);
+    }
+    // end?
+    const alive = side => units.some(u => u.side === side) || TT.some(k => B.sides[side].res[k] > 0);
+    // only ground troops can take a country: attacker without ground forces left cannot win
+    const ground0 = units.some(u => u.side === 0 && TU[u.ty].layer === 0) || ['inf', 'tank', 'art'].some(k => B.sides[0].res[k] > 0);
+    if (!alive(1)) battleResult(B, ground0 ? 0 : 1, false);
+    else if (!alive(0) || !ground0) battleResult(B, 1, false);
+    else if (B.time >= TIME_LIMIT - 1e-9) battleResult(B, 1, true); // the defender holds
+  }
+  function fire(B, u, e, d) {
+    const m = d.vs[e.ty], md = B.sides[u.side].mods.dmg;
+    const dmg = d.dmg * DMG_K * m * (md && md[u.ty] || 1) * (0.8 + B.rnd() * 0.4);
+    if (d.splash) B.shells.push({ x0: u.x, y0: u.y, x1: e.x + (B.rnd() - 0.5) * 24, y1: e.y + (B.rnd() - 0.5) * 24, t: 0, dur: 0.75, side: u.side, dmg, r: d.splash });
+    else { e.hp -= dmg; B.shots.push({ x0: u.x, y0: u.y, x1: e.x, y1: e.y, t: 0, side: u.side, air: d.layer > 0, aa: u.ty === 'aa', tl: TU[e.ty].layer }); if (B.rnd() < 0.18) B.booms.push({ x: e.x, y: e.y, t: 0, dur: 0.3, s: 0.25 }); }
+    B.hooks.shot(u, e);
+    u.cd = d.rof * (0.85 + B.rnd() * 0.3);
+    u.fireT = B.time;
+  }
+  function explode(B, side, x, y, r, dmg, big) {
+    B.booms.push({ x, y, t: 0, dur: big ? 0.9 : 0.6, s: big ? 0.9 : 0.55 });
+    for (const e of B.units) {
+      if (e.side === side || TU[e.ty].layer === 2) continue;
+      const dd = Math.hypot(e.x - x, e.y - y);
+      if (dd < r) e.hp -= dmg * (1 - dd / r * 0.6) * (TU[e.ty].layer === 1 ? 0.4 : 1);
+    }
+    if (big) B.hooks.boom(x, y, 0.7);
+  }
+  function airStrike2(B, side, x, y) { B.strikes.push({ kind: 'air', side, x, y, t: 0 }); }
+  function barrage(B, side, x, y) { B.strikes.push({ kind: 'bar', side, x, y, t: 0, n: 14, next: 0.2 }); }
+  function powerLeft(B, side) {
+    let p = 0;
+    B.units.forEach(u => { if (u.side === side) p += u.hp / u.max; });
+    TT.forEach(k => { p += B.sides[side].res[k]; });
+    return p;
+  }
+  // Ends the battle and builds R (also used for a retreat: winner 1).
+  function battleResult(B, winner, timeout) {
+    if (B.over) return B.R;
+    B.over = true;
+    const res = { A: {}, D: {} };
+    TT.forEach(k => {
+      const fieldA = B.units.filter(u => u.side === 0 && u.ty === k).length;
+      const fieldD = B.units.filter(u => u.side === 1 && u.ty === k).length;
+      res.A[k] = { init: B.sides[0].init[k], alive: B.sides[0].res[k] + fieldA };
+      res.D[k] = { init: B.sides[1].init[k], alive: B.sides[1].res[k] + fieldD };
+    });
+    const sum = (o, f) => TT.reduce((s, k) => s + o[k][f], 0);
+    const survA = sum(res.A, 'alive') / Math.max(1, sum(res.A, 'init'));
+    const survD = sum(res.D, 'alive') / Math.max(1, sum(res.D, 'init'));
+    const lossA = zero(), lossD = zero(), mA = B.sides[0].m, mD = B.sides[1].m;
+    TT.forEach(k => {
+      const fa = res.A[k].init ? 1 - res.A[k].alive / res.A[k].init : 0;
+      const fd = res.D[k].init ? 1 - res.D[k].alive / res.D[k].init : 0;
+      TU[k].keys.forEach(key => {
+        lossA[key] += roundUnit(key, (mA[key] || 0) * clamp(fa * 0.85, 0, 0.95));
+        lossD[key] += roundUnit(key, (mD[key] || 0) * clamp(fd * 0.85, 0, 0.95));
+      });
+      if (k === 'inf') lossD.res += roundUnit('res', (mD.res || 0) * clamp(fd * 0.6, 0, 0.9));
+    });
+    B.R = { winner, time: Math.round(B.time * 100) / 100, timeout: !!timeout, survA, survD, res, lossA, lossD };
+    return B.R;
+  }
+  function finishBattle(B) {
+    let guard = 0;
+    while (!B.over && guard++ < 20000) stepBattle(B, SIM_DT);
+    return B.over ? B.R : battleResult(B, 1, true);
+  }
+  const runBattle = spec => finishBattle(makeBattle(spec));
 
   function startTactical(t, rtype, commit) {
     if (BUYABLE.every(k => !commit[k])) { ticker('bad', 'Keine einsatzbereiten Einheiten – nächste Runde abwarten oder nachkaufen.'); return; }
@@ -2904,42 +3198,33 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
       rep.from = nearestOwn(S.P, t).from;
       applyBattle(rep); afterPlayerBattle(rep, t, 'invade', tempo()); return;
     }
-    const rawA = sideRaw(commit, tA, false, c, nv.landCap), rawD = sideRaw(dm, tD, true, c, 1);
-    const UT = ['inf', 'tank', 'art', 'heli', 'jet']; // mobile troops (forts are added separately)
-    const tot = r => UT.reduce((s, k) => s + r[k], 0);
-    const unit = Math.max(tot(rawA), tot(rawD)) / 46 || 1;
-    const mk = raw => { const o = z5(); UT.forEach(k => { const v = raw[k] / unit; o[k] = Math.floor(v) + (Math.random() < v % 1 ? 1 : 0); }); return o; };
-    const resA = mk(rawA), resD = mk(rawD);
-    const FT = fortOf(t);
-    resD.bunker = FT.w * 2; resD.aa = FT.a * 2;
-    if (!TT.some(k => resA[k])) resA.inf = 1;
-    if (!TT.some(k => resD[k])) resD.inf = 1;
-    const ter = c.ter;
-    TB = {
-      t, rep, dm, sea: rtype !== 'land', ter,
-      sides: [
-        { res: resA, init: { ...resA }, lost: z5(), name: ownerName(S.P), col: CFG.color },
-        { res: resD, init: { ...resD }, lost: z5(), name: C[def].n, col: COL.hostile },
-      ],
-      units: [], shells: [], shots: [], booms: [], strikes: [],
-      time: 0, speed: 1, over: false, q: [], qT: 0, aiT: 1.5,
-      hpMulD: Math.min(1.9, ter * 1.15),
-      abil: { air: (commit.ftr || 0) + (commit.bmb || 0) > 0 ? 1 + ((commit.bmb || 0) > 0 ? 1 : 0) : 0, bar: (commit.art || 0) + (commit.mlrs || 0) > 0 ? 1 : 0 },
-      enemyAir: (dm.ftr || 0) + (dm.bmb || 0) > 0 ? 1 + ((dm.bmb || 0) > 0 ? 1 : 0) : 0, enemyAirAt: 16,
-      targeting: null,
-    };
+    // land troops that made it ashore (naval phase) fight; air units always take part
+    const attM = { ...commit }; LAND.forEach(k => { attM[k] = (commit[k] || 0) * nv.landCap; });
+    const FT = fortOf(t), terrain = 'fields'; // Task 2: terrainOf(t, rtype)
+    const tacA = 'keil', tacD = defTactic(terrain);
+    TB = makeBattle({
+      att: { m: attM, t: tA, tactic: tacA, mods: {} },
+      def: { m: dm, t: tD, tactic: tacD, mods: {} },
+      terrain, sea: rtype !== 'land', fort: { w: FT.w || 0, a: FT.a || 0 }, capital: false,
+      seed: Math.floor(Math.random() * 2147483647), pop: c.pop,
+    });
+    const B = TB;
+    Object.assign(B, { t, rep, dm, ter: c.ter, acc: 0, shown: false, targeting: null });
+    B.sides[0].name = ownerName(S.P); B.sides[0].col = CFG.color;
+    B.sides[1].name = C[def].n; B.sides[1].col = COL.hostile;
     const lookA = R3.lookFor(S.P, CFG.color), lookD = R3.lookFor(def, '#d8402f');
     btEl.hidden = false;
     $('#btResult').hidden = true;
-    TB.aaLvl = FT.a;
-    const ok3d = R3.setup({ fort: FT, ter, sea: rtype !== 'land', arid: R3.lookFor(t, '#fff').arid, lookA, lookD, seed: t + 1 });
+    const ok3d = R3.setup({ fort: FT, ter: c.ter, sea: rtype !== 'land', arid: R3.lookFor(t, '#fff').arid, lookA, lookD, seed: t + 1 });
+    B.hooks = {
+      add: u => R3.add(u), kill: u => R3.kill(u), shot() {},
+      boom: (x, y, sz) => { if (speed <= 2 && B.speed <= 2) boom(sz); },
+    };
     if (!ok3d) { btEl.hidden = true; ticker('info', 'Die Schlachtansicht konnte nicht starten – die Schlacht wird automatisch ausgetragen.'); }
     $('#btArmyA').textContent = lookA.army; $('#btArmyD').textContent = lookD.army;
-    // defender is dug in: 40 % of every arm already in position
-    TT.forEach(k => { const n = TU[k].fort ? resD[k] : Math.round(resD[k] * 0.4); for (let i = 0; i < n; i++) spawn(1, k, true); });
     $('#btTitle').textContent = `Schlacht um ${c.n}`;
-    $('#btSub').textContent = `${ROUTE_TXT[rtype]}${ter > 1.15 ? ' · schweres Gelände: Verteidiger +' + Math.round((TB.hpMulD - 1) * 100) + ' % Panzerung' : ''}`;
-    $('#btNameA').textContent = TB.sides[0].name; $('#btNameD').textContent = TB.sides[1].name;
+    $('#btSub').textContent = `${ROUTE_TXT[rtype]} · ${TACTICS[tacA].n} gegen ${TACTICS[tacD].n}`;
+    $('#btNameA').textContent = B.sides[0].name; $('#btNameD').textContent = B.sides[1].name;
     document.documentElement.style.setProperty('--me', CFG.color);
     renderBtCards();
     setSpeed(1);
@@ -2948,156 +3233,14 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
     btLast = 0; requestAnimationFrame(btFrame);
   }
 
-  function spawn(side, ty, entrenched) {
-    const s = TB.sides[side], d = TU[ty];
-    if (s.res[ty] <= 0) return false;
-    s.res[ty]--;
-    const hpMul = side === 1 && d.layer === 0 ? TB.hpMulD : 1;
-    let x, y = d.layer === 2 ? 40 + Math.random() * 480 : 150 + Math.random() * 380;
-    if (d.fort) { const n = TB.sides[1].init[ty], i = n - s.res[ty] - 1; y = 170 + (i + 0.5) / n * 340 + (Math.random() - 0.5) * 30; }
-    if (side === 0) x = TB.sea && d.layer === 0 ? 85 + Math.random() * 20 : 20 + Math.random() * 20;
-    else x = ty === 'bunker' ? 640 + Math.random() * 30 : ty === 'aa' ? 830 + Math.random() * 90 : entrenched ? (d.layer === 0 ? 700 + Math.random() * 250 : 850 + Math.random() * 120) : 975 + Math.random() * 15;
-    const unit = { side, ty, x, y, hp: d.hp * hpMul, max: d.hp * hpMul, cd: Math.random() * d.rof, dir: side ? -1 : 1, ent: entrenched, ph: Math.random() * 6, aimX: null, aimY: null };
-    TB.units.push(unit);
-    R3.add(unit);
-    if (side === 0 && TB.sea && d.layer === 0) TB.booms.push({ x: x - 30, y, t: 0, dur: 0.6, s: 0.5, water: true });
-    return true;
-  }
-
-  // ---------- simulation ----------
-  function btStep(dt) {
-    const B = TB; B.time += dt;
-    // player wave queue
-    B.qT -= dt; if (B.q.length && B.qT <= 0) { spawn(0, B.q.shift()); B.qT = 0.11; }
-    // defender reinforcements
-    B.aiT -= dt;
-    if (B.aiT <= 0) {
-      const R = B.sides[1].res, avail = TT.filter(k => R[k] > 0);
-      if (avail.length) {
-        const tot = avail.reduce((s, k) => s + R[k], 0); let x = Math.random() * tot, pick = avail[0];
-        for (const k of avail) { x -= R[k]; if (x <= 0) { pick = k; break; } }
-        spawn(1, pick, false);
-      }
-      const f0 = B.units.filter(u => u.side === 0).length, f1 = B.units.length - f0;
-      B.aiT = f0 > f1 ? 0.45 : 1.1;
-    }
-    // defender air strike on the densest attacker cluster
-    if (B.enemyAir > 0 && B.time > B.enemyAirAt) {
-      const g = B.units.filter(u => u.side === 0 && TU[u.ty].layer === 0);
-      if (g.length >= 3) {
-        let best = g[0], bn = 0;
-        g.forEach(a => { const n = g.filter(b => Math.hypot(a.x - b.x, a.y - b.y) < 70).length; if (n > bn) { bn = n; best = a; } });
-        airStrike2(1, best.x, best.y); B.enemyAir--;
-      }
-      B.enemyAirAt += 22;
-    }
-    // units
-    for (const u of B.units) {
-      if (u.hp <= 0) continue;
-      const d = TU[u.ty]; u.cd -= dt; u.ph += dt;
-      let best = null, bs = Infinity, bd = 0;
-      for (const e of B.units) {
-        if (e.side === u.side || e.hp <= 0) continue;
-        const m = d.vs[e.ty]; if (!m) continue;
-        const dist = Math.hypot(e.x - u.x, e.y - u.y);
-        if (d.minR && dist < d.minR) continue;
-        const sc = dist / Math.sqrt(m);
-        if (sc < bs) { bs = sc; best = e; bd = dist; }
-      }
-      const inRange = best && bd <= d.range;
-      u.aimX = best ? best.x : null; u.aimY = best ? best.y : null;
-      if (inRange && u.cd <= 0) fire(u, best, d);
-      const moving = d.layer === 2 || !inRange;
-      if (moving) {
-        let hold = false;
-        if (u.side === 1 && d.layer === 0 && B.time < 55) hold = u.x <= HOLD_X || u.ent;
-        if (!hold) u.x += u.dir * d.speed * dt;
-        if (best && d.layer < 2) u.y += clamp(best.y - u.y, -1, 1) * d.speed * 0.45 * dt;
-        if (d.layer === 2) { if (u.x > 985) u.dir = -1; if (u.x < 15) u.dir = 1; if (best) u.y += clamp(best.y - u.y, -1, 1) * 30 * dt; }
-        else u.x = clamp(u.x, 15, 985);
-      }
-      u.y = clamp(u.y, d.layer === 2 ? 30 : 140, 540);
-      // keep formation: ground units of one side don't stack on top of each other
-      if (d.layer === 0 && d.speed > 0) for (const o of B.units) {
-        if (o === u || o.side !== u.side || TU[o.ty].layer !== 0) continue;
-        const ddx = u.x - o.x, ddy = u.y - o.y, dd = ddx * ddx + ddy * ddy;
-        if (dd < 400 && dd > 0.01) { const f = (20 - Math.sqrt(dd)) * dt * 2.2; u.y += ddy / Math.sqrt(dd) * f; u.x += ddx / Math.sqrt(dd) * f * 0.5; }
-      }
-      // air defence: aircraft bleed over enemy-held ground
-      if (d.layer === 2 && (u.side === 0 ? u.x > HOLD_X : u.x < 390)) u.hp -= (2.6 + (u.side === 0 ? (B.aaLvl || 0) * 1.6 : 0)) * dt;
-    }
-    // shells
-    for (let i = B.shells.length - 1; i >= 0; i--) {
-      const sh = B.shells[i]; sh.t += dt;
-      if (sh.t >= sh.dur) { B.shells.splice(i, 1); explode(sh.side, sh.x1, sh.y1, sh.r, sh.dmg, sh.big); }
-    }
-    // strikes (planes that drop bombs)
-    for (let i = B.strikes.length - 1; i >= 0; i--) {
-      const st = B.strikes[i]; st.t += dt;
-      if (st.kind === 'air' && !st.dropped && st.t > 0.75) {
-        st.dropped = true;
-        for (let k = 0; k < 6; k++) B.shells.push({ x0: st.x, y0: st.y - 40, x1: st.x + (Math.random() - 0.5) * 110, y1: st.y + (Math.random() - 0.5) * 90, t: 0, dur: 0.18 + k * 0.07, side: st.side, dmg: 120, r: 42, big: true });
-      }
-      if (st.kind === 'bar' && st.t > st.next && st.n > 0) {
-        st.n--; st.next += 0.17;
-        const x0 = st.side ? 1040 : -40;
-        B.shells.push({ x0, y0: 100 + Math.random() * 400, x1: st.x + (Math.random() - 0.5) * 160, y1: st.y + (Math.random() - 0.5) * 140, t: 0, dur: 0.6, side: st.side, dmg: 75, r: 36 });
-      }
-      if (st.t > 2.8) B.strikes.splice(i, 1);
-    }
-    // fx timers
-    for (let i = B.shots.length - 1; i >= 0; i--) { B.shots[i].t += dt; if (B.shots[i].t > 0.09) B.shots.splice(i, 1); }
-    for (let i = B.booms.length - 1; i >= 0; i--) { B.booms[i].t += dt; if (B.booms[i].t > B.booms[i].dur) B.booms.splice(i, 1); }
-    // deaths
-    for (let i = B.units.length - 1; i >= 0; i--) {
-      const u = B.units[i];
-      if (u.hp > 0) continue;
-      B.units.splice(i, 1);
-      B.sides[u.side].lost[u.ty]++;
-      R3.kill(u);
-      B.booms.push({ x: u.x, y: u.y, t: 0, dur: 0.8, s: u.ty === 'tank' || u.ty === 'jet' || u.ty === 'heli' ? 1 : 0.6 });
-      if (u.ty !== 'inf' && speed <= 2 && B.speed <= 2) boom(0.5);
-    }
-    // end?
-    const alive = side => B.units.some(u => u.side === side) || TT.some(k => B.sides[side].res[k] > 0);
-    // only ground troops can take a country: attacker without ground forces left cannot win
-    const ground0 = B.units.some(u => u.side === 0 && TU[u.ty].layer === 0) || ['inf', 'tank', 'art'].some(k => B.sides[0].res[k] > 0);
-    if (!alive(1)) endTactical(ground0 ? 0 : 1);
-    else if (!alive(0) || !ground0) endTactical(1);
-    else if (B.time >= TIME_LIMIT) endTactical(powerLeft(0) > powerLeft(1) * 1.1 ? 0 : 1, true);
-  }
-  function fire(u, e, d) {
-    const m = d.vs[e.ty];
-    const dmg = d.dmg * m * (0.8 + Math.random() * 0.4);
-    if (d.splash) TB.shells.push({ x0: u.x, y0: u.y, x1: e.x + (Math.random() - 0.5) * 24, y1: e.y + (Math.random() - 0.5) * 24, t: 0, dur: 0.75, side: u.side, dmg, r: d.splash });
-    else { e.hp -= dmg; TB.shots.push({ x0: u.x, y0: u.y, x1: e.x, y1: e.y, t: 0, side: u.side, air: d.layer > 0, aa: u.ty === 'aa', tl: TU[e.ty].layer }); if (Math.random() < 0.18) TB.booms.push({ x: e.x, y: e.y, t: 0, dur: 0.3, s: 0.25 }); }
-    u.cd = d.rof * (0.85 + Math.random() * 0.3);
-    u.fireT = TB.time;
-  }
-  function explode(side, x, y, r, dmg, big) {
-    TB.booms.push({ x, y, t: 0, dur: big ? 0.9 : 0.6, s: big ? 0.9 : 0.55 });
-    for (const e of TB.units) {
-      if (e.side === side || TU[e.ty].layer === 2) continue;
-      const dd = Math.hypot(e.x - x, e.y - y);
-      if (dd < r) e.hp -= dmg * (1 - dd / r * 0.6) * (TU[e.ty].layer === 1 ? 0.4 : 1);
-    }
-    if (big && speed <= 2 && TB.speed <= 2) { boom(0.7); }
-  }
-  function airStrike2(side, x, y) { TB.strikes.push({ kind: 'air', side, x, y, t: 0 }); }
-  function barrage(side, x, y) { TB.strikes.push({ kind: 'bar', side, x, y, t: 0, n: 14, next: 0.2 }); }
-  function powerLeft(side) {
-    const B = TB; let p = 0;
-    B.units.forEach(u => { if (u.side === side) p += u.hp / u.max; });
-    TT.forEach(k => { p += B.sides[side].res[k]; });
-    return p;
-  }
-
   // ---------- render loop (2D) ----------
   let btLast = 0;
   function btFrame(now) {
     if (!TB) return;
     const dt = btLast ? Math.min(0.05, (now - btLast) / 1000) : 0.016; btLast = now;
-    if (!TB.over) { let rem = dt * TB.speed; while (rem > 0 && !TB.over) { const st = Math.min(0.04, rem); btStep(st); rem -= st; } }
+    // fixed simulation steps, so watching gives exactly the result of finishBattle
+    if (!TB.over) { TB.acc += dt * TB.speed; while (TB.acc >= SIM_DT && !TB.over) { stepBattle(TB, SIM_DT); TB.acc -= SIM_DT; } }
+    if (TB.over && !TB.shown) endTactical();
     if (TB) { R3.frame(TB.over ? dt * 0.7 : dt * TB.speed, TB); updBtHud(); }
     if (TB && !btEl.hidden) requestAnimationFrame(btFrame);
   }
@@ -3105,19 +3248,19 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
 
   // ---------- HUD / controls ----------
   function renderBtCards() {
-    const B = TB, R = B.sides[0].res;
+    const B = TB, R = B.sides[0].res, ab = B.sides[0].abil;
     $('#btCards').innerHTML = TT.filter(k => B.sides[0].init[k] > 0).map(k => `
       <button class="bt-card" type="button" data-ty="${k}" ${R[k] <= 0 ? 'disabled' : ''}>
         <span class="bt-n">${TU[k].n}</span><span class="bt-c" data-cnt="${k}">${R[k]}</span><span class="bt-h">${TU[k].hint}</span>
       </button>`).join('') +
       `<button class="bt-card wave" type="button" data-ty="all"><span class="bt-n">Alle vorrücken</span><span class="bt-c">⇶</span><span class="bt-h">ganze Reserve als Welle</span></button>`;
     $('#btAbil').innerHTML = `
-      <button class="btn sm" type="button" data-ab="air" ${B.abil.air ? '' : 'disabled'}>${B.targeting === 'air' ? '✈ Ziel antippen…' : `✈ Luftschlag (${B.abil.air})`}</button>
-      <button class="btn sm" type="button" data-ab="bar" ${B.abil.bar ? '' : 'disabled'}>${B.targeting === 'bar' ? '✸ Ziel antippen…' : `✸ Sperrfeuer (${B.abil.bar})`}</button>`;
+      <button class="btn sm" type="button" data-ab="air" ${ab.air ? '' : 'disabled'}>${B.targeting === 'air' ? '✈ Ziel antippen…' : `✈ Luftschlag (${ab.air})`}</button>
+      <button class="btn sm" type="button" data-ab="bar" ${ab.bar ? '' : 'disabled'}>${B.targeting === 'bar' ? '✸ Ziel antippen…' : `✸ Sperrfeuer (${ab.bar})`}</button>`;
   }
   function updBtHud() {
     if (!TB) return;
-    const a = powerLeft(0), d = powerLeft(1), tot = a + d || 1;
+    const a = powerLeft(TB, 0), d = powerLeft(TB, 1), tot = a + d || 1;
     $('#btBar').style.width = (a / tot * 100) + '%';
     $('#btCntA').textContent = `${TB.units.filter(u => u.side === 0).length} im Feld · ${TT.reduce((s, k) => s + TB.sides[0].res[k], 0)} Reserve`;
     $('#btCntD').textContent = `${TB.units.filter(u => u.side === 1).length} im Feld · ${TT.reduce((s, k) => s + TB.sides[1].res[k], 0)} Reserve`;
@@ -3135,8 +3278,8 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
   $('#btCards').addEventListener('click', e => {
     const b = e.target.closest('[data-ty]'); if (!b || !TB || TB.over) return;
     const k = b.dataset.ty;
-    if (k === 'all') { TB.q = []; TT.forEach(ty => { for (let i = 0; i < TB.sides[0].res[ty]; i++) TB.q.push(ty); }); shuffle(TB.q); return; }
-    spawn(0, k, false);
+    if (k === 'all') { const s0 = TB.sides[0]; s0.q = []; TT.forEach(ty => { for (let i = 0; i < s0.res[ty]; i++) s0.q.push(ty); }); shuffle(s0.q); return; }
+    spawn(TB, 0, k, false);
   });
   $('#btAbil').addEventListener('click', e => {
     const b = e.target.closest('[data-ab]'); if (!b || !TB || TB.over) return;
@@ -3150,45 +3293,29 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
     if (!TB || TB.over || !TB.targeting) return;
     const pt = R3.pick(cx, cy); if (!pt) return;
     const x = clamp(pt.x, 20, 980), y = clamp(pt.y, 150, 530);
-    if (TB.targeting === 'air' && TB.abil.air > 0) { airStrike2(0, x, Math.max(150, y)); TB.abil.air--; }
-    if (TB.targeting === 'bar' && TB.abil.bar > 0) { barrage(0, x, Math.max(150, y)); TB.abil.bar--; }
+    const ab = TB.sides[0].abil;
+    if (TB.targeting === 'air' && ab.air > 0) { airStrike2(TB, 0, x, Math.max(150, y)); ab.air--; }
+    if (TB.targeting === 'bar' && ab.bar > 0) { barrage(TB, 0, x, Math.max(150, y)); ab.bar--; }
     TB.targeting = null; $('#btHint').hidden = true; renderBtCards();
   };
   function autoFinish() {
     if (!TB || TB.over) return;
-    TB.q = []; TT.forEach(ty => { for (let i = 0; i < TB.sides[0].res[ty]; i++) TB.q.push(ty); });
-    if (TB.abil.air) { const tg = TB.units.find(u => u.side === 1) || { x: 800, y: 340 }; airStrike2(0, tg.x, tg.y); TB.abil.air--; }
-    let guard = 0; while (!TB.over && guard++ < 8000) btStep(0.04);
+    TB.hooks = { ...TB.hooks, boom() {} }; // no sound burst while computing the rest
+    finishBattle(TB);
+    endTactical();
   }
   $('#btAuto').addEventListener('click', autoFinish);
-  $('#btRetreat').addEventListener('click', () => { if (TB && !TB.over) endTactical(1, false, true); });
+  $('#btRetreat').addEventListener('click', () => { if (TB && !TB.over) { battleResult(TB, 1, false); endTactical(true); } });
   window.addEventListener('resize', () => { if (TB && !btEl.hidden) btResize(); });
 
   // ---------- result ----------
-  function endTactical(winner, timeout, retreat) {
-    const B = TB; if (B.over) return;
-    B.over = true;
-    const res = { A: {}, D: {} };
-    TT.forEach(k => {
-      const fieldA = B.units.filter(u => u.side === 0 && u.ty === k).length;
-      const fieldD = B.units.filter(u => u.side === 1 && u.ty === k).length;
-      res.A[k] = { init: B.sides[0].init[k], alive: B.sides[0].res[k] + fieldA };
-      res.D[k] = { init: B.sides[1].init[k], alive: B.sides[1].res[k] + fieldD };
-    });
+  function endTactical(retreat) {
+    const B = TB; if (!B || B.shown) return;
+    B.shown = true;
+    const R = B.R, { winner, timeout, survA, survD, res } = R;
     const sum = (o, f) => TT.reduce((s, k) => s + o[k][f], 0);
-    const survA = sum(res.A, 'alive') / Math.max(1, sum(res.A, 'init'));
-    const survD = sum(res.D, 'alive') / Math.max(1, sum(res.D, 'init'));
     const rep = B.rep;
-    TT.forEach(k => {
-      const fa = res.A[k].init ? 1 - res.A[k].alive / res.A[k].init : 0;
-      const fd = res.D[k].init ? 1 - res.D[k].alive / res.D[k].init : 0;
-      TU[k].keys.forEach(key => {
-        const capF = TU[k].layer === 0 ? rep.landCap : 1;
-        rep.lossA[key] += roundUnit(key, (rep.commit[key] || 0) * capF * clamp(fa * 0.85, 0, 0.95));
-        rep.lossD[key] += roundUnit(key, (B.dm[key] || 0) * clamp(fd * 0.85, 0, 0.95));
-      });
-      if (k === 'inf') rep.lossD.res += roundUnit('res', (B.dm.res || 0) * clamp(fd * 0.6, 0, 0.9));
-    });
+    KEYS.forEach(k => { rep.lossA[k] += R.lossA[k] || 0; rep.lossD[k] += R.lossD[k] || 0; });
     rep.phases.push({ k: 'land', a: sum(res.A, 'init'), d: sum(res.D, 'init'), sh: survA / (survA + survD || 1), win: winner === 0 });
     rep.tac = { winner, survA, survD, timeout: !!timeout, retreat: !!retreat, res };
     rep.ratio = winner === 0 ? 1 + survA * 2 : survA * 0.5;
@@ -3270,7 +3397,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
   resize(); homeZoom();
   showStart();
   // debugging / testing hook
-  window.__td = { get TB() { return TB; }, get S() { return S; }, pick, endTurn, get busy() { return busy; }, C, screen: i => T.apply(MAIN[i].c), idx: n => C.findIndex(c => c.n === n), get fx() { return FX.length; },
+  window.__td = { sim: { makeBattle, stepBattle, runBattle, finishBattle, TACTICS, defTactic }, get TB() { return TB; }, get S() { return S; }, pick, endTurn, get busy() { return busy; }, C, screen: i => T.apply(MAIN[i].c), idx: n => C.findIndex(c => c.n === n), get fx() { return FX.length; },
     startGame, select, showForces, showLog, showSettings, startTactical, launch, get CFG() { return CFG; },
     ui: { STAGES, stageOf, setStage, ampel, estimate, mapOdds: () => Object.fromEntries(oddsCache), ticker, recommendTarget, PKG, pkgValue, pkgContents, pkgCost, buyPkg, autoRestock, hasCoast, income } };
 })();
