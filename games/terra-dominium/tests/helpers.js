@@ -1,6 +1,5 @@
 // Shared browser helpers for the Terra Dominium tests (Node 22 node:test + Playwright).
 const path = require('node:path');
-const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
 const { afterEach } = require('node:test');
 const { chromium } = require('playwright');
@@ -14,15 +13,11 @@ afterEach(async () => {
 });
 
 const GAME = pathToFileURL(path.resolve(__dirname, '..', 'terra-dominium.html')).href;
-const VENDOR = path.join(__dirname, 'vendor');
-const js = file => ({ body: fs.readFileSync(path.join(VENDOR, file)), contentType: 'application/javascript' });
 
 async function openGame({ width = 1280, height = 800, cfg = null, save = null } = {}) {
   const browser = await chromium.launch();
   open.add(browser);
   const page = await browser.newPage({ viewport: { width, height } });
-  await page.route('**/d3.min.js', r => r.fulfill(js('d3.min.js')));
-  await page.route('**/topojson-client.min.js', r => r.fulfill(js('topojson-client.min.js')));
   await page.route('**/fonts.googleapis.com/**', r => r.abort());
   await page.route('**/fonts.gstatic.com/**', r => r.abort());
   // Seed settings and save game on the first load only, so a reload keeps the game's own state.
