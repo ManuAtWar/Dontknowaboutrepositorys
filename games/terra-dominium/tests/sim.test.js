@@ -43,7 +43,7 @@ test('Ergebnis sofort mitten in der Schlacht = zu Ende schauen', async () => {
       let n = 0; while (!B1.over && n++ < 10000) stepBattle(B1, 0.04);
       for (let i = 0; i < 600; i++) stepBattle(B2, 0.04);
       const R1 = B1.R, R2 = finishBattle(B2), R3 = runBattle(__mkSpec(seed));
-      out.push([R1, R2, R3].map(R => ({ winner: R.winner, time: R.time, lossA: R.lossA })));
+      out.push([R1, R2, R3]);
     }
     return out;
   });

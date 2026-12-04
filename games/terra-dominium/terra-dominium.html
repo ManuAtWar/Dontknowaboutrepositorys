@@ -2875,7 +2875,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
     aa:     { n: 'Flak-Stellung', hint: 'Befestigung', keys: [], fort: true, hp: 230, dmg: 26, rof: 0.45, range: 290, speed: 0, layer: 0, vs: { heli: 2.0, jet: 1.8 } },
   };
   const TT = Object.keys(TU);
-  const FW = 1000, FH = 560, HOLD_X = 610, TIME_LIMIT = 150;
+  const FW = 1000, FH = 560, HOLD_X = 610, TIME_LIMIT = 180;
   const btEl = $('#battle');
   let TB = null;
 
@@ -2957,7 +2957,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
     const s = B.sides[side], d = TU[ty], rnd = B.rnd;
     if (s.res[ty] <= 0) return false;
     s.res[ty]--;
-    const hpMul = (s.mods.hp || 1) * (s.tactic === 'halten' ? 1.2 : 1);
+    const hpMul = (s.mods.hp || 1) * (s.tactic === 'halten' && d.layer === 0 && !d.fort ? 1.2 : 1); // halten: own ground troops only
     let x, y = d.layer === 2 ? 40 + rnd() * 480 : 150 + rnd() * 380;
     if (d.fort) { const n = B.sides[1].init[ty], i = n - s.res[ty] - 1; y = 170 + (i + 0.5) / n * 340 + (rnd() - 0.5) * 30; }
     if (side === 0) x = B.sea && d.layer === 0 ? 85 + rnd() * 20 : 20 + rnd() * 20;
