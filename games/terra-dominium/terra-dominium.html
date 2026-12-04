@@ -490,7 +490,8 @@ table.mil tr.zero td { color: var(--dim); }
   const setOwner = (t, o) => { S.owner[t] = o; terrCache = null; };
   const budEff = t => Math.max(C[t].bud, C[t].gdp * 0.004, 0.002);
   const ownerBud = o => terrOf(o).reduce((s, t) => s + budEff(t), 0);
-  const deployShare = (o, t) => { const ts = terrOf(o); if (ts.length <= 1 || (S && o === S.P && t === S.P)) return 1; return Math.min(1, 0.35 + 0.65 * budEff(t) / ownerBud(o)); };
+  const deployShare = (o, t) => { const ts = terrOf(o); if (ts.length <= 1 || (S && o === S.P && t === S.P)) return 1; return Math.min(1, DEPLOY_MIN + (1 - DEPLOY_MIN) * budEff(t) / ownerBud(o)); };
+  const DEPLOY_MIN = 0.1; // a country of a realm holds at least 10 % of the realm army (plus its budget share of the rest)
   const ownerName = o => S && o === S.P ? (CFG.name || `Reich ${C[S.P].n}`) : C[o].n;
   const avail = () => { const m = S.pools[S.P].m, o = zero(); KEYS.forEach(k => { o[k] = Math.max(0, m[k] || 0); }); return o; };
   // monthly yield of a group of countries: defence budget, capped by economic power
@@ -559,8 +560,9 @@ table.mil tr.zero td { color: var(--dim); }
   const LOOT = 0.25;          // share of the surviving defenders that defect
   const AI_CAP = 0.2;         // an AI realm owns at most 20 % of all countries
   const AI_TAKE = 1.4;        // an AI war takes a country only with clear superiority (land ratio)
-  const AI_WARS = 6, AI_PACE = 0.5; // at most 6 AI wars per month; scales how often a power goes to war
-  const COUNTER_MAX = 0.5;    // a counter-attack brings at most half the battle power of the defending army
+  const AI_WARS = 16, AI_PACE = 1.6; // at most 6 AI wars per month; scales how often a power goes to war
+  // a counter-attack brings at most as much battle power as the defending army (the homeland: 70 %, it defends ×1,5 on top)
+  const COUNTER_MAX = 1, COUNTER_HOME = 0.7;
   const COUNTER_GAP = 3, COUNTER_P = 0.25; // counter-attack of one power at most every 3 months, warning 1 month ahead
   const ANNEX_P = 0.15, ANNEX_MAX = 0.25;  // voluntary annexation: 15 %/month, only countries below 25 % of the player's strength
   const BOSS_N = 5, BOSS_CUT = 0.3, BOSS_TIME = 3;
@@ -588,7 +590,7 @@ table.mil tr.zero td { color: var(--dim); }
   const RESEARCH = { inf: { n: 'Infanterie', tys: ['inf'] }, armor: { n: 'Panzer & Artillerie', tys: ['tank', 'art'] }, air: { n: 'Luftwaffe', tys: ['heli', 'jet'] } };
   const RES_MAX = 5, RES_STEP = 0.08;  // 5 levels, +8 % damage of the arm per level
   // costs grow per level and follow the own income, so small countries research as fast as big ones
-  const RES_K = 0.08, RES_MIN = 0.05, GEN_K = 0.8, GEN_MIN = 0.3, GEN_ON = 2;
+  const RES_K = 0.08, RES_MIN = 0.2, GEN_K = 0.8, GEN_MIN = 0.5, GEN_ON = 2;
   const researchCost = b => Math.max(RES_MIN, income() * RES_K * ((S.research[b] || 0) + 1));
   function buyResearch(b) {
     if (!S || !RESEARCH[b] || (S.research[b] || 0) >= RES_MAX) return false;
@@ -796,7 +798,7 @@ table.mil tr.zero td { color: var(--dim); }
 
   // every power rearms toward the peacetime armies of its countries (5 % of the gap per month);
   // conquered countries thus slowly raise troops for their new owner
-  const REGEN_AI = 0.05, REGEN_P = 0.05;
+  const REGEN_AI = 0.05, REGEN_P = 0.03;
   function regenerate() {
     const P = S.P;
     [...new Set(S.owner)].forEach(o => {
@@ -886,7 +888,8 @@ table.mil tr.zero td { color: var(--dim); }
     const dm = home ? { ...D.m } : scaleM(D.m, deployShare(S.P, t));
     let am = scaleM(A.m, deployShare(o, from != null ? from : realmCapital(o)), BUYABLE);
     const pa = simPower(am, A.t, false, 0), pd = simPower(dm, D.t, true, C[t].pop);
-    if (pa > COUNTER_MAX * pd) am = scaleM(am, COUNTER_MAX * pd / pa);
+    const cap = home ? COUNTER_HOME : COUNTER_MAX;
+    if (pa > cap * pd) am = scaleM(am, cap * pd / pa);
     return {
       att: { m: am, t: A.t, tactic: bestTactic(terrain), mods: enemyMods() },
       def: { m: playerTroops(dm), t: D.t, tactic, mods: playerMods(true, home ? { hp: HOME_HP } : {}) },
@@ -909,43 +912,65 @@ table.mil tr.zero td { color: var(--dim); }
     return { lost };
   }
 
-  // headless campaign: every month the front with the best share (terrain tactic, stage "Alles rein"), defence with "halten".
-  // Cheap pre-selection: only the SIM_PICK fronts with the best power ratio get the 3 test battles of estimateFront;
-  // below "knapp" (share 0.34) the simulated player waits a month instead of attacking. trace: optional array, one row per month.
-  const SIM_PICK = 3, SIM_MIN_SHARE = 0.34;
+  // headless campaign: a simple player. Every month it attacks the front with good chances and the biggest prize
+  // (terrain tactic, stage "Alles rein"), defends with "halten", restocks automatically, buys research in the cheapest
+  // branch as soon as money > 2 × its cost and hires a general as soon as it can afford one (until 2 serve).
+  // Cheap pre-selection: only the SIM_PICK most promising fronts (power ratio × lands won) get the 3 test battles
+  // of estimateFront; below "knapp" (share 0.34) the simulated player waits a month. trace: optional array, one row per month.
+  const SIM_PICK = 3, SIM_MIN_SHARE = 0.34, SIM_GOOD = 0.67, PR_CAP = 1.6, PR_MIN = 0.5;
   function powerRatio(f) {
     const sp = frontSpec(f, bestTactic(f.terrain), 'all', 1);
     const a = simPower(sp.att.m, sp.att.t, false, 0);
     const d = simPower(sp.def.m, sp.def.t, true, sp.pop) * (sp.def.mods.hp || 1) * (sp.capital ? 1.3 : 1) * (1 + 0.25 * sp.fort.w);
     return a / (d + 1e-9);
   }
+  // lands a won battle brings: the whole realm at its capital
+  const frontLands = f => f.kind === 'capital' ? terrOf(f.owner).length : 1;
+  // order of the fronts list: chances (power ratio, capped) × prize, so worthwhile targets come before tiny islands
+  const frontScore = (f, pr) => Math.min(pr, PR_CAP) * (frontLands(f) + f.reward / Math.max(0.01, income()));
   function simPick(row) {
-    const all = frontList(), cands = all.filter(f => !f.locked).map(f => ({ f, r: powerRatio(f) })).sort((a, b) => b.r - a.r).slice(0, SIM_PICK);
-    let best = null;
-    cands.forEach(c => { c.f.est = estimateFront(c.f, bestTactic(c.f.terrain), 'all'); if (!best || c.f.est.share > best.est.share) best = c.f; });
-    if (row) { row.c = cands.map(c => `${C[c.f.t].n}${c.f.kind === 'capital' ? '*' : ''}(${C[c.f.owner].n}):${c.r.toFixed(2)}:${c.f.est.share.toFixed(2)}`).join(' '); row.nf = all.length; row.locked = all.filter(f => f.locked).map(f => C[f.owner].n).join(','); }
+    const all = frontList(), cands = all.filter(f => !f.locked).map(f => { const r = powerRatio(f); return { f, r, v: r < PR_MIN ? r : frontScore(f, r) }; })
+      .sort((a, b) => b.v - a.v).slice(0, SIM_PICK);
+    let best = null, bv = -1;
+    cands.forEach(c => {
+      c.f.est = estimateFront(c.f, bestTactic(c.f.terrain), 'all');
+      const v = c.f.est.share >= SIM_GOOD ? 1 + c.f.est.share * frontLands(c.f) : c.f.est.share; // good chances first, then the prize
+      if (v > bv) { bv = v; best = c.f; }
+    });
+    if (row) { row.c = cands.map(c => `${C[c.f.t].n}${c.f.kind === 'capital' ? '*' + frontLands(c.f) : ''}(${C[c.f.owner].n}):${c.r.toFixed(2)}:${c.f.est.share.toFixed(2)}`).join(' '); row.nf = all.length; row.locked = all.filter(f => f.locked).map(f => C[f.owner].n).join(','); }
     return best && best.est.share >= SIM_MIN_SHARE ? best : null;
   }
+  function simShop() {
+    for (let k = 0; k < 15; k++) {
+      const b = Object.keys(RESEARCH).filter(x => S.research[x] < RES_MAX).sort((x, y) => researchCost(x) - researchCost(y))[0];
+      if (!b || !(S.money > 2 * researchCost(b)) || !buyResearch(b)) break;
+    }
+    if (gensOn() < GEN_ON) { const k = ['luft', 'blitz', 'arzt', 'eisen'].find(x => !S.generals.some(g => g.k === x)); if (k) hireGeneral(k); }
+  }
+  // battles = the player's own attacks; defences are counted apart (defLost: countries lost to counter-attacks)
   function simCampaign(name, { seed = 1, maxMonths = 200, trace = null } = {}) {
     const keepS = S, keepRand = Math.random;
     Math.random = mulberry32(((seed | 0) || 1) * 7919);
     simRun = true;
     try {
       newGame(C.findIndex(c => c.n === name));
-      let battles = 0, months = 0, stall = 0, maxStall = 0;
+      let battles = 0, wins = 0, months = 0, stall = 0, maxStall = 0, defenses = 0, defLost = 0;
       while (months < maxMonths && !S.over && !S.superpower) {
         const n0 = terrOf(S.P).length;
-        const row = trace && { m: months, n0, army: Math.round(strength(S.pools[S.P].m, S.pools[S.P].t)) };
+        simShop();
+        const row = trace && { m: months, n0, army: Math.round(strength(S.pools[S.P].m, S.pools[S.P].t)), money: +S.money.toFixed(2), res: Object.values(S.research).join('') };
         const f = simPick(row);
         if (f) {
           const R = runBattle(frontSpec(f, bestTactic(f.terrain), 'all', seed * 100000 + months)), res = resolveAttack(f, R); battles++;
+          if (R.winner === 0) wins++;
           if (row) Object.assign(row, { f: C[f.t].n + (f.kind === 'capital' ? '*' : ''), share: Math.round(f.est.share * 100) / 100, win: R.winner === 0, got: res.conquered.length });
         }
         if (!S.superpower) {
           const { defense, events } = endMonth();
           if (row && events.some(e => e.kind === 'annex')) row.annex = true;
           if (defense) {
-            const d = resolveDefense(defense, runBattle(defenseSpec(defense, 'halten', seed * 100000 + months + 50000))); battles++;
+            const d = resolveDefense(defense, runBattle(defenseSpec(defense, 'halten', seed * 100000 + months + 50000))); defenses++;
+            if (d.lost) defLost++;
             if (row) row.def = C[defense.o].n + '>' + C[defense.t].n + (d.lost ? ' LOST' : ' held');
           }
         } else S.turn++;
@@ -954,7 +979,8 @@ table.mil tr.zero td { color: var(--dim); }
         stall = terrOf(S.P).length > n0 ? 0 : stall + 1;
         maxStall = Math.max(maxStall, stall);
       }
-      return { battles, months, reached60: !!S.superpower, maxStall, lands: terrOf(S.P).length };
+      return { battles, wins, months, reached60: !!S.superpower, maxStall, lands: terrOf(S.P).length, defenses, defLost,
+        research: { ...S.research }, generals: S.generals.map(g => g.k), abilities: S.abilities.slice() };
     } finally {
       Math.random = keepRand; simRun = false;
       S = keepS; terrCache = null;
@@ -1052,6 +1078,7 @@ table.mil tr.zero td { color: var(--dim); }
     const last = ts.length <= 1;
     let removed;
     if (last) { removed = { ...Pp.m }; if (prev === S.P) KEYS.forEach(k => { Pp.m[k] = 0; }); }
+    else if (prev === S.P) removed = zero(); // the player's front army already bled in the defence battle
     else {
       const s = Math.min(0.6, 0.5 * budEff(tgt) / ownerBud(prev) + 0.08);
       removed = scaleM(Pp.m, s);
