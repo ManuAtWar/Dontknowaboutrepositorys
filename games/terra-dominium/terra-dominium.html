@@ -747,20 +747,22 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
   const bossOpen = o => !!(S.boss[o] && S.boss[o].until >= S.turn);
   const bestTactic = ter => Object.keys(TACTICS).find(k => TACTICS[k].strong.includes(ter)) || 'keil';
 
-  // a war-island without any front gets just enough landing ships for the nearest sea route
+  // a war-island without any front gets just enough landing ships for the nearest sea route;
+  // true only if ships were added (nothing helps when the nearest foreign coast is beyond the 7000 km cap)
   function islandLift() {
     const P = S.P, m = S.pools[P].m;
     let md = Infinity;
     for (const i of terrOf(P)) if (COAST[i]) for (let t = 0; t < N; t++) if (S.owner[t] !== P && COAST[t]) md = Math.min(md, dist(i, t));
-    if (!isFinite(md)) return false;
+    if (!isFinite(md) || md > 7000) return false;
     const need = Math.pow(Math.max(0, md - 400 - 1100 * Math.min(3, m.cv || 0)) / 45, 2) + U.amph.w; // seaRaw for seaRange >= md
     const raw = seaRaw(m);
-    if (raw < need) m.amph = (m.amph || 0) + Math.ceil((need - raw) / U.amph.w);
+    if (raw >= need) return false;
+    m.amph = (m.amph || 0) + Math.ceil((need - raw) / U.amph.w);
     return true;
   }
 
   // fronts without estimate: every reachable foreign country, plus the capital of each multi-country realm we border
-  function frontList() {
+  function frontList(lifted = false) {
     terrCache = null;
     const P = S.P, out = [], caps = new Set(), bosses = bossList();
     const mk = (t, kind, o, rtype) => {
@@ -777,7 +779,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
       out.push(mk(t, 'country', o, r.type));
       if (!caps.has(o) && terrOf(o).length > 1) { caps.add(o); out.push(mk(realmCapital(o), 'capital', o, r.type)); }
     }
-    if (!out.length && terrOf(P).length && islandLift()) return frontList();
+    if (!out.length && !lifted && terrOf(P).length && islandLift()) return frontList(true);
     return out;
   }
   // opt.stage (default 'all'), opt.est === false skips the test battles
@@ -819,6 +821,8 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
     const P = S.P, o = front.owner, t = front.t, D = S.pools[o], A = S.pools[P];
     const out = { conquered: [], loot: zero(), stars: 0 };
     if (!D || S.owner[t] !== o) return out; // front is out of date
+    // a boss capital before the won border battle cannot be attacked, whatever the front object says
+    if (front.kind === 'capital' && isBoss(o) && !bossOpen(o)) { out.locked = true; return out; }
     const defM = front.kind === 'capital' ? { ...D.m } : scaleM(D.m, deployShare(o, t));
     const boss = front.kind === 'country' && isBoss(o);
     subLoss(A.m, R.lossA || {});
@@ -878,7 +882,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
     const P = S.P, by = new Map();
     for (const t of terrOf(P)) for (const n of NB[t]) {
       const o = S.owner[n];
-      if (o === P || !S.pools[o]) continue;
+      if (o === P || !S.pools[o] || atCap(o)) continue;
       if (S.counter[o] != null && S.turn - S.counter[o] < COUNTER_GAP) continue;
       if (!by.has(o) || (by.get(o) === P && t !== P)) by.set(o, t);
     }
@@ -888,6 +892,7 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
   }
   // raw battle power of a unit table (the measure makeBattle sizes the armies with)
   const simPower = (m, t, isDef, pop) => { const r = sideRaw(unitTable(m), t, isDef, pop); return UT.reduce((s, k) => s + r[k], 0); };
+  const atCap = o => terrOf(o).length >= Math.floor(AI_CAP * N);
   const borderOf = (o, t) => [...NB[t]].find(n => S.owner[n] === o);
 
   function endMonth() {
@@ -965,7 +970,8 @@ details.sp-more[open] > summary::after { content: ' ▴'; }
     subLoss(A.m, R.lossA || {});
     subLoss(D.m, R.lossD || {});
     countBattle(R, t);
-    const lost = R.winner === 0;
+    // an attacker at the 20 % cap cannot hold another country: its victory only bleeds the defender
+    const lost = R.winner === 0 && !atCap(o);
     if (lost) { S.stats.losses++; conquer(o, t, false); log('bad', `${C[o].n} hat ${C[t].n} von dir erobert!`); }
     else { S.stats.wins++; log('good', `${C[t].n} hat den Angriff von ${C[o].n} abgewehrt.`); }
     checkEnd();

@@ -231,3 +231,67 @@ test('Österreich erreicht 60 %', { timeout: 600000 }, async () => {
   assert.deepEqual(g.errors, []);
   await g.close();
 });
+
+test('Fix: keine Front und keine Küste in Reichweite – fronts() bricht nicht ab', async () => {
+  const g = await game('Kiribati');
+  const r = await g.page.evaluate(() => {
+    // nur Kiribati und ein weit entferntes Land behalten ihre Küste: der nächste Seeweg liegt über 7000 km
+    const C = __td.C, ki = __td.idx('Kiribati'), pt = __td.idx('Portugal'), co = window.TD_DATA.coast;
+    C.forEach((c, t) => { if (t !== ki && t !== pt) co[t] = 0; });
+    try { const f = __td.camp.fronts({ est: false }); return { ok: true, n: f.length, amph: __td.S.pools[ki].m.amph }; }
+    catch (e) { return { ok: false, err: e.message }; }
+  });
+  console.log('Ohne Seeweg', JSON.stringify(r));
+  assert.equal(r.ok, true, r.err);
+  assert.equal(r.n, 0);
+  await g.close();
+});
+
+test('Fix: Reich an der 20-%-Grenze greift den Spieler nicht an', async () => {
+  const g = await game('Österreich');
+  await g.page.evaluate(fakeRIn);
+  const r = await g.page.evaluate(() => {
+    const S = __td.S, C = __td.C, N = C.length, de = __td.idx('Deutschland'), cap = Math.floor(0.2 * N);
+    const near = new Set(['Österreich', 'Schweiz', 'Liechtenstein', 'Italien', 'Slowenien', 'Ungarn', 'Slowakei', 'Tschechien']);
+    C.map((c, t) => t).filter(t => t !== de && !near.has(C[t].n)).slice(0, cap - 1).forEach(t => { S.owner[t] = de; delete S.pools[t]; });
+    let warnDe = 0, max = 0;
+    for (let k = 0; k < 40; k++) {
+      const { events } = __td.camp.endMonth();
+      warnDe += events.filter(e => e.kind === 'warn' && e.o === de).length;
+      max = Math.max(max, S.owner.filter(o => o === de).length);
+    }
+    const res = __td.camp.resolveDefense({ o: de, t: S.P }, __fakeR(0));
+    return { warnDe, max, cap, lost: res.lost, after: S.owner.filter(o => o === de).length, home: S.owner[S.P] === S.P };
+  });
+  console.log('Gedeckelt', JSON.stringify(r));
+  assert.equal(r.warnDe, 0);
+  assert.ok(r.max <= r.cap && r.after <= r.cap, JSON.stringify(r));
+  assert.equal(r.lost, false);
+  assert.equal(r.home, true);
+  assert.deepEqual(g.errors, []);
+  await g.close();
+});
+
+test('Fix: gesperrte Boss-Hauptstadt kann nicht erobert werden', async () => {
+  const g = await game('Kanada');
+  await g.page.evaluate(fakeRIn);
+  const r = await g.page.evaluate(() => {
+    const S = __td.S, i = __td.idx, us = i('USA'), cam = __td.camp;
+    ['Mexiko', 'Kuba', 'Guatemala'].forEach(n => { S.owner[i(n)] = us; });
+    const cap = cam.fronts({ est: false }).find(f => f.kind === 'capital' && f.owner === us);
+    const b0 = S.stats.battles;
+    const res1 = cam.resolveAttack(cap, __fakeR(0));
+    const res2 = cam.resolveAttack({ ...cap, locked: false }, __fakeR(0)); // ein veraltetes Front-Objekt zählt nicht
+    return { locked: cap.locked, r1: res1, r2: { locked: res2.locked, n: res2.conquered.length }, usOwns: S.owner[us] === us, battles: S.stats.battles - b0 };
+  });
+  console.log('Gesperrt', JSON.stringify({ ...r, r1: { locked: r.r1.locked, n: r.r1.conquered.length, stars: r.r1.stars } }));
+  assert.equal(r.locked, true);
+  assert.equal(r.r1.locked, true);
+  assert.deepEqual(r.r1.conquered, []);
+  assert.equal(r.r1.stars, 0);
+  assert.deepEqual(r.r2, { locked: true, n: 0 });
+  assert.equal(r.usOwns, true);
+  assert.equal(r.battles, 0);
+  assert.deepEqual(g.errors, []);
+  await g.close();
+});
