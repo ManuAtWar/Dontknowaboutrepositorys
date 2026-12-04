@@ -149,9 +149,10 @@ test('Verteidigung', async () => {
   assert.equal(await g.page.locator('#defense [data-tac]').count(), 4);
   await g.page.click('#defense [data-tac="welle"]');
   assert.equal(await g.page.textContent('#defGo'), 'Verteidigen');
+  await g.page.waitForTimeout(500); // a tap in the first 0,4 s is ignored (double tap on "Weiter")
   await g.page.click('#defGo');
   await playToResult(g.page);
-  assert.ok(['Sieg', 'Niederlage'].includes(await g.page.textContent('#btResult .outcome')));
+  assert.ok(['Sieg', 'Niederlage', 'Gehalten'].includes(await g.page.textContent('#btResult .outcome')));
   await g.page.click('#btDone');
   await waitFor(g.page, () => document.querySelector('#battle').hidden && !__td.busy);
   assert.equal(await g.page.evaluate(() => __td.S.turn), 1);
@@ -203,6 +204,7 @@ test('Navigationsknöpfe', async () => {
   await g.page.click('#menu [data-cfg="speed"][data-v="2"]');
   assert.equal(await g.page.evaluate(() => __td.CFG.speed), 2);
   await g.page.click('#menuNew');
+  await g.page.click('#menuNew'); // second tap confirms
   assert.ok(await g.page.isVisible('#start'));
   assert.equal(await g.page.evaluate(() => document.documentElement.scrollWidth), 390);
   assert.deepEqual(g.errors, []);
@@ -244,5 +246,176 @@ test('Keine Schätzungen, solange die Vorbereitung offen ist', async () => {
   await waitFor(g.page, () => __td.estCalls > 0, 5000);
   await g.page.waitForTimeout(1500);
   assert.ok(await g.page.evaluate(n => __td.estCalls > n, n1));
+  await g.close();
+});
+
+// ---------- fixes of the final review ----------
+// starts a battle on the first open front and plays it to the result screen
+const battleToResult = async page => {
+  await openFront(page);
+  await page.click('#prepGo');
+  await playToResult(page);
+};
+
+test('Menü: „Neues Spiel“ fragt nach, zweites Tippen bestätigt', async () => {
+  const g = await openGame({ width: 390, height: 844 });
+  await startAs(g.page, 'Österreich');
+  await g.page.click('#bnav [data-nav="menu"]');
+  await g.page.click('#menuNew');
+  assert.equal(await g.page.textContent('#menuNew'), 'Wirklich neu starten? Spielstand geht verloren');
+  assert.equal(await g.page.isVisible('#start'), false);
+  assert.ok(await g.page.evaluate(() => !!localStorage.getItem('terra-dominium-v3') && !!__td.S));
+  // after 3 s the button is back to normal and needs two taps again
+  await g.page.waitForTimeout(3300);
+  assert.equal(await g.page.textContent('#menuNew'), 'Neues Spiel');
+  await g.page.click('#menuNew');
+  assert.equal(await g.page.isVisible('#start'), false);
+  await g.page.click('#menuNew');
+  assert.ok(await g.page.isVisible('#start'));
+  assert.equal(await g.page.evaluate(() => localStorage.getItem('terra-dominium-v3')), null);
+  assert.deepEqual(g.errors, []);
+  await g.close();
+});
+
+test('Verteidigungsfenster: nur „Verteidigen“ startet, Hintergrund und Esc nicht', async () => {
+  const g = await openGame();
+  await startAs(g.page, 'Österreich');
+  await g.page.evaluate(() => { const S = __td.S; S.warn = { o: __td.idx('Deutschland'), t: S.P }; S.autoBuy = false; });
+  await g.page.evaluate(() => __td.endTurn());
+  await waitFor(g.page, () => !document.querySelector('#modal').hidden && document.querySelector('#defense'));
+  assert.equal(await g.page.isVisible('#modalX'), false);
+  // a double tap right after opening: ignored
+  await g.page.click('#defGo');
+  await g.page.mouse.click(5, 5); // backdrop
+  await g.page.keyboard.press('Escape');
+  await g.page.waitForTimeout(300);
+  const st = await g.page.evaluate(() => ({ def: !!document.querySelector('#defense'), battle: !document.querySelector('#battle').hidden }));
+  assert.deepEqual(st, { def: true, battle: false });
+  await g.page.waitForTimeout(400);
+  await g.page.click('#defense [data-tac="welle"]');
+  await g.page.click('#defGo');
+  await waitFor(g.page, () => !document.querySelector('#battle').hidden);
+  assert.match(await g.page.textContent("#btTac"), /Taktik: Infanteriewelle/);
+  assert.equal(await g.page.isVisible('#modalX'), false); // modal closed
+  assert.deepEqual(g.errors, []);
+  await g.close();
+});
+
+test('Neu laden auf dem Ergebnisbildschirm: kein Gratis-Kampf, Verteidigung bleibt fällig', async () => {
+  const g = await openGame();
+  await startAs(g.page, 'Österreich');
+  await g.page.evaluate(() => { const S = __td.S; S.warn = { o: __td.idx('Deutschland'), t: S.P }; });
+  await battleToResult(g.page);
+  const before = await g.page.evaluate(() => { const s = JSON.parse(localStorage.getItem('terra-dominium-v3')); return { turn: s.turn, pend: s.pendEnd, battles: s.stats.battles }; });
+  assert.deepEqual(before, { turn: 0, pend: true, battles: 1 });
+  await g.page.reload(); await g.page.waitForFunction(() => window.__td);
+  await g.page.click('#resume');
+  // the month ends at once: next month, and the warned defence opens
+  await waitFor(g.page, () => !document.querySelector('#modal').hidden && document.querySelector('#defense'));
+  const s1 = await g.page.evaluate(() => ({ turn: __td.S.turn, pend: __td.S.pendEnd, def: __td.S.pendDef && __td.C[__td.S.pendDef.o].n }));
+  assert.deepEqual(s1, { turn: 1, pend: false, def: 'Deutschland' });
+  // reload during the defence window: it is still due
+  await g.page.reload(); await g.page.waitForFunction(() => window.__td);
+  await g.page.click('#resume');
+  await waitFor(g.page, () => !document.querySelector('#modal').hidden && document.querySelector('#defense'));
+  assert.equal(await g.page.evaluate(() => __td.S.turn), 1);
+  await g.page.waitForTimeout(500);
+  await g.page.click('#defGo');
+  await playToResult(g.page);
+  assert.equal(await g.page.evaluate(() => JSON.parse(localStorage.getItem('terra-dominium-v3')).pendDef), null);
+  await g.page.click('#btDone');
+  await waitFor(g.page, () => document.querySelector('#battle').hidden && !__td.busy);
+  // and once more: a reload now neither repeats the defence nor ends another month
+  await g.page.reload(); await g.page.waitForFunction(() => window.__td);
+  await g.page.click('#resume');
+  await g.page.waitForTimeout(800);
+  assert.deepEqual(await g.page.evaluate(() => ({ turn: __td.S.turn, def: !!document.querySelector('#defense') })), { turn: 1, def: false });
+  assert.deepEqual(g.errors, []);
+  await g.close();
+});
+
+test('Angreifer an der 20-%-Grenze: Verteidigung zeigt „Gehalten“', async () => {
+  const g = await openGame();
+  await startAs(g.page, 'Österreich', { history: false });
+  await g.page.evaluate(() => {
+    const S = __td.S, de = __td.idx('Deutschland'), N = __td.C.length, cap = Math.floor(0.2 * N);
+    // a few above the cap, in case an AI war takes one of them this month
+    let n = 1; for (let t = 0; t < N && n < cap + 5; t++) if (S.owner[t] === t && t !== S.P && t !== de) { S.owner[t] = de; n++; }
+    S.warn = { o: de, t: S.P }; S.autoBuy = false;
+    __td.endTurn();
+  });
+  await waitFor(g.page, () => !document.querySelector('#modal').hidden && document.querySelector('#defense'));
+  await g.page.waitForTimeout(500);
+  await g.page.click('#defGo');
+  await waitFor(g.page, () => !document.querySelector('#battle').hidden);
+  await g.page.evaluate(() => __td.sim.battleResult(__td.TB, 0, false)); // the attacker wins the field; the next frame shows the result
+  await waitFor(g.page, () => !document.querySelector('#btResult').hidden);
+  const r = await g.page.evaluate(() => ({ head: document.querySelector('#btResult .outcome').textContent, cls: document.querySelector('#btResult .outcome').className,
+    sub: document.querySelector('#btResult .sub').textContent, own: __td.S.owner[__td.S.P] === __td.S.P, wins: __td.S.stats.wins, losses: __td.S.stats.losses }));
+  assert.equal(r.head, 'Gehalten');
+  assert.match(r.cls, /\bwin\b/);
+  assert.equal(r.sub, 'Der Angreifer ist zu ausgedehnt, um Österreich zu halten.');
+  assert.equal(r.own, true);
+  assert.equal(r.wins, 1);
+  assert.equal(r.losses, 0);
+  assert.deepEqual(g.errors, []);
+  await g.close();
+});
+
+test('Spiel beendet: Fronten zeigen die Bilanz mit „Neues Spiel“, Start nennt das Spiel beendet', async () => {
+  const g = await openGame({ width: 390, height: 844 });
+  await startAs(g.page, 'Österreich');
+  await g.page.evaluate(() => { const S = __td.S; S.over = true; S.won = false; S.owner.forEach((_, t) => { if (S.owner[t] === S.P) S.owner[t] = __td.idx('Deutschland'); }); __td.setTab('fronts'); });
+  const txt = await g.page.textContent('#fronts');
+  assert.ok(txt.includes('Dein Reich ist gefallen'), txt);
+  assert.ok(!txt.includes('Keine Front erreichbar'), txt);
+  assert.ok(!txt.includes('Unter Menü'), txt);
+  assert.equal(await g.page.locator('#btnWait').count(), 0);
+  await g.page.evaluate(() => { localStorage.setItem('terra-dominium-v3', JSON.stringify(__td.S)); });
+  await g.page.reload(); await g.page.waitForFunction(() => window.__td);
+  const resume = await g.page.textContent('#resume');
+  assert.match(resume, /^Beendetes Spiel ansehen: Österreich · Niederlage/);
+  assert.doesNotMatch(resume, /fortsetzen/);
+  await g.page.click('#resume');
+  await g.page.waitForSelector('#overNew');
+  await g.page.click('#overNew');
+  assert.ok(await g.page.isVisible('#start'));
+  assert.equal(await g.page.evaluate(() => localStorage.getItem('terra-dominium-v3')), null);
+  // a won game: victory summary
+  await startAs(g.page, 'Österreich');
+  await g.page.evaluate(() => { const S = __td.S; S.over = true; S.won = true; S.celebrated = { super: true, world: true }; S.owner.forEach((_, t) => { S.owner[t] = S.P; }); __td.setTab('fronts'); });
+  assert.ok((await g.page.textContent('#fronts')).includes('Weltherrschaft!'));
+  assert.equal(await g.page.locator('#overNew').count(), 1);
+  assert.equal(await g.page.evaluate(() => document.documentElement.scrollWidth), 390);
+  assert.deepEqual(g.errors, []);
+  await g.close();
+});
+
+test('Monatsnachrichten: Lieferung und Nachrüstung als eine kurze Zeile, Einzelheiten im Bericht', async () => {
+  const g = await openGame();
+  await startAs(g.page, 'Deutschland', { history: false });
+  await g.page.evaluate(() => { __td.S.autoBuy = true; __td.S.money = 10; __td.S.warn = null; __td.endTurn(); });
+  await waitFor(g.page, () => !__td.busy, 30000);
+  await g.page.waitForTimeout(2500); // last month's news are through
+  // every ticker line of the month (the ticker keeps only the newest few)
+  await g.page.evaluate(() => {
+    window.__tk = [];
+    new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.classList && n.classList.contains('tk')) __tk.push(n.textContent); })))
+      .observe(document.querySelector('#ticker'), { childList: true });
+    __td.S.warn = null; __td.endTurn();
+  });
+  await waitFor(g.page, () => !__td.busy, 30000);
+  await g.page.waitForTimeout(6000);
+  const r = await g.page.evaluate(() => ({ tk: __tk,
+    log: __td.S.log.filter(e => e.turn === 1).map(e => e.text) }));
+  console.log('Ticker', JSON.stringify(r.tk));
+  assert.ok(r.tk.some(t => /Einnahmen \+.* · Nachschub: 1 Lieferung eingetroffen|Einnahmen \+.* · Nachschub: \d+ Lieferungen eingetroffen/.test(t)), JSON.stringify(r.tk));
+  assert.ok(!r.tk.some(t => /^Lieferung:|^Automatisch nachgerüstet/.test(t)), JSON.stringify(r.tk));
+  assert.ok(r.tk.every(t => t.length < 140), JSON.stringify(r.tk));
+  // the AI wars of the month: one line, not one per war
+  assert.ok(r.tk.filter(t => / erobert /.test(t)).length <= 1, JSON.stringify(r.tk));
+  assert.ok(r.tk.length <= 4, JSON.stringify(r.tk));
+  assert.ok(r.log.some(t => t.startsWith('Lieferung:')) && r.log.some(t => t.startsWith('Automatisch nachgerüstet')), JSON.stringify(r.log));
+  assert.deepEqual(g.errors, []);
   await g.close();
 });

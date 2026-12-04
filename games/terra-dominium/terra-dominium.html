@@ -209,7 +209,7 @@ table.mil tr.zero td { color: var(--dim); }
 #resumeBox { margin-top: 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 
 .sheet { position: relative; width: 100%; max-width: 640px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 22px 22px 20px; box-shadow: 0 20px 60px rgba(0,0,0,.5); margin: auto 0; min-width: 0; }
-.sheet .x { position: absolute; right: 10px; top: 10px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel-2); cursor: pointer; font-size: 18px; }
+.sheet .x { position: absolute; z-index: 2; right: 10px; top: 10px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel-2); cursor: pointer; font-size: 18px; }
 .sheet h2 { font-family: var(--f-display); font-weight: 700; font-size: 26px; margin: 0 40px 4px 0; line-height: 1.1; text-wrap: balance; }
 .sheet .sub { color: var(--muted); margin: 0 0 12px; }
 .outcome { font-family: var(--f-display); font-weight: 700; font-size: 20px; letter-spacing: .03em; margin: 14px 0 6px; }
@@ -315,6 +315,7 @@ table.mil tr.zero td { color: var(--dim); }
 #celebrate { text-align: center; padding: 6px 0 2px; }
 #celebrate .cel-burst { font-size: 54px; line-height: 1; color: var(--gold); text-shadow: 0 0 24px rgba(240,180,60,.55); animation: celPop .7s cubic-bezier(.2,1.6,.4,1) both; }
 #celebrate h2 { font-size: clamp(30px, 9vw, 44px); color: var(--gold); margin: 6px 0 4px; letter-spacing: .02em; animation: celPop .7s .12s cubic-bezier(.2,1.6,.4,1) both; }
+#celebrate .cel-burst, #celebrate h2 { pointer-events: none; } /* decoration only: never covers the × */
 #celebrate .sub { margin-left: auto; margin-right: auto; max-width: 34em; }
 #celebrate .kv { text-align: left; margin: 14px 0; }
 #celebrate .cel-t { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 4px 0 14px; }
@@ -826,9 +827,9 @@ table.mil tr.zero td { color: var(--dim); }
     subLoss(A.m, playerLoss(R.lossA || {}));
     subLoss(D.m, R.lossD || {});
     countBattle(R, t);
-    if (R.winner !== 0) {
     // the month's battle is fought: the month must end, also after a reload on the result screen (no free second battle)
     S.pendEnd = true;
+    if (R.winner !== 0) {
       S.stats.losses++;
       log('bad', `Angriff auf ${front.kind === 'capital' ? 'die Hauptstadt ' : ''}${C[t].n} gescheitert.`);
       save();
@@ -893,9 +894,6 @@ table.mil tr.zero td { color: var(--dim); }
   // raw battle power of a unit table (the measure makeBattle sizes the armies with)
   const simPower = (m, t, isDef, pop) => { const r = sideRaw(unitTable(m), t, isDef, pop); return UT.reduce((s, k) => s + r[k], 0); };
   const atCap = o => terrOf(o).length >= Math.floor(AI_CAP * N);
-  const borderOf = (o, t) => [...NB[t]].find(n => S.owner[n] === o);
-
-  function endMonth() {
 
   // underdog help: a realm that has conquered nothing for FV_WAIT months gets volunteers every month, enough to close
   // FV_STEP × (months beyond the wait) of the gap to FV_TARGET × the weakest reachable front (the defender's own mix of
@@ -922,6 +920,9 @@ table.mil tr.zero td { color: var(--dim); }
     Object.keys(mix).forEach(key => { const n = roundUnit(key, mix[key] * x); if (n > 0) { A.m[key] = roundUnit(key, (A.m[key] || 0) + n); got[key] = n; } });
     return Object.keys(got).length ? got : null;
   }
+  const borderOf = (o, t) => [...NB[t]].find(n => S.owner[n] === o);
+
+  function endMonth() {
     terrCache = null;
     const events = [], P = S.P, supply = { n: 0, cost: 0 };
     S.pendEnd = false;
@@ -959,13 +960,6 @@ table.mil tr.zero td { color: var(--dim); }
         events.push({ type: 'good', kind: 'annex', t, text: `${C[t].n} schließt sich deinem Reich an.` });
       }
     }
-    // 4. bosses recover once their 3 months are over
-    Object.keys(S.boss).forEach(o => { if (S.turn >= S.boss[o].until || !S.pools[o]) delete S.boss[o]; });
-    // 5. counter-attack: last month's warning becomes the attack, otherwise maybe a new warning
-    let defense = null;
-    if (S.warn) {
-      const w = S.warn; S.warn = null;
-      if (S.pools[w.o] && S.owner[w.t] === P && borderOf(w.o, w.t) != null) { defense = { o: w.o, t: w.t }; S.counter[w.o] = S.turn; }
     // 3b. months without a conquest; a small realm gets volunteers after FV_WAIT of them
     S.barren = S.gain ? 0 : (S.barren || 0) + 1; S.gain = false;
     const vol = volunteers();
@@ -973,14 +967,21 @@ table.mil tr.zero td { color: var(--dim); }
       const n = Math.round(KEYS.reduce((s, key) => s + (vol[key] ? (key === 'sol' || key === 'res' ? vol[key] * 1000 : vol[key]) : 0), 0));
       events.push({ type: 'good', kind: 'volunteers', text: `Freiwillige aus aller Welt schließen sich dir an: +${nf0.format(n)} Mann und Gerät (${S.barren} Monate ohne Eroberung).` });
     }
+    // 4. bosses recover once their 3 months are over
+    Object.keys(S.boss).forEach(o => { if (S.turn >= S.boss[o].until || !S.pools[o]) delete S.boss[o]; });
+    // 5. counter-attack: last month's warning becomes the attack, otherwise maybe a new warning
+    let defense = null;
+    if (S.warn) {
+      const w = S.warn; S.warn = null;
+      if (S.pools[w.o] && S.owner[w.t] === P && borderOf(w.o, w.t) != null) { defense = { o: w.o, t: w.t }; S.counter[w.o] = S.turn; }
     } else if (Math.random() < COUNTER_P) {
       const c = counterCandidate();
       if (c) { S.warn = c; events.push({ type: 'bad', kind: 'warn', o: c.o, t: c.t, text: `⚠ ${C[c.o].n} zieht Truppen an deiner Grenze zu ${C[c.t].n} zusammen.` }); }
     }
     checkEnd(events);
-    // 6.
     // the defence is fought after the month's news; kept in the save so a reload does not skip it
     S.pendDef = defense && !S.over ? defense : null;
+    // 6.
     S.turn++;
     events.forEach(e => log(e.type, e.text));
     save();
@@ -1011,13 +1012,14 @@ table.mil tr.zero td { color: var(--dim); }
     subLoss(A.m, R.lossA || {});
     subLoss(D.m, playerLoss(R.lossD || {}));
     countBattle(R, t);
-    // an attacker at the 20 % cap cannot hold another country: its victory only bleeds the defender
-    const lost = R.winner === 0 && !atCap(o);
+    // an attacker at the 20 % cap cannot hold another country: its victory only bleeds the defender (the country is held)
+    const lost = R.winner === 0 && !atCap(o), held = R.winner === 0 && !lost;
     if (lost) { S.stats.losses++; conquer(o, t, false); log('bad', `${C[o].n} hat ${C[t].n} von dir erobert!`); }
+    else if (held) { S.stats.wins++; log('good', `${C[t].n} ist gehalten: ${C[o].n} ist zu ausgedehnt, um es zu halten.`); }
     else { S.stats.wins++; log('good', `${C[t].n} hat den Angriff von ${C[o].n} abgewehrt.`); }
     checkEnd();
     save();
-    return { lost };
+    return { lost, held, att: o };
   }
 
   // headless campaign: a simple player. Every month it attacks the front with good chances and the biggest prize
@@ -1077,6 +1079,7 @@ table.mil tr.zero td { color: var(--dim); }
         if (!S.superpower) {
           const { defense, events } = endMonth();
           if (row && events.some(e => e.kind === 'annex')) row.annex = true;
+          if (events.some(e => e.kind === 'volunteers')) { volunteers++; if (row) row.vol = true; }
           if (defense) {
             const d = resolveDefense(defense, runBattle(defenseSpec(defense, 'halten', seed * 100000 + months + 50000))); defenses++;
             if (d.lost) defLost++;
@@ -1085,10 +1088,10 @@ table.mil tr.zero td { color: var(--dim); }
         } else S.turn++;
         if (row) { row.n1 = terrOf(S.P).length; trace.push(row); }
         months++;
+        if (firstGain < 0 && terrOf(S.P).length > n0) firstGain = months;
         stall = terrOf(S.P).length > n0 ? 0 : stall + 1;
         maxStall = Math.max(maxStall, stall);
       }
-          if (events.some(e => e.kind === 'volunteers')) { volunteers++; if (row) row.vol = true; }
       return { battles, wins, months, reached60: !!S.superpower, maxStall, lands: terrOf(S.P).length, defenses, defLost, firstGain, volunteers,
         research: { ...S.research }, generals: S.generals.map(g => g.k), abilities: S.abilities.slice() };
     } finally {
@@ -1097,7 +1100,6 @@ table.mil tr.zero td { color: var(--dim); }
     }
   }
 
-        if (firstGain < 0 && terrOf(S.P).length > n0) firstGain = months;
   // =====================================================================
   //  COMBAT
   // =====================================================================
@@ -1185,6 +1187,7 @@ table.mil tr.zero td { color: var(--dim); }
   // capture: the AI winner takes over part of it (the player gets the loot of resolveAttack instead)
   function conquer(att, tgt, capture = true) {
     const prev = S.owner[tgt], Pp = S.pools[prev];
+    if (att === S.P) S.gain = true; // a conquest this month: the volunteers' clock (S.barren) starts over
     const ts = terrOf(prev);
     const last = ts.length <= 1;
     let removed;
@@ -1196,7 +1199,6 @@ table.mil tr.zero td { color: var(--dim); }
       KEYS.forEach(k => { Pp.m[k] = roundUnit(k, Pp.m[k] - removed[k]); });
     }
     setOwner(tgt, att);
-    if (att === S.P) S.gain = true; // a conquest this month: the volunteers' clock (S.barren) starts over
     if (att === S.P) unlockAbility(tgt);
     if (S.fort[tgt]) { const f = S.fort[tgt]; f.w = Math.max(0, f.w - 1); f.a = Math.max(0, f.a - 1); f.c = Math.max(0, f.c - 1); }
     if (last && prev !== S.P) { delete S.pools[prev]; delete S.boss[prev]; }
@@ -1376,12 +1378,16 @@ table.mil tr.zero td { color: var(--dim); }
   }
 
   const modal = $('#modal'), modalBody = $('#modalBody');
-  let onModalClose = null;
-  function openModal(html, onClose) { modalBody.innerHTML = html; modal.hidden = false; modal.scrollTop = 0; onModalClose = onClose || null; }
-  function closeModal() { modal.hidden = true; modalBody.innerHTML = ''; const f = onModalClose; onModalClose = null; if (f) f(); }
-  $('#modalX').addEventListener('click', closeModal);
-  modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
+  let onModalClose = null, modalLock = false;
+  // lock: the window closes only through its own buttons (no ×, backdrop or Esc)
+  function openModal(html, onClose, lock = false) {
+    modalBody.innerHTML = html; modal.hidden = false; modal.scrollTop = 0; onModalClose = onClose || null;
+    modalLock = lock; $('#modalX').hidden = lock;
+  }
+  function closeModal() { modal.hidden = true; modalBody.innerHTML = ''; modalLock = false; $('#modalX').hidden = false; const f = onModalClose; onModalClose = null; if (f) f(); }
+  $('#modalX').addEventListener('click', () => { if (!modalLock) closeModal(); });
+  modal.addEventListener('click', e => { if (e.target === modal && !modalLock) closeModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden && !modalLock) closeModal(); });
 
   // superpower (60 %) and world domination (100 %): a window once per save game, remembered in the save
   function celebrate() {
@@ -1569,10 +1575,21 @@ table.mil tr.zero td { color: var(--dim); }
         <div class="front-f"><span class="amp amp-w">Chancen werden berechnet …</span><span class="front-loot">${perMonth(f.reward)}</span></div>
         ${f.locked ? `<div class="front-lock">🔒 ${esc(f.lockText)}</div>` : ''}</button>`;
     };
+    if (S.over) {
+      const mine = terrOf(S.P).length;
+      view.innerHTML = `<div class="pane" id="fronts"><div class="pane-h"><h2>Fronten</h2><span class="note">Spiel beendet</span></div>
+        <div class="game-over ${S.won ? 'won' : 'lost'}"><div class="eyebrow">${dateStr(S.turn)}</div>
+        <h3>${S.won ? 'Weltherrschaft!' : 'Dein Reich ist gefallen'}</h3>
+        <p class="sub">${S.won ? `${esc(ownerName(S.P))} beherrscht alle ${N} Länder der Erde – nach ${S.turn} Monaten Krieg.` : `Nach ${S.turn} Monaten ist das letzte Land verloren.`}</p>
+        <div class="kv"><div><div class="k">Länder</div><div class="v">${mine} / ${N}</div></div><div><div class="k">Sterne</div><div class="v">★ ${S.stats.stars || 0}</div></div>
+          <div><div class="k">Siege</div><div class="v">${S.stats.wins}</div></div><div><div class="k">Niederlagen</div><div class="v">${S.stats.losses}</div></div></div>
+        <div class="actions"><button class="btn primary" type="button" id="overNew">Neues Spiel</button></div></div></div>`;
+      $('#overNew').addEventListener('click', newGameFromMenu);
+      return;
+    }
     view.innerHTML = `<div class="pane" id="fronts"><div class="pane-h"><h2>Fronten</h2><span class="note">${list.length} Ziele · eine Schlacht pro Monat</span></div>
-      ${S.over ? '<p class="note warn">Das Spiel ist beendet. Unter Menü startest du ein neues.</p>' : ''}
       <div class="front-list">${list.map(card).join('') || '<div class="front-empty">Keine Front erreichbar. Rüste deine Marine auf oder warte einen Monat ab.</div>'}</div>
-      <div class="actions" style="margin-top:14px"><button class="btn ghost" type="button" id="btnWait" ${S.over ? 'disabled' : ''}>Monat abwarten</button></div></div>`;
+      <div class="actions" style="margin-top:14px"><button class="btn ghost" type="button" id="btnWait">Monat abwarten</button></div></div>`;
     list.forEach((f, i) => { const e = estCached(f, bestTactic(f.terrain), 'all'); if (e) paintEst(i, e); });
     const todo = list.map((f, i) => i).filter(i => !estCached(list[i], bestTactic(list[i].terrain), 'all'));
     const gen = estGen;
@@ -1730,7 +1747,13 @@ table.mil tr.zero td { color: var(--dim); }
     }));
     $('#cfgName').addEventListener('input', e => { CFG.name = e.target.value.slice(0, 28); saveCfg(); renderHud(); });
     $('#cfgSnd').addEventListener('click', () => { toggleSound(); renderView(); });
-    $('#menuNew').addEventListener('click', newGameFromMenu);
+    // two taps: the first one asks (for 3 s), the second one wipes the save
+    const mn = $('#menuNew');
+    mn.addEventListener('click', () => {
+      if (mn.dataset.armed) { newGameFromMenu(); return; }
+      mn.dataset.armed = '1'; mn.textContent = 'Wirklich neu starten? Spielstand geht verloren';
+      setTimeout(() => { if (mn.isConnected) { delete mn.dataset.armed; mn.textContent = 'Neues Spiel'; } }, 3000);
+    });
   }
   function newGameFromMenu() { clearSave(); S = null; closeModal(); renderView(); showStart(); }
 
@@ -1790,14 +1813,17 @@ table.mil tr.zero td { color: var(--dim); }
       <p class="sub">${t === S.P ? 'Dein Kernland verteidigt sich mit allem, was du hast (×1,5).' : 'Es verteidigt die Frontarmee dieses Landes.'} Wähle die Taktik.</p>
       <div class="tacs" role="group" aria-label="Taktik">${Object.keys(TACTICS).map(k => `<button type="button" data-tac="${k}" aria-pressed="${k === tac}"><b>${TACTICS[k].n}</b>${TACTICS[k].strong.includes(ter) ? '<em>stark hier</em>' : ''}</button>`).join('')}</div>
       <p class="tac-desc" id="tacDesc">${esc(TACTICS[tac].desc)}</p>
-      <button class="btn sp-attack amp-y" type="button" id="defGo">Verteidigen</button></div>`, go);
+      <button class="btn sp-attack amp-y" type="button" id="defGo">Verteidigen</button></div>`, null, true);
+    const opened = performance.now();
     modalBody.querySelector('.tacs').addEventListener('click', e => {
       const b = e.target.closest('[data-tac]'); if (!b) return;
       tac = b.dataset.tac;
       modalBody.querySelectorAll('[data-tac]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.tac === tac)));
       $('#tacDesc').textContent = TACTICS[tac].desc;
     });
-    $('#defGo').addEventListener('click', closeModal); // closing the window (also ×) starts the defence
+    // only "Verteidigen" starts the defence; the window cannot be dismissed, and a tap within 0,4 s of opening
+    // (the second half of a double tap on "Weiter") is ignored so the tactic can still be chosen
+    $('#defGo').addEventListener('click', () => { if (performance.now() - opened < 400) return; closeModal(); go(); });
   }
 
   // =====================================================================
@@ -1813,7 +1839,9 @@ table.mil tr.zero td { color: var(--dim); }
     let old = false;
     try { old = !sv && !!localStorage.getItem('terra-dominium-v2') && !localStorage.getItem('td-v2-note'); if (old) localStorage.setItem('td-v2-note', '1'); } catch (e) { /* ignore */ }
     $('#v2Note').hidden = !old;
-    $('#resumeBox').innerHTML = sv ? `<button class="btn primary" type="button" id="resume">Spiel fortsetzen: ${esc(C[sv.P].n)} · ${dateStr(sv.turn)}</button><span class="note">oder unten ein neues Land wählen</span>` : '';
+    $('#resumeBox').innerHTML = !sv ? '' : sv.over
+      ? `<button class="btn" type="button" id="resume">Beendetes Spiel ansehen: ${esc(C[sv.P].n)} · ${sv.won ? 'Weltherrschaft' : 'Niederlage'} · ${dateStr(sv.turn)}</button><span class="note">Dieses Spiel ist beendet – wähle unten ein neues Land</span>`
+      : `<button class="btn primary" type="button" id="resume">Spiel fortsetzen: ${esc(C[sv.P].n)} · ${dateStr(sv.turn)}</button><span class="note">oder unten ein neues Land wählen</span>`;
     if (sv) $('#resume').addEventListener('click', () => { S = sv; if (!S.fort) initForts(); terrCache = null; startEl.hidden = true; afterStart(); });
     renderList();
   }
@@ -1879,6 +1907,14 @@ table.mil tr.zero td { color: var(--dim); }
     estCache.clear();
     pendTk = [];
     renderAll();
+    if (S.over) { S.pendEnd = false; S.pendDef = null; }
+    // reloaded on the result screen: the month still has to end; reloaded during a defence: it is still due
+    if (S.pendEnd) { monthEnd(); return; }
+    if (S.pendDef) {
+      const d = S.pendDef;
+      if (S.owner[d.t] === S.P && S.pools[d.o]) { openDefense(d, () => { busy = false; renderAll(); flushTk(); celebrate(); }); return; }
+      S.pendDef = null; save();
+    }
     celebrate(); // a superpower reached but never celebrated (older save, window closed by a reload)
   }
   // =====================================================================
@@ -1907,14 +1943,6 @@ table.mil tr.zero td { color: var(--dim); }
     const CAMO = {
       fleck: ['#5f6548', '#3c4a2e', '#1e221a', '#6d5b3c'], multicam: ['#a39a7c', '#7b7254', '#5a5340', '#c4bb98'],
       mtp: ['#8c8461', '#6a6648', '#4b4a35', '#a9a07a'], ru: ['#6b6f50', '#4a4f36', '#2e3223', '#8a8a68'],
-    if (S.over) { S.pendEnd = false; S.pendDef = null; }
-    // reloaded on the result screen: the month still has to end; reloaded during a defence: it is still due
-    if (S.pendEnd) { monthEnd(); return; }
-    if (S.pendDef) {
-      const d = S.pendDef;
-      if (S.owner[d.t] === S.P && S.pools[d.o]) { openDefense(d, () => { busy = false; renderAll(); flushTk(); celebrate(); }); return; }
-      S.pendDef = null; save();
-    }
       cn: ['#5e6a4a', '#3d4a33', '#283126', '#7e7c5d'], ua: ['#6c6f52', '#4c5238', '#30352a', '#8d8a6a'],
       kr: ['#5d6648', '#3f4a33', '#24291f', '#7a6c4e'], jp: ['#5d6a45', '#3f4d30', '#2a2a22', '#77684a'],
       woodland: ['#5a613f', '#3d4a2c', '#262019', '#6e5a3c'], desert: ['#c6b289', '#a8926a', '#8a7350', '#d8c8a0'],
@@ -3338,12 +3366,14 @@ table.mil tr.zero td { color: var(--dim); }
   function endTactical(retreat) {
     const B = TB; if (!B || B.shown) return;
     B.shown = true;
-    const R = B.R, res = R.res, me = B.meta.player, won = (R.winner === 0) === (me === 0);
+    const R = B.R, res = R.res, me = B.meta.player;
     const out = B.resolve(R, !!retreat);
+    // a defence counts by its outcome: a country the attacker cannot hold (20 % cap) is held, not lost
+    const won = out.def ? !out.def.lost : (R.winner === 0) === (me === 0), held = !!(out.def && out.def.held);
     const mine = me ? res.D : res.A, foe = me ? res.A : res.D;
     const lost = n => n > 0 ? '−' + n : '0';
     const rows = TT.filter(k => mine[k].init || foe[k].init).map(k => `<tr><td>${TU[k].n}</td><td class="n">${lost(mine[k].init - mine[k].alive)}</td><td class="n">${lost(foe[k].init - foe[k].alive)}</td></tr>`).join('');
-    const head = retreat ? 'Rückzug' : won ? 'Sieg' : 'Niederlage';
+    const head = retreat ? 'Rückzug' : held ? 'Gehalten' : won ? 'Sieg' : 'Niederlage';
     let sub, lootLine = '', stars = '';
     if (out.res) {
       const r = out.res;
@@ -3354,7 +3384,7 @@ table.mil tr.zero td { color: var(--dim); }
       const ks = KEYS.filter(k => r.loot[k] > 0);
       lootLine = `<p class="loot">Beute: ${ks.length ? ks.map(k => `<b>${fmtUnit(k, r.loot[k])}</b> ${U[k].n}`).join(' · ') : 'keine'}</p>`;
       if (won && !retreat) stars = `<div class="stars" aria-label="${r.stars} von 3 Sternen">${'★'.repeat(r.stars)}${'☆'.repeat(3 - r.stars)}</div>`;
-    } else sub = out.def && out.def.lost ? `${out.place} ist verloren.` : `${out.place} hält stand.`;
+    } else sub = out.def && out.def.lost ? `${out.place} ist verloren.` : held ? `Der Angreifer ist zu ausgedehnt, um ${out.place} zu halten.` : `${out.place} hält stand.`;
     $('#btResult').innerHTML = `<div class="bt-res-in">
       <div class="eyebrow">${esc(B.meta.title)}</div>
       <div class="outcome ${won && !retreat ? 'win' : 'lose'}">${head}</div>${stars}
@@ -3374,7 +3404,7 @@ table.mil tr.zero td { color: var(--dim); }
   // initial screen
   showStart();
   // debugging / testing hook
-  window.__td = { sim: { makeBattle, stepBattle, runBattle, finishBattle, TACTICS, defTactic }, terrain: { TERRAIN, terrainOf }, get TB() { return TB; }, R3, project: (x, y) => R3.project(x, y), get estCalls() { return estCalls; }, get S() { return S; }, get busy() { return busy; }, C,
+  window.__td = { sim: { makeBattle, stepBattle, runBattle, finishBattle, battleResult, TACTICS, defTactic }, terrain: { TERRAIN, terrainOf }, get TB() { return TB; }, R3, project: (x, y) => R3.project(x, y), get estCalls() { return estCalls; }, get S() { return S; }, get busy() { return busy; }, C,
     // tests may edit S.owner directly, so every entry point starts with a fresh territory cache
     camp: Object.fromEntries(Object.entries({ fronts, estimateFront, frontSpec, resolveAttack, endMonth, defenseSpec, resolveDefense, realmCapital, isBoss, simCampaign, terrainOf,
       researchCost, buyResearch, generalCost, hireGeneral, toggleGeneral })

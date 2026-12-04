@@ -118,3 +118,27 @@ test('Weltherrschaft: Fenster, „Neues Spiel“ führt zur Länderwahl', async 
   assert.deepEqual(g.errors, []);
   await g.close();
 });
+
+test('Feierfenster: das × lässt sich antippen', async () => {
+  for (const w of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+    const g = await openGame(w);
+    await startAs(g.page, 'Österreich', { history: false });
+    await g.page.evaluate(() => {
+      const S = __td.S, N = __td.C.length, need = Math.ceil(N * 0.6);
+      let n = 1; for (let t = 0; t < N && n < need; t++) if (S.owner[t] !== S.P) { S.owner[t] = S.P; n++; }
+      S.warn = null; __td.endTurn();
+    });
+    await waitFor(g.page, () => document.querySelector('#celebrate'), 30000);
+    await g.page.waitForTimeout(1000); // the pop animation is over (the burst then lies at full size near the ×)
+    const hit = await g.page.evaluate(() => {
+      const b = document.querySelector('#modalX').getBoundingClientRect();
+      return [[0.5, 0.5], [0.15, 0.5], [0.5, 0.85], [0.85, 0.85]].map(([fx, fy]) => document.elementFromPoint(b.x + b.width * fx, b.y + b.height * fy).id);
+    });
+    assert.deepEqual(hit, ['modalX', 'modalX', 'modalX', 'modalX'], JSON.stringify(w));
+    // a real click: Playwright fails if the burst or the title lies on top of the ×
+    await g.page.click('#modalX', { timeout: 3000 });
+    assert.equal(await g.page.isVisible('#modal'), false);
+    assert.deepEqual(g.errors, []);
+    await g.close();
+  }
+});
