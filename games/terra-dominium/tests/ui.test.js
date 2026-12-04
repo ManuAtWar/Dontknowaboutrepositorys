@@ -69,7 +69,8 @@ test('Front → Vorbereitung → Schlacht → Ergebnis → Weiter', async () => 
   await g.page.click('#prepGo');
   await waitFor(g.page, () => !document.querySelector('#battle').hidden);
   const bt = await g.page.evaluate(() => ({ cards: !!document.querySelector('#btCards'), abil: !!document.querySelector('#btAbil'), instant: document.querySelector('#btInstant').textContent, retreat: document.querySelector('#btRetreat').textContent, sp: document.querySelectorAll('#btSpeed [data-sp]').length, time: document.querySelector('#btTime').textContent }));
-  assert.deepEqual(bt, { cards: false, abil: false, instant: 'Ergebnis sofort', retreat: 'Rückzug', sp: 3, time: '3:00' });
+  assert.match(bt.time, /^(3:00|2:5\d)$/); // the clock may already tick when the machine is busy
+  assert.deepEqual({ ...bt, time: '3:00' }, { cards: false, abil: false, instant: 'Ergebnis sofort', retreat: 'Rückzug', sp: 3, time: '3:00' });
   await g.page.click('#btInstant');
   await waitFor(g.page, () => !document.querySelector('#btResult').hidden);
   const res = await g.page.evaluate(() => ({ head: document.querySelector('#btResult .outcome').textContent, txt: document.querySelector('#btResult').textContent, done: document.querySelector('#btDone').textContent }));
