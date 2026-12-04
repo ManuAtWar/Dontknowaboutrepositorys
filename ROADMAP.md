@@ -19,6 +19,7 @@ Browser-Version (Three.js), schnell testbar, läuft per Doppelklick.
 - [ ] Zombie-Modelle von Mixamo herunterladen und hochladen
 - [ ] Bessere Sounds (echte Aufnahmen statt synthetisch), Musik
 - [ ] Zweite Karte
+- [x] Eigene Geschichte: 5 Tonbänder zum Finden (Die Nachtglocke)
 - [ ] Easter Egg / Hauptquest auf der ersten Karte
 - [ ] Speicherbare Fortschritte (Klassen-Level wie in Killing Floor)
 
@@ -70,3 +71,4 @@ Browser-Version (Three.js), schnell testbar, läuft per Doppelklick.
 | 26.11.2026 | Ladesystem für echte animierte Zombie-Modelle eingebaut |
 | 03.12.2026 | Neue Zombie-Designs mit Outfits und Kriechern, schlauere KI, echte Nachladeanimationen |
 | 04.12.2026 | Echte Fototexturen, HDRI-Licht, Requisiten (Kisten, Fässer, Generator, Lampen), Flackerlicht, Einschusslöcher |
+| 04.12.2026 | Blut an Wänden, Rauch in den Lichtkegeln, Raumhall, eigene Geschichte mit 5 Tonbändern |

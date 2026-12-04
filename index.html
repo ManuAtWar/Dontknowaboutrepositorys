@@ -67,6 +67,12 @@
   #prompt { position: absolute; left: 50%; top: 62%; transform: translateX(-50%); font-size: 18px; padding: 6px 14px;
     background: rgba(0,0,0,.45); border-left: 3px solid var(--gold); white-space: nowrap; display: none; }
   #prompt b { color: var(--gold); }
+  #tape { position: absolute; left: 50%; top: calc(62% + 46px); transform: translateX(-50%); width: min(640px, 86vw); padding: 10px 16px 12px; background: rgba(8,6,4,.72);
+    border-left: 3px solid #b23a2a; display: none; font-size: 16px; line-height: 1.4; pointer-events: none; }
+  #tape .tt { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #d9a35a; margin-bottom: 4px; display: flex; gap: 8px; align-items: center; }
+  #tape .tt i { width: 8px; height: 8px; border-radius: 50%; background: #e33; animation: tapeRec 1s steps(2) infinite; }
+  @keyframes tapeRec { 50% { opacity: .2; } }
+  #tape .tl { color: #eee6d8; min-height: 2.8em; }
   #prompt.no { border-color: #c33; }
   #announce { position: absolute; left: 0; right: 0; top: 22%; text-align: center; font-family: Impact, "Arial Black", sans-serif;
     font-size: 64px; letter-spacing: 4px; color: var(--blood); opacity: 0; transition: opacity .5s;
@@ -158,6 +164,7 @@
   <div id="crosshair"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="d"></i></div>
   <div id="hitmarker"></div>
   <div id="prompt" class="shadow"></div>
+  <div id="tape"><div class="tt"><i></i><span></span></div><div class="tl"></div></div>
   <div id="announce"></div>
   <div id="zedtxt">ZEITLUPE</div>
   <div id="powerups"></div>
@@ -281,6 +288,14 @@ const SFX = {
     const len = this.ctx.sampleRate * 2, b = this.ctx.createBuffer(1, len, this.ctx.sampleRate), d = b.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     this.noise = b;
+    // Raumhall: synthetische Impulsantwort (Bunkerbeton), als Send-Effekt
+    const ir = this.ctx.createBuffer(2, this.ctx.sampleRate * 2.2, this.ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d2 = ir.getChannelData(c); for (let i = 0; i < d2.length; i++) { const tt = i / this.ctx.sampleRate; d2[i] = (Math.random() * 2 - 1) * Math.pow(1 - tt / 2.2, 3) * (tt < .012 ? tt / .012 : 1) * (i % 1500 < 40 && tt < .3 ? 2.2 : 1); } }
+    this.verb = this.ctx.createConvolver(); this.verb.buffer = ir; this.verbIn = this.ctx.createGain(); this.verbIn.gain.value = .32;
+    const vlp = this.ctx.createBiquadFilter(); vlp.type = 'lowpass'; vlp.frequency.value = 4200;
+    this.verbIn.connect(vlp); vlp.connect(this.verb); this.verb.connect(comp);
+    // Verzerrer für Schuss-Druck
+    this.shaper = this.ctx.createWaveShaper(); const cv = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; cv[i] = Math.tanh(x * 3.5); } this.shaper.curve = cv; this.shaper.connect(this.master);
     this.ambience();
   },
   setVol(v) { this.vol = v; if (this.master) this.master.gain.value = v; },
@@ -288,6 +303,7 @@ const SFX = {
     const g = this.ctx.createGain(); g.gain.value = vol;
     if (this.ctx.createStereoPanner) { const p = this.ctx.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); g.connect(p); p.connect(this.master); }
     else g.connect(this.master);
+    if (this.verbIn) g.connect(this.verbIn);
     return g;
   },
   nz({ dur = 0.2, f = 1000, f2 = null, q = 0.7, type = 'lowpass', vol = 1, pan = 0, atk = 0.002 }) {
@@ -317,6 +333,10 @@ const SFX = {
       dmr: [0.4, 1800, 1.2], lmg: [0.15, 2200, .8], launcher: [0.5, 600, 1], wonder: [0.3, 4000, .5] }[kind] || [0.15, 2000, .8];
     this.nz({ dur: m[0], f: m[1], f2: 120, vol: m[2] });
     this.tone({ f: 140, f2: 40, dur: m[0] * 0.8, type: 'triangle', vol: m[2] * 0.6 });
+    if (this.ctx) { // Knall-Transiente + verzerrter Tiefdruck
+      this.nz({ dur: .025, f: 5500, type: 'highpass', vol: m[2] * .9, atk: .0005 });
+      const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(95 + Math.random() * 15, t); o.frequency.exponentialRampToValueAtTime(32, t + .14);
+      g.gain.setValueAtTime(m[2] * .9, t); g.gain.exponentialRampToValueAtTime(.0001, t + .16); o.connect(g); g.connect(this.shaper); o.start(t); o.stop(t + .2); }
     if (kind === 'wonder') { this.tone({ f: 1800, f2: 300, dur: .35, type: 'sawtooth', vol: .25 }); this.nz({ dur: .4, f: 5000, type: 'highpass', vol: .4 }); }
   },
   click() { this.tone({ f: 1800, dur: 0.03, type: 'square', vol: 0.15 }); },
@@ -1106,19 +1126,163 @@ const texHole = canvasTex(64, 64, (g) => { const gr = g.createRadialGradient(32,
 texHole.wrapS = texHole.wrapT = THREE.ClampToEdgeWrapping;
 const holeMat = new THREE.MeshStandardMaterial({ map: texHole, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, roughness: 1 });
 const holes = []; let holeI = 0; const holeGeo = new THREE.PlaneGeometry(.11, .11), _hn = new THREE.Vector3();
+// Fläche bestimmen: Boden, Decke, Hindernis-Oberseite oder Wandseite
+function surfNormal(p, dir, out) {
+  if (p.y < .03) return out.set(0, 1, 0);
+  if (p.y > WALL_H - .03) return out.set(0, -1, 0);
+  const fx = p.x / CS - Math.round(p.x / CS), fz = p.z / CS - Math.round(p.z / CS), h = cellH(cellOf(p.x - dir.x * .01), cellOf(p.z - dir.z * .01), 'b');
+  if (h < 90 && Math.abs(p.y - h) < .03) return out.set(0, 1, 0);
+  return Math.abs(fx) < Math.abs(fz) ? out.set(-Math.sign(dir.x) || 1, 0, 0) : out.set(0, 0, -Math.sign(dir.z) || 1);
+}
 function bulletHole(p, dir) {
-  // Fläche bestimmen: Boden, Hindernis-Oberseite oder Wandseite
-  if (p.y < .03) _hn.set(0, 1, 0);
-  else if (p.y > WALL_H - .03) _hn.set(0, -1, 0);
-  else { const fx = p.x / CS - Math.round(p.x / CS), fz = p.z / CS - Math.round(p.z / CS), h = cellH(cellOf(p.x - dir.x * .01), cellOf(p.z - dir.z * .01), 'b');
-    if (h < 90 && Math.abs(p.y - h) < .03) _hn.set(0, 1, 0);
-    else if (Math.abs(fx) < Math.abs(fz)) _hn.set(-Math.sign(dir.x) || 1, 0, 0); else _hn.set(0, 0, -Math.sign(dir.z) || 1); }
+  surfNormal(p, dir, _hn);
   let m = holes[holeI]; if (!m) { m = new THREE.Mesh(holeGeo, holeMat); holes[holeI] = m; scene.add(m); }
   holeI = (holeI + 1) % 120; m.visible = true;
   m.position.copy(p).addScaledVector(_hn, .004); m.lookAt(p.x + _hn.x, p.y + _hn.y, p.z + _hn.z); m.rotateZ(Math.random() * 6.28); m.scale.setScalar(rand(.7, 1.3));
 }
 function clearHoles() { for (const m of holes) if (m) m.visible = false; }
+// ---------- Blut an Wänden (Spritzer mit Laufspuren) ----------
+function makeWallBloodTex(seed) {
+  return canvasTex(128, 256, (g) => {
+    const r = (a, b) => a + Math.random() * (b - a), cx = 64, cy = 70;
+    const col = (a) => `rgba(${r(88, 120) | 0},${r(4, 12) | 0},${r(4, 10) | 0},${a})`;
+    // Hauptfleck aus vielen Tropfen
+    for (let i = 0; i < 26; i++) { const a = r(0, 6.28), d = Math.pow(Math.random(), 1.6) * 40; g.fillStyle = col(r(.55, .95)); g.beginPath(); g.ellipse(cx + Math.cos(a) * d, cy + Math.sin(a) * d * .8, r(3, 14) * (1 - d / 60), r(3, 12) * (1 - d / 60), a, 0, 6.28); g.fill(); }
+    // Spritzer nach außen
+    for (let i = 0; i < 30; i++) { const a = r(0, 6.28), d = r(30, 58); g.fillStyle = col(r(.5, .9)); g.beginPath(); g.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d * .8, r(.8, 3), 0, 6.28); g.fill(); }
+    // Laufspuren nach unten
+    const n = 2 + (seed % 3) + (Math.random() * 3 | 0);
+    for (let i = 0; i < n; i++) { const x = cx + r(-28, 28), len = r(40, 170), w = r(1.6, 4); g.fillStyle = col(r(.6, .9));
+      g.fillRect(x - w / 2, cy, w, len); g.beginPath(); g.ellipse(x, cy + len, w * .9, w * 1.4, 0, 0, 6.28); g.fill(); }
+    // dunkler Kern
+    const gr = g.createRadialGradient(cx, cy, 0, cx, cy, 26); gr.addColorStop(0, 'rgba(60,2,2,.5)'); gr.addColorStop(1, 'rgba(60,2,2,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 256);
+  });
+}
+const wbMats = [0, 1, 2, 3].map(i => { const t = makeWallBloodTex(i); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  return new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: .22, metalness: .1, polygonOffset: true, polygonOffsetFactor: -3 }); });
+const wallBloods = []; let wbI = 0; const wbGeo = new THREE.PlaneGeometry(.7, 1.4), _wbn = new THREE.Vector3(), _wbd = new THREE.Vector3();
+function wallBlood(p, dir, size = 1) {
+  _wbd.set(dir.x + rand(-.25, .25), dir.y - rand(.05, .3), dir.z + rand(-.25, .25)).normalize();
+  const t = rayGrid(p, _wbd, 2.8); if (t >= 2.8) return false;
+  const q = p.clone().addScaledVector(_wbd, t);
+  if (q.y < .05) { splat(q.x, q.z, .35 * size); return true; }
+  if (q.y > WALL_H - .1) return false;
+  surfNormal(q, _wbd, _wbn); if (_wbn.y !== 0) { splat(q.x, q.z, .3 * size); return true; }
+  let m = wallBloods[wbI]; if (!m) { m = new THREE.Mesh(wbGeo, wbMats[0]); wallBloods[wbI] = m; scene.add(m); }
+  wbI = (wbI + 1) % 60; m.material = wbMats[(Math.random() * 4) | 0]; m.visible = true;
+  const sc = size * rand(.7, 1.3) * (1 - t / 4); m.scale.set(sc, sc, 1);
+  m.position.copy(q).addScaledVector(_wbn, .006 + wbI * .00004); m.lookAt(q.x + _wbn.x, q.y, q.z + _wbn.z);
+  m.position.y -= .31 * sc; m.position.y = Math.max(m.position.y, .7 * sc - .02); // Spritzer am Treffpunkt, Spuren laufen nach unten
+  return true;
+}
+function clearWallBlood() { for (const m of wallBloods) if (m) m.visible = false; }
 applyHDRI(); applyPhotoTextures(); buildProps();
+// ---------- Rauch und Staub in den Lichtkegeln ----------
+const beamHaze = [];
+for (const l of roomLights) {
+  if (!l.beamMesh) continue;
+  const col = new THREE.Color(l.c), hz = { l, smoke: [], n: GFX >= 2 ? 70 : 35 };
+  for (let i = 0; i < 3; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texCloud, color: col, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    sp.userData = { ph: rand(0, 6.28), sp: rand(.05, .15), y: rand(.25, .75), s: rand(1.4, 2.4) }; scene.add(sp); hz.smoke.push(sp); }
+  hz.pos = new Float32Array(hz.n * 3); hz.vel = new Float32Array(hz.n * 3);
+  hz.geo = new THREE.BufferGeometry(); hz.geo.setAttribute('position', new THREE.BufferAttribute(hz.pos, 3));
+  hz.mat = new THREE.PointsMaterial({ map: texGlow, color: col.clone().lerp(new THREE.Color(1, 1, 1), .4), size: .045, transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending });
+  hz.pts = new THREE.Points(hz.geo, hz.mat); scene.add(hz.pts);
+  for (let i = 0; i < hz.n; i++) hazeRespawn(hz, i, true);
+  beamHaze.push(hz);
+}
+function beamDims(l) { const b = l.beamMesh, H = 3.35 * b.scale.y; return { x: b.position.x, z: b.position.z, top: b.position.y + H / 2, H }; }
+function hazeRespawn(hz, i, any) {
+  const d = beamDims(hz.l), f = any ? Math.random() : rand(.85, 1), y = d.top - d.H * f, rr = (.35 + (2.4 - .35) * f) * .8 * Math.sqrt(Math.random()), a = rand(0, 6.28);
+  hz.pos[i * 3] = d.x + Math.cos(a) * rr; hz.pos[i * 3 + 1] = y; hz.pos[i * 3 + 2] = d.z + Math.sin(a) * rr;
+  hz.vel[i * 3] = rand(-.04, .04); hz.vel[i * 3 + 1] = rand(-.05, .02); hz.vel[i * 3 + 2] = rand(-.04, .04);
+}
+// ---------- Die Geschichte von Totenwacht: Tonbänder ----------
+const TAPE_DEFS = [
+  { cell: [11, 20], title: 'Band 1 – Dr. Ilse Brandt', voice: { pitch: 1.05, rate: .95 },
+    text: 'Protokoll Brandt, Tag eins. Die Festung ist kälter als angekündigt. Unter dem Bunker liegt ein altes Gräberfeld – die Leute im Dorf nennen den Ort nur Totenwacht. Der Kommandant lacht darüber. Heute haben wir die Nachtglocke installiert. Wenn die Resonanzmessungen stimmen, können wir mit ihr durch Fels sehen. Vielleicht noch weiter.' },
+  { cell: [7, 2], title: 'Band 2 – Feldwebel Hartmann', voice: { pitch: .55, rate: .9 },
+    text: 'Wachbericht, dritte Nacht. Seit die Doktorin ihre Glocke anwirft, hören die Hunde nicht mehr auf zu heulen. Heute Nacht hat jemand ans Hoftor geklopft. Dreimal. Draußen war niemand. Nur frische Erde auf den Stufen. Ich habe die Fenster vernageln lassen. Die Männer lachen nicht mehr.' },
+  { cell: [30, 10], title: 'Band 3 – Lagerist Oskar Lenz', voice: { pitch: .8, rate: 1.05 },
+    text: 'Inventur. Vierzig Kisten Munition, zwölf Fässer Diesel, und die eine Kiste, die ich nicht öffnen soll. Sie ist warm. Immer. Brandt sagt, das sei der Kern, das Herz der Glocke. Wenn man das Ohr anlegt, hört man ein Summen. Wie ein Gebet, rückwärts gesprochen.' },
+  { cell: [2, 20], title: 'Band 4 – Kaplan Anselm Weiß', voice: { pitch: .7, rate: .85 },
+    text: 'Herr, vergib uns. Sie haben die Glocke dreizehn Mal schlagen lassen. Beim dreizehnten Schlag haben sich die Gräber geöffnet. Ich habe die Kapelle verriegelt und bete für die Seelen da draußen. Sie kratzen am Holz. Sie rufen meinen Namen. Woher kennen sie meinen Namen?' },
+  { cell: [25, 8], title: 'Band 5 – Dr. Ilse Brandt, letzter Eintrag', voice: { pitch: 1, rate: .88 },
+    text: 'Letzter Eintrag. Die Glocke lässt sich nicht mehr abschalten. Sie läutet in Wellen, und mit jeder Welle stehen mehr von ihnen auf. Wer das hier findet: Die Toten folgen dem Klang – und dem Leben. Solange einer von uns in dieser Festung atmet, läuten sie weiter. Halte die Wache. Halte sie, so lange du kannst.' },
+];
+const tapeMats = { case: new THREE.MeshStandardMaterial({ color: 0x3b4034, roughness: .6, metalness: .3 }), reel: new THREE.MeshStandardMaterial({ color: 0x9a9a96, roughness: .35, metalness: .8 }),
+  band: new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: .5 }), crate: new THREE.MeshStandardMaterial({ color: 0x6b5236, roughness: .85 }) };
+function freeCell(x, z) { for (let r = 0; r < 4; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (at(x + dx, z + dz) === '.') return [x + dx, z + dz]; return [x, z]; }
+const TAPES = TAPE_DEFS.map((d, i) => {
+  const [cx, cz] = freeCell(d.cell[0], d.cell[1]), g = new THREE.Group(), x = cellC(cx) + rand(-.25, .25), z = cellC(cz) + rand(-.25, .25);
+  const crate = new THREE.Mesh(new THREE.BoxGeometry(.55, .5, .45), tapeMats.crate); crate.position.y = .25; crate.castShadow = crate.receiveShadow = true; g.add(crate);
+  const box = new THREE.Mesh(new THREE.BoxGeometry(.42, .12, .3), tapeMats.case); box.position.y = .56; box.castShadow = true; g.add(box);
+  const reels = [];
+  for (const sx of [-.1, .1]) { const r = new THREE.Group(); r.position.set(sx, .63, -.02);
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, .012, 16), tapeMats.reel); r.add(disc);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(.055, .055, .016, 16), tapeMats.band); r.add(band);
+    for (let k = 0; k < 3; k++) { const hole = new THREE.Mesh(new THREE.BoxGeometry(.03, .02, .012), tapeMats.case); hole.position.set(Math.cos(k * 2.09) * .035, .005, Math.sin(k * 2.09) * .035); hole.rotation.y = -k * 2.09; r.add(hole); }
+    g.add(r); reels.push(r); }
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(.014, 8, 6), new THREE.MeshStandardMaterial({ color: 0, emissive: 0xff2a1a, emissiveIntensity: 6 })); lamp.position.set(.16, .6, .14); g.add(lamp);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: texGlow, color: 0xff3020, transparent: true, opacity: .6, depthWrite: false, blending: THREE.AdditiveBlending })); glow.scale.setScalar(.18); glow.position.copy(lamp.position); g.add(glow);
+  g.position.set(x, 0, z); g.rotation.y = rand(0, 6.28); scene.add(g);
+  return { ...d, id: i, x, z, g, reels, lamp, glow, found: false };
+});
+let tapePlaying = null, tapeLine = 0, tapeT = 0, tapeLines = [], tapeHiss = null, tapeUtter = null;
+const tapeVoice = () => { const vs = window.speechSynthesis?.getVoices?.() || []; return vs.find(v => /^de/i.test(v.lang)) || null; };
+function tapeNoise(on) {
+  if (!SFX.ctx) return;
+  if (on && !tapeHiss) { const c = SFX.ctx, src = c.createBufferSource(); src.buffer = SFX.noise; src.loop = true;
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = .6; const g = c.createGain(); g.gain.value = .045;
+    src.connect(bp); bp.connect(g); g.connect(SFX.out(1)); src.start(); tapeHiss = { src, g }; }
+  if (!on && tapeHiss) { try { tapeHiss.src.stop(); } catch {} tapeHiss = null; }
+}
+function sayLine() {
+  const line = tapeLines[tapeLine]; $('tape').querySelector('.tl').textContent = line; tapeT = line.length * .068 + 1.2;
+  const ss = window.speechSynthesis; if (!ss || !window.SpeechSynthesisUtterance) return;
+  try { const u = new SpeechSynthesisUtterance(line), v = tapeVoice(); u.lang = 'de-DE'; if (v) u.voice = v; u.pitch = tapePlaying.voice.pitch; u.rate = tapePlaying.voice.rate; u.volume = Math.min(1, SFX.vol * 1.4);
+    u.onend = () => { if (tapeUtter === u) tapeT = Math.min(tapeT, .35); }; tapeUtter = u; ss.speak(u); tapeT += 4; } catch {}
+}
+function playTape(tp) {
+  stopTape(); tapePlaying = tp; tapeLines = tp.text.match(/[^.!?–]+[.!?–]+["“”]?\s*|[^.!?–]+$/g).map(t => t.trim()).filter(Boolean); tapeLine = 0;
+  const el = $('tape'); el.style.display = 'block'; el.querySelector('.tt span').textContent = tp.title;
+  SFX.tone({ f: 220, f2: 90, dur: .08, type: 'square', vol: .2 }); SFX.nz({ dur: .12, f: 1200, type: 'bandpass', q: 2, vol: .4 }); tapeNoise(true);
+  sayLine();
+  if (!tp.found) { tp.found = true; const n = TAPES.filter(t => t.found).length; addPoints(250);
+    announce('', `Tonband ${n}/${TAPES.length} gefunden`, 2, '#d9a35a');
+    const seen = store.get('tapes', []); if (!seen.includes(tp.id)) store.set('tapes', [...seen, tp.id]);
+    if (n === TAPES.length) setTimeout(() => { if (G.state !== 'playing' && G.state !== 'paused') return; addPoints(2500); spawnDrop('ammo', P.pos); announce('DIE WACHE GEHT WEITER', 'Alle Tonbänder gefunden · +2500', 4, '#d9a35a'); SFX.upgrade?.(); }, 1500); }
+}
+function stopTape() {
+  if (!tapePlaying) return; tapePlaying = null; tapeUtter = null; try { window.speechSynthesis?.cancel(); } catch {}
+  tapeNoise(false); $('tape').style.display = 'none'; SFX.tone({ f: 160, f2: 70, dur: .06, type: 'square', vol: .15 });
+}
+function resetTapes() { stopTape(); for (const tp of TAPES) tp.found = false; }
+function updateTapes(dt, t) {
+  for (const tp of TAPES) { const on = tapePlaying === tp, pulse = tp.found ? .25 : .55 + Math.sin(t * 4 + tp.id) * .45;
+    tp.lamp.material.emissiveIntensity = on ? 9 : 6 * pulse; tp.glow.material.opacity = on ? .9 : .6 * pulse;
+    if (on) for (const r of tp.reels) r.rotation.y -= dt * 4; }
+  if (!tapePlaying) return;
+  if (Math.hypot(tapePlaying.x - P.pos.x, tapePlaying.z - P.pos.z) > 14) { stopTape(); return; }
+  if (tapeHiss && Math.random() < dt * 3) SFX.nz({ dur: .02, f: 3000, type: 'highpass', vol: .12 });
+  tapeT -= dt; if (tapeT <= 0) { tapeLine++; if (tapeLine >= tapeLines.length) stopTape(); else sayLine(); }
+}
+function updateBeamHaze(dt, t) {
+  const cx = camera.position.x, cz = camera.position.z;
+  for (const hz of beamHaze) {
+    const l = hz.l, d = beamDims(l), lvl = l.flicker && l.fl ? l.fl.on : 1, near = Math.hypot(d.x - cx, d.z - cz) < 26;
+    hz.pts.visible = near; for (const sp of hz.smoke) sp.visible = near; if (!near) continue;
+    hz.mat.opacity = .75 * lvl;
+    for (const sp of hz.smoke) { const u = sp.userData, y = d.top - d.H * u.y, r = (.35 + 2.05 * u.y) * .35;
+      sp.position.set(d.x + Math.cos(t * u.sp + u.ph) * r, y + Math.sin(t * .2 + u.ph) * .15, d.z + Math.sin(t * u.sp * 1.3 + u.ph) * r);
+      sp.scale.set(u.s * (.8 + u.y), u.s * .8, 1); sp.material.rotation = t * u.sp * .6 + u.ph; sp.material.opacity = (.03 + Math.sin(t * .4 + u.ph) * .01) * lvl; }
+    for (let i = 0; i < hz.n; i++) { const k = i * 3;
+      hz.pos[k] += (hz.vel[k] + Math.sin(t * .7 + i) * .03) * dt; hz.pos[k + 1] += hz.vel[k + 1] * dt; hz.pos[k + 2] += (hz.vel[k + 2] + Math.cos(t * .6 + i) * .03) * dt;
+      const f = (d.top - hz.pos[k + 1]) / d.H, rmax = (.35 + 2.05 * f) * .85, dx = hz.pos[k] - d.x, dz = hz.pos[k + 2] - d.z;
+      if (f > 1 || f < 0 || dx * dx + dz * dz > rmax * rmax) hazeRespawn(hz, i, true); }
+    hz.geo.attributes.position.needsUpdate = true;
+  }
+}
 // Schwebender Staub
 const DUST = 700, dustGeo = new THREE.BufferGeometry(), dustPos = new Float32Array(DUST * 3), dustVel = new Float32Array(DUST * 3);
 for (let i = 0; i < DUST * 3; i++) { dustPos[i] = rand(-9, 9); dustVel[i] = rand(-.05, .05); }
@@ -1132,6 +1296,7 @@ function updateAmbient(dt, t) {
     if (x > 9) dustPos[k] -= 18; else if (x < -9) dustPos[k] += 18; if (z > 9) dustPos[k + 2] -= 18; else if (z < -9) dustPos[k + 2] += 18;
     if (y > WALL_H) dustPos[k + 1] = .1; else if (y < 0) dustPos[k + 1] = WALL_H - .1; }
   dustGeo.attributes.position.needsUpdate = true;
+  updateBeamHaze(dt, t); updateTapes(dt, t);
   for (const s of fogSprites) { s.position.x += s.userData.v * dt; if (s.position.x > cellC(25)) s.position.x = cellC(7); if (s.position.x < cellC(7)) s.position.x = cellC(25); }
 }
 const muzzleLight = new THREE.PointLight(0xffaa55, 0, 10, 1.5); scene.add(muzzleLight);
@@ -1991,6 +2156,7 @@ function killZombie(z, head, kind) {
   }
   if (head) { bloodBurst(z.headPos, 30, 3); if (z.headBone) z.headBone.scale.setScalar(.001); else if (z.head) { z.head.visible = false; z.neckStump.visible = true; z.spurt = 1.2; } }
   bloodBurst(new THREE.Vector3(z.pos.x, 1.1 * z.scale, z.pos.z), 16, 2);
+  if (kind === 'explosive' || kind === 'melee' || head) { const bp = new THREE.Vector3(z.pos.x, 1.2 * z.scale, z.pos.z); for (let i = 0; i < (kind === 'explosive' ? 4 : 1); i++) { const a = rand(0, 6.28); wallBlood(bp, new THREE.Vector3(Math.sin(a), 0, Math.cos(a)), 1.1); } }
   splat(z.pos.x, z.pos.z, z.scale * (z.type === 'boss' ? 2.5 : 1.2));
   if (z.type === 'bomber') explode(new THREE.Vector3(z.pos.x, 1, z.pos.z), 300 + G.wave * 25, 3.8, 'bomber');
   if (z.type === 'boss') { spawnDrop('ammo', z.pos); announce('SCHLÄCHTER BESIEGT', '+2500', 3, '#e6b84a'); }
@@ -2139,7 +2305,7 @@ function fire() {
       const headM = h.head ? s.head * (cls().headMult || 1) : 1;
       const r2 = hurtZombie(h.z, s.dmg * dmgMul * headM, h.head, 'bullet');
       if (r2 !== 'none') { hitAny = true; if (h.head) headAny = true; if (r2 === 'kill') killAny = true; else hitSet.add(h.z); }
-      const hp = _o.clone().addScaledVector(dir, h.t); bloodBurst(hp, h.head ? 8 : 4, 1.8);
+      const hp = _o.clone().addScaledVector(dir, h.t); bloodBurst(hp, h.head ? 8 : 4, 1.8); if (h.head || r2 === 'kill' || Math.random() < .35) wallBlood(hp, dir, h.head ? 1.2 : .8);
       dmgMul *= .7; pierced++; endT = h.t;
     }
     const end = _o.clone().addScaledVector(dir, Math.min(endT, 120));
@@ -2192,6 +2358,9 @@ function buildInteractables() {
     cost: () => P.weapons.some(w => w.key === wb.key) ? Math.ceil(WEAPONS[wb.key].cost / 2) : WEAPONS[wb.key].cost,
     text() { return P.weapons.some(w => w.key === wb.key) ? `Munition für ${WEAPONS[wb.key].name} <b>[${this.cost()}]</b>` : `${WEAPONS[wb.key].name} kaufen <b>[${this.cost()}]</b>`; },
     use() { if (spend(this.cost())) giveWeapon(wb.key); } });
+  for (const tp of TAPES) list.push({ x: tp.x, z: tp.z, r: 1.6, ok: () => true,
+    text: () => tapePlaying === tp ? `Tonband stoppen` : `Tonband abspielen – ${tp.title}` + (tp.found ? ' (gehört)' : ''),
+    use() { if (tapePlaying === tp) stopTape(); else playTape(tp); } });
   for (const m of MACHINES) {
     const fx = cellC(m.x) + m.fx * 1.2, fz = cellC(m.z) + m.fz * 1.2;
     if (m.type === 'perk') { const p = PERKS[m.perk]; list.push({ x: fx, z: fz, r: 1.8, ok: () => true, cost: () => p.cost,
@@ -2382,7 +2551,7 @@ function updatePlayer(dt, rdt) {
   knifeModel.visible = P.meleeT > 0; if (knifeModel.visible) { const k = 1 - P.meleeT / .55; knifeModel.position.set(.3 - k * .5, -.2 + Math.sin(k * Math.PI) * .1, -.5 - Math.sin(k * Math.PI) * .2); knifeModel.rotation.set(0, .6 - k * 1.4, -.4); }
   nadeModel.visible = P.nadeT > 0; if (nadeModel.visible) { const k = 1 - P.nadeT / .7; nadeModel.position.set(.25, -.25 + Math.sin(k * Math.PI) * .3, -.4 - k * .3); }
   // Gebiet
-  const a = areaOf[cellOf(P.pos.z)]?.[cellOf(P.pos.x)]; if (a >= 0) P.area = a;
+  const a = areaOf[cellOf(P.pos.z)]?.[cellOf(P.pos.x)]; if (a >= 0) { P.area = a; if (SFX.verbIn) SFX.verbIn.gain.value = AREAS[a].indoor ? .32 : .12; }
   // Flussfeld
   const cell = cellOf(P.pos.z) * MW + cellOf(P.pos.x); if (cell !== flowCell) { flowCell = cell; computeFlow(cellOf(P.pos.x), cellOf(P.pos.z)); }
 }
@@ -2441,7 +2610,7 @@ function updateZed(rdt) {
 //  Spielablauf
 // =====================================================================
 function resetGame() {
-  clearHoles();
+  clearHoles(); clearWallBlood(); resetTapes();
   for (const z of zombies) z.remove(); zombies.length = 0;
   for (const p of projectiles) scene.remove(p.mesh); projectiles.length = 0;
   for (const g of grenades) scene.remove(g.mesh); grenades.length = 0;
@@ -2467,6 +2636,7 @@ function startGame() {
   announce('TOTENWACHT', `${cls().name} · ${diff().name}`, 2.8);
 }
 function gameOver() {
+  stopTape();
   G.state = 'dead'; document.exitPointerLock?.(); $('hud').classList.remove('on');
   const best = store.get('best', 0); if (G.wave > best) store.set('best', G.wave);
   $('goSub').textContent = `Du hast ${G.wave} ${G.wave === 1 ? 'Welle' : 'Wellen'} erreicht` + (G.wave > best ? ' – neuer Rekord!' : '');
@@ -2587,7 +2757,7 @@ $('loading').remove(); if (!composer) $('game').classList.add('nopost');
 loop();
 
 // Debug-/Testzugriff
-window.__tw = { G, P, zombies, camera, rayZombies, rayGrid, THREE, startGame, spawnZombie, giveWeapon, WINDOWS, DOORS, openDoor, addPoints, startWave, hurtZombie, makeCrawler, killZombie, updateZombie, computeFlow, flow, startReload, curW: () => curW(), PROPS, PBR_REG };
+window.__tw = { G, P, zombies, camera, rayZombies, rayGrid, THREE, startGame, spawnZombie, giveWeapon, WINDOWS, DOORS, openDoor, addPoints, startWave, hurtZombie, makeCrawler, killZombie, updateZombie, computeFlow, flow, startReload, curW: () => curW(), PROPS, PBR_REG, wallBlood, beamHaze, roomLights, TAPES, playTape, stopTape };
 </script>
 </body>
 </html>

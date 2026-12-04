@@ -54,6 +54,11 @@ Bunker (Start) · Innenhof · Lagerhalle · Kapelle
 - Die **Panzerung** fängt 70 % des Schadens ab.
 - **Zeitlupe**: Kopfschuss-Kills und Kill-Serien können eine kurze Zeitlupe auslösen.
 
+**Die Geschichte von Totenwacht**
+- Auf der Karte liegen **5 Tonbänder** auf kleinen Kisten (rote Lampe blinkt). Mit **E** abspielen – mit Stimme (Sprachausgabe des Browsers), Bandrauschen und Untertiteln.
+- Sie erzählen, was in der Festung passiert ist: Dr. Ilse Brandt, Feldwebel Hartmann, Lagerist Oskar Lenz und Kaplan Weiß – und die **Nachtglocke**, die die Toten weckt.
+- Jedes Band gibt 250 Punkte, alle fünf zusammen +2500 und eine Munitionskiste.
+
 **Gegnertypen**
 | Gegner | Ab Welle | Besonderheit |
 |---|---|---|
@@ -81,6 +86,8 @@ Munitionskiste · Todesstoß (One-Hit-Kills) · Doppelte Punkte · Feuersturm (t
 - Lebendige Animationen: Hinken, Kopfzucken, Ausholen vor dem Schlag, Taumeln bei harten Treffern, echtes Umkippen beim Tod. Kopfschüsse köpfen, Explosionen reißen Arme ab, schleudern Körper weg oder machen Zombies zu Kriechern.
 - Zombie-KI: Wegfindung mit Diagonalen und abgekürzten Ecken, Flankieren, Vorhalten auf laufende Spieler, Ausfallschritte. Sprinter schreien beim ersten Sichtkontakt und schlagen Haken, wenn man auf sie zielt; Spucker halten Abstand; festhängende Zombies weichen aus.
 - Realistische Optik: gescannte Fototexturen (Ziegel, Beton, Pflaster, Holz, Rost), echtes HDRI-Umgebungslicht, Requisiten-Modelle (Kistenstapel, Fässer, Generator, Kanister, Hängelampen, Neonröhren), flackerndes Licht mit Aussetzern und Einschusslöcher. Alle Assets sind CC0 von Poly Haven, siehe [`assets/CREDITS.md`](assets/CREDITS.md). Nach Änderungen in `assets/props/` einmal `python3 tools/pack-assets.py` ausführen.
+- Blut und Rauch: Treffer spritzen Blut an Wände (mit Laufspuren) und auf den Boden, in den Lichtkegeln der Lampen hängen Rauchschwaden und glitzernder Staub.
+- Klang: Raumhall (im Bunker stark, draußen schwach), Schüsse mit Knall und tiefem Druck.
 - Nachladeanimationen: Magazin raus und rein, bei leerem Magazin fällt es zu Boden und der Verschluss wird gezogen, die Pistole bleibt offen, das LMG öffnet den Deckel, die Schrotflinte lädt Patrone für Patrone (mit Schuss unterbrechbar) und pumpt nach jedem Schuss. Hülsen fliegen, jeder Handgriff hat ein Geräusch, ein Balken zeigt den Fortschritt.
 - **Echte animierte Zombie-Modelle (optional):** Figuren und Animationen (z. B. von Mixamo) in `models/zombie/` ablegen und mit `python3 tools/embed-models.py` verpacken – Anleitung in [`models/zombie/README.md`](models/zombie/README.md). Animationen für Gehen, Rennen, Angriff, Sterben, Schreien, Aufstehen werden automatisch erkannt; Kopfschüsse treffen den echten Kopf-Knochen. Ohne Modelle werden die eingebauten Zombies benutzt.
 - Pfadfindung der Untoten über ein Flussfeld auf dem Kartenraster.
