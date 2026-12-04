@@ -69,3 +69,4 @@ Browser-Version (Three.js), schnell testbar, läuft per Doppelklick.
 | 20.11.2026 | Grafik-Update: realistische Materialien, Schatten, Filmeffekte, neue Zombies |
 | 26.11.2026 | Ladesystem für echte animierte Zombie-Modelle eingebaut |
 | 03.12.2026 | Neue Zombie-Designs mit Outfits und Kriechern, schlauere KI, echte Nachladeanimationen |
+| 04.12.2026 | Echte Fototexturen, HDRI-Licht, Requisiten (Kisten, Fässer, Generator, Lampen), Flackerlicht, Einschusslöcher |
