@@ -380,11 +380,16 @@ table.mil tr.zero td { color: var(--dim); }
   const SEA = ['cv','amph','dd','ff','cor','ss'];
   const BUYABLE = [...LAND, ...AIR, ...SEA];
   // ---- player settings (persisted per browser) ----
-  // speed: start speed of watched battles (1, 2 or 4)
-  const CFG_DEF = { v: 5, speed: 1, aggr: 1, money: 1, name: '', color: '#f0b43c' };
+  // speed: start speed of watched battles (1, 2 or 4); fx: battle effects 'brutal' (blood) or 'clean' (no blood)
+  const CFG_DEF = { v: 5, speed: 1, aggr: 1, money: 1, name: '', color: '#f0b43c', fx: 'brutal' };
   const CFG = { ...CFG_DEF };
-  try { const c = JSON.parse(localStorage.getItem('td-cfg')) || {}; Object.keys(CFG_DEF).forEach(k => { if (k !== 'v' && c[k] != null) CFG[k] = c[k]; }); } catch (e) { /* ignore */ }
+  try {
+    const c = JSON.parse(localStorage.getItem('td-cfg')) || {};
+    Object.keys(CFG_DEF).forEach(k => { if (k !== 'v' && c[k] != null) CFG[k] = c[k]; });
+    if (!(c.v >= 5)) CFG.fx = CFG_DEF.fx; // configs before v5 had no effects setting
+  } catch (e) { /* ignore */ }
   if (![1, 2, 4].includes(CFG.speed)) CFG.speed = 1;
+  if (!['brutal', 'clean'].includes(CFG.fx)) CFG.fx = CFG_DEF.fx;
   const saveCfg = () => { try { localStorage.setItem('td-cfg', JSON.stringify(CFG)); } catch (e) { /* ignore */ } };
 
   // w = combat weight, cost = Mrd. US-$ per unit (soldiers: per 1.000)
@@ -1562,6 +1567,8 @@ table.mil tr.zero td { color: var(--dim); }
       <div class="econ"><button class="btn sm" type="button" id="cfgSnd" aria-pressed="${soundOn}">${soundOn ? 'Ton an' : 'Ton aus'}</button></div>
       <h3 class="sec">Tempo <small>Startgeschwindigkeit der Schlachten</small></h3>
       <div class="econ">${opt('speed', 1, '1×')}${opt('speed', 2, '2×')}${opt('speed', 4, '4×')}</div>
+      <h3 class="sec">Effekte <small>Darstellung der Schlachten</small></h3>
+      <div class="econ">${opt('fx', 'brutal', 'Brutal')}${opt('fx', 'clean', 'Ohne Blut')}</div>
       <h3 class="sec">Dein Reich</h3>
       <input id="cfgName" type="text" maxlength="28" placeholder="${esc('Reich ' + C[S.P].n)}" value="${esc(CFG.name)}" class="inp">
       <div class="swatches">${SWATCHES.map(c => `<button type="button" class="sw-btn" data-cfg="color" data-v="${c}" aria-pressed="${CFG.color === c}" style="background:${c}" aria-label="Farbe ${c}"></button>`).join('')}</div>
@@ -1731,7 +1738,12 @@ table.mil tr.zero td { color: var(--dim); }
     let cv = null, g = null, W = 0, H = 0, dpr = 1, S = 1, ox = 0, oy = 0;
     let looks = [null, null], opt = null, t2 = 0, onTap = null, lastTB = null;
     const V = new Map();
-    let corpses = [], wrecks = [], parts = [], rockets = [], decals = [], fallers = [], bg = null;
+    let corpses = [], wrecks = [], parts = [], rockets = [], craters = [], debris = [], blood = [], fallers = [], bg = null;
+    // visual effects use their own seeded generator (never the simulation's B.rnd)
+    let fxr = seeded(1), shake = 0, bloodSpawned = 0;
+    const infDeath = new Map(); // "x,y" of fallen soldiers -> time, so their death booms are not taken for blasts
+    const brutal = () => CFG.fx !== 'clean';
+    const MAX_BLOOD = 120, MAX_CRATERS = 60, MAX_DEBRIS = 200, MAX_CORPSES = 160, WRECK_BURN = 20;
     let seenShot = new WeakSet(), seenShell = new WeakSet(), seenBoom = new WeakSet(), seenStrike = new WeakSet();
     const cam = { x: 320, zoom: 1, auto: true, autoT: 0 };
     let lastPew = 0;
@@ -1784,11 +1796,33 @@ table.mil tr.zero td { color: var(--dim); }
     const sideCol = s => s === 0 ? (looks[0] ? looks[0].accent : '#f0b43c') : '#d8402f';
     function part(p) { if (parts.length < 1100) parts.push(p); }
     function smoke(x, y, n = 1, big = 1, col) { for (let i = 0; i < n; i++) part({ k: 'smoke', x: x + (Math.random() - .5) * 6, y: y + (Math.random() - .5) * 6, vx: (Math.random() - .5) * 12, vy: -10 - Math.random() * 16, r: (4 + Math.random() * 5) * big, gr: 9 * big, life: 1.2 + Math.random() * 1.4, t: 0, col: col || '#7d7a74' }); }
-    function fireball(x, y, s) {
+    // ground: screen y where the debris lands (air bursts throw their pieces down to the ground)
+    function fireball(x, y, s, ground, metal) {
       part({ k: 'flash', x, y, r: 14 * s, life: .12, t: 0 });
       for (let i = 0; i < 10 * s + 4; i++) { const a = Math.random() * 6.28, v = (40 + Math.random() * 110) * s; part({ k: 'fire', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .6 - 30 * s, r: (5 + Math.random() * 8) * s, life: .35 + Math.random() * .35, t: 0 }); }
-      for (let i = 0; i < 8 * s + 3; i++) { const a = -Math.random() * 3.14, v = (60 + Math.random() * 180) * s; part({ k: 'debris', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 1.2 + Math.random() * 2, life: .6 + Math.random() * .6, t: 0, gy: y + 4 + Math.random() * 6, col: Math.random() < .5 ? '#2a2620' : '#5b4f3c' }); }
+      chunks(x, y, s, ground == null ? y + 4 : ground, metal);
       smoke(x, y - 6 * s, Math.round(5 * s + 2), 1.3 * s, '#5d5a55');
+    }
+    // debris that flies and then stays on the ground (one list, at most MAX_DEBRIS, the oldest go first)
+    function chunks(x, y, s, ground, metal) {
+      const n = Math.round(3 + 5 * s);
+      for (let i = 0; i < n; i++) {
+        if (debris.length >= MAX_DEBRIS) debris.shift();
+        const a = -Math.PI * (.08 + fxr() * .84), v = (50 + fxr() * 160) * s;
+        debris.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, gy: ground + (fxr() - .3) * 12, w: (1.4 + fxr() * 2.6) * (metal ? 1.4 : 1), h: .9 + fxr() * 1.5, sp: 4 + fxr() * 10, t: 0, rest: false,
+          col: metal ? (fxr() < .5 ? '#26241f' : '#4d4a42') : (fxr() < .5 ? '#3a3228' : '#6a5b45') });
+      }
+    }
+    // blood: droplets fly from a hit (brutal only)
+    function bloodSpray(x, y, dir, n, ground) {
+      if (!brutal()) return;
+      for (let i = 0; i < n; i++) { bloodSpawned++; part({ k: 'blood', x, y, vx: dir * (15 + fxr() * 70) + (fxr() - .5) * 30, vy: -15 - fxr() * 60, r: .8 + fxr() * 1.1, life: .5 + fxr() * .4, t: 0, gy: ground + (fxr() - .5) * 4 }); }
+    }
+    // pool under a fallen soldier (sim coordinates); at most MAX_BLOOD, the oldest fade away
+    function pool(x, y, s) {
+      if (!brutal()) return;
+      if (blood.length >= MAX_BLOOD) blood.shift();
+      blood.push({ x: x + (fxr() - .5) * 4, y, r: 0, max: (4 + fxr() * 5) * s, t: 0, a: 1, fade: false, sx: fxr() * 6 - 3 });
     }
     function splash(x, y, s) { for (let i = 0; i < 18 * s; i++) { const a = -Math.PI / 2 + (Math.random() - .5) * 1.4, v = (60 + Math.random() * 140) * s; part({ k: 'water', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 1.5 + Math.random() * 2.5, life: .6 + Math.random() * .4, t: 0, gy: y }); } }
     function pew(kind) {
@@ -2055,18 +2089,41 @@ table.mil tr.zero td { color: var(--dim); }
       cam.x = 330; cam.zoom = 1; cam.auto = true; cam.autoT = 0; t2 = 0;
       resize();
       bg = buildBg(o);
+      fxr = seeded((Number.isFinite(o.seed) ? o.seed : 1) * 13 + 7);
       return true;
     }
-    function clear() { V.clear(); corpses = []; wrecks = []; parts = []; rockets = []; decals = []; fallers = []; seenShot = new WeakSet(); seenShell = new WeakSet(); seenBoom = new WeakSet(); seenStrike = new WeakSet(); bg = null; }
-    function add(u) { V.set(u, { px: u.x, walk: Math.random() * 6, flash: 0, recoil: 0, lastFire: u.fireT, baz: u.ty === 'inf' && Math.random() < .3, seed: Math.random(), face: u.dir, mv: 0 }); }
+    function clear() { V.clear(); corpses = []; wrecks = []; parts = []; rockets = []; craters = []; debris = []; blood = []; fallers = []; infDeath.clear(); shake = 0; bloodSpawned = 0; seenShot = new WeakSet(); seenShell = new WeakSet(); seenBoom = new WeakSet(); seenStrike = new WeakSet(); bg = null; }
+    function add(u) { V.set(u, { px: u.x, walk: fxr() * 6, flash: 0, recoil: 0, lastFire: u.fireT, baz: u.ty === 'inf' && fxr() < .3, seed: fxr(), face: u.dir, mv: 0, kn: 0 }); }
+    // a blast (barrage, bomb, rocket, exploding vehicle) close to a soldier who dies now
+    function blastNear(u) {
+      if (!lastTB) return null;
+      let best = null;
+      for (const b of lastTB.booms) {
+        if (b.water || b.s < .5 || b.t > .25 || infDeath.has(b.x + ',' + b.y)) continue;
+        const d = Math.hypot(b.x - u.x, (b.y - u.y) * 1.3);
+        if (d < 26 + b.s * 34 && (!best || d < best.d)) best = { x: b.x, y: b.y, s: b.s, d };
+      }
+      return best;
+    }
     function kill(u) {
-      const v = V.get(u) || { seed: Math.random(), face: u.dir }; V.delete(u);
+      const v = V.get(u) || { seed: fxr(), face: u.dir }; V.delete(u);
       const L = TU[u.ty].layer, x = u.x, y = u.y;
-      if (L > 0) { fallers.push({ ty: u.ty, side: u.side, x, y, alt: altOf(u, v), vx: u.dir * (L === 2 ? 140 : 40), face: v.face, rot: 0, t: 0 }); return; }
-      if (u.ty === 'inf') { corpses.push({ side: u.side, x, y, face: v.face || u.dir, t: 0, baz: v.baz }); if (corpses.length > 160) corpses.shift(); return; }
-      wrecks.push({ ty: u.ty, side: u.side, x, y, face: v.face || u.dir, t: 0, seed: v.seed });
+      if (L > 0) { fallers.push({ ty: u.ty, side: u.side, x, y, alt: altOf(u, v), vx: u.dir * (L === 2 ? 140 : 40), face: v.face, rot: 0, t: 0, seed: v.seed }); return; }
+      if (u.ty === 'inf') {
+        infDeath.set(x + ',' + y, t2);
+        const k = dk(y), b = blastNear(u), c = { side: u.side, x, y, face: -u.dir, t: 0, baz: v.baz, z: 0, vz: 0, vx: 0, rot: 0, spin: 0, air: false, pooled: false };
+        if (b) {
+          // thrown by the blast: flies away from it, turning over, then lies still
+          const d = Math.sign(x - b.x) || -u.dir, pw = .7 + (1 - b.d / (26 + b.s * 34)) * .6;
+          c.air = true; c.vx = d * (40 + fxr() * 70) * pw; c.vz = (110 + fxr() * 120) * pw; c.spin = d * (6 + fxr() * 8); c.face = d; c.rot = -Math.PI / 2;
+          bloodSpray(x, gy(y) - 12 * k, d, 7, gy(y));
+        } else bloodSpray(x, gy(y) - 14 * k, -u.dir, 4, gy(y));
+        corpses.push(c); if (corpses.length > MAX_CORPSES) corpses.shift();
+        return;
+      }
+      wrecks.push({ ty: u.ty, side: u.side, x, y, face: v.face || u.dir, t: 0, seed: v.seed, turret: u.ty === 'tank' && v.seed < .35 });
       if (wrecks.length > 40) wrecks.shift();
-      fireball(x, gy(y) - 10, 1.1);
+      fireball(x, gy(y) - 10, 1.1, gy(y), true);
     }
 
     // ---------- events from the simulation ----------
@@ -2080,8 +2137,10 @@ table.mil tr.zero td { color: var(--dim); }
         const tAlt = sh.tl === 2 ? 150 : sh.tl === 1 ? 78 : 0;
         const x1 = sh.x1, y1 = gy(sh.y1) - tAlt * k1 - (sh.tl ? 0 : (TU[(u && 'inf') || 'inf'] ? 8 * k1 : 0));
         let x0 = sh.x0, y0 = gy(sh.y0);
-        const ty = u ? u.ty : 'inf', dr = u ? u.dir : (sh.side ? -1 : 1);
+        const ty = u ? u.ty : 'inf', dr = u ? u.dir : (sh.side ? -1 : 1), r0 = rockets.length;
         if (u) { const p = pos(u, v); x0 = p.x; y0 = p.y; }
+        // a hit soldier bleeds (brutal only)
+        if (sh.tl === 0 && brutal() && fxr() < .65) { const e = shooterAt(B, sh.x1, sh.y1); if (e && e.ty === 'inf') bloodSpray(sh.x1, gy(sh.y1) - 13 * k1, Math.sign(sh.x1 - sh.x0) || 1, 3, gy(sh.y1)); }
         if (v) { v.flash = .07; v.recoil = .12; }
         if (ty === 'inf') {
           y0 -= 15 * k0;
@@ -2099,6 +2158,7 @@ table.mil tr.zero td { color: var(--dim); }
           for (let i = 0; i < 3; i++) rockets.push({ k: 'flak', x0: x0 + (i - 1) * 3, y0: y0 - 20, x1: x1 + (Math.random() - .5) * 30, y1: y1 + (Math.random() - .5) * 24, t: -i * .05, dur: .35 });
           pew('cannon');
         } else { rockets.push({ k: 'tracer', x0: x0 + dr * 10, y0: y0 - 12, x1, y1, t: 0, dur: .09 }); pew('mg'); }
+        for (let i = r0; i < rockets.length; i++) rockets[i].gy = gy(sh.y1);
       }
       for (const sh of B.shells) {
         if (seenShell.has(sh)) continue; seenShell.add(sh);
@@ -2110,7 +2170,10 @@ table.mil tr.zero td { color: var(--dim); }
         if (seenBoom.has(bm)) continue; seenBoom.add(bm);
         const x = bm.x, y = gy(bm.y);
         if (bm.water || (bg.sea && bm.x < 75)) { splash(x, y, bm.s + .4); continue; }
-        if (bm.s >= .5) { fireball(x, y - 4, bm.s * 1.2); decals.push({ x, y, r: 10 + bm.s * 16 }); if (decals.length > 140) decals.shift(); }
+        // the sim marks every death with a boom; a fallen soldier does not explode
+        if (infDeath.has(bm.x + ',' + bm.y)) { smoke(x, y - 4, 1, .5, '#9a9082'); continue; }
+        if (bm.s >= .85 && bm.s < .95) shake = Math.min(1.4, shake + .7); // explode(..., big): barrage, bombs
+        if (bm.s >= .5) { fireball(x, y - 4, bm.s * 1.2, y); craters.push({ x, y, r: 9 + bm.s * 14 }); if (craters.length > MAX_CRATERS) craters.shift(); }
         else { part({ k: 'flash', x, y: y - 6, r: 7, life: .08, t: 0 }); for (let i = 0; i < 4; i++) part({ k: 'debris', x, y: y - 4, vx: (Math.random() - .5) * 90, vy: -40 - Math.random() * 70, r: 1.2, life: .4, t: 0, gy: y, col: '#4b4236' }); }
       }
       for (const st of B.strikes) if (!seenStrike.has(st)) { seenStrike.add(st); if (st.kind === 'air') pew('rocket'); }
@@ -2125,6 +2188,8 @@ table.mil tr.zero td { color: var(--dim); }
         v.walk += dt * (6 + TU[u.ty].speed * .12) * v.mv; v.px = u.x;
         v.flash = Math.max(0, v.flash - dt); v.recoil = Math.max(0, v.recoil - dt);
         v.face += ((u.dir) - v.face) * Math.min(1, dt * 5);
+        // soldiers kneel to shoot while they stand
+        if (u.ty === 'inf') v.kn = clamp(v.kn + (u.aimX != null && v.mv < .35 ? dt * 5 : -dt * 6), 0, 1);
         if (TU[u.ty].layer === 2 && Math.random() < dt * 30) { const p = pos(u, v); part({ k: 'trail', x: p.x - u.dir * 22, y: p.y, vx: 0, vy: 0, r: 2, life: .8, t: 0 }); }
         if ((u.ty === 'tank' || u.ty === 'art') && v.mv > .3 && Math.random() < dt * 8) part({ k: 'dust', x: u.x - u.dir * 22 * dk(u.y), y: gy(u.y) - 2, vx: -u.dir * 10, vy: -6, r: 4, gr: 10, life: .9, t: 0 });
         if (u.hp < u.max * .35 && TU[u.ty].layer === 0 && u.ty !== 'inf' && Math.random() < dt * 6) smoke(u.x, gy(u.y) - 20 * dk(u.y), 1, .7, '#3e3b37');
@@ -2134,7 +2199,7 @@ table.mil tr.zero td { color: var(--dim); }
         if (r.t > 0 && r.t < r.dur && (r.k === 'rpg' || r.k === 'hrocket' || r.k === 'missile') && Math.random() < .9) { const p = rp(r); part({ k: 'trail', x: p.x, y: p.y, vx: (Math.random() - .5) * 6, vy: -4, r: r.k === 'missile' ? 2.2 : 2.6, life: r.k === 'missile' ? 1 : .7, t: 0, col: '#cfcac0' }); }
         if (r.t >= r.dur && !r.hit) {
           r.hit = true;
-          if (r.k === 'rpg' || r.k === 'hrocket' || r.k === 'missile') { fireball(r.x1, r.y1, .55); }
+          if (r.k === 'rpg' || r.k === 'hrocket' || r.k === 'missile') { fireball(r.x1, r.y1, .55, r.gy); }
           else if (r.k === 'flak') { part({ k: 'flash', x: r.x1, y: r.y1, r: 6, life: .08, t: 0 }); smoke(r.x1, r.y1, 1, .6, '#3a3834'); }
           else if (r.k === 'shell') { part({ k: 'flash', x: r.x1, y: r.y1, r: 8, life: .08, t: 0 }); }
         }
@@ -2145,17 +2210,43 @@ table.mil tr.zero td { color: var(--dim); }
         if (p.k === 'smoke' || p.k === 'dust') { p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.gr * dt; }
         else if (p.k === 'fire') { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .9; p.vy *= .9; p.vy -= 20 * dt; }
         else if (p.k === 'debris' || p.k === 'water') { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 380 * dt; if (p.y > p.gy) { p.y = p.gy; p.vx *= .5; p.vy *= -.25; } }
+        else if (p.k === 'blood') { if (p.y < p.gy) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 420 * dt; } else { p.y = p.gy; } }
       }
       parts = parts.filter(p => p.t < p.life);
-      for (const c of corpses) c.t += dt;
-      corpses = corpses.filter(c => c.t < 14);
-      for (const w of wrecks) { w.t += dt; if (Math.random() < dt * (w.t < 8 ? 5 : 1.5)) smoke(w.x, gy(w.y) - 16 * dk(w.y), 1, 1, '#2f2d2a'); }
+      // fallen soldiers: thrown ones fly and turn over, then everyone lies still and bleeds
+      for (const c of corpses) {
+        c.t += dt;
+        if (c.air) {
+          c.vz -= 430 * dt; c.z += c.vz * dt; c.x += c.vx * dt; c.rot += c.spin * dt;
+          if (c.z <= 0 && c.vz < 0) { c.z = 0; c.air = false; c.t = 1; part({ k: 'dust', x: c.x, y: gy(c.y) - 2, vx: c.vx * .2, vy: -8, r: 4, gr: 8, life: .7, t: 0 }); }
+        }
+        if (!c.air && !c.pooled && c.t > .4) { c.pooled = true; pool(c.x + c.face * 6 * dk(c.y), c.y, dk(c.y)); }
+      }
+      if (corpses.length && corpses[0].t > 45) corpses = corpses.filter(c => c.t < 45);
+      for (const b of blood) { b.t += dt; b.r = b.max * Math.min(1, .25 + b.t / 3); if (b.fade) b.a -= dt / 4; }
+      for (let i = 0; i < blood.length - 100; i++) blood[i].fade = true;
+      if (blood.length && blood[0].a <= 0) blood = blood.filter(b => b.a > 0);
+      for (const d of debris) if (!d.rest) {
+        d.t += dt; d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 400 * dt;
+        if (d.y >= d.gy) { d.y = d.gy; if (Math.abs(d.vy) < 60) { d.rest = true; } else { d.vy *= -.3; d.vx *= .5; } }
+      }
+      // burning wrecks: fire for WRECK_BURN s and a column of black smoke, later only a little smoke
+      for (const w of wrecks) {
+        w.t += dt;
+        const burn = w.t < WRECK_BURN, k = dk(w.y);
+        if (fxr() < dt * (burn ? 3.2 : .8)) part({ k: 'smoke', x: w.x + (fxr() - .5) * 8 * k, y: gy(w.y) - 18 * k, vx: 5 + (fxr() - .5) * 6, vy: -24 - fxr() * 16, r: (4 + fxr() * 3) * k, gr: 7, life: burn ? 3.4 + fxr() * 1.4 : 2, t: 0, col: burn ? '#24221f' : '#55524d' });
+      }
+      // shot-down aircraft burn on the way down and explode on the ground
       for (const f of fallers) {
         f.t += dt; f.alt -= (40 + f.t * 160) * dt; f.x += f.vx * dt; f.rot += dt * (f.ty === 'heli' ? 5 : 1.4) * f.face;
-        if (Math.random() < dt * 25) smoke(f.x, gy(f.y) - f.alt * dk(f.y), 1, .8, '#3a3735');
-        if (f.alt <= 0 && !f.down) { f.down = true; fireball(f.x, gy(f.y) - 4, 1.4); wrecks.push({ ty: f.ty, side: f.side, x: f.x, y: f.y, face: f.face, t: 0, seed: Math.random() }); boom && boom(.6); }
+        const fy = gy(f.y) - f.alt * dk(f.y);
+        if (fxr() < dt * 25) smoke(f.x, fy, 1, .8, '#2e2b29');
+        if (fxr() < dt * 30) part({ k: 'fire', x: f.x - f.face * 6 + (fxr() - .5) * 6, y: fy + (fxr() - .5) * 4, vx: -f.vx * .2, vy: -15, r: 3 + fxr() * 3, life: .3 + fxr() * .2, t: 0 });
+        if (f.alt <= 0 && !f.down) { f.down = true; fireball(f.x, gy(f.y) - 4, 1.4, gy(f.y), true); wrecks.push({ ty: f.ty, side: f.side, x: f.x, y: f.y, face: f.face, t: 0, seed: f.seed || fxr() }); if (wrecks.length > 40) wrecks.shift(); craters.push({ x: f.x, y: gy(f.y), r: 22 }); if (craters.length > MAX_CRATERS) craters.shift(); shake = Math.min(1.4, shake + .6); boom && boom(.6); }
       }
       fallers = fallers.filter(f => !f.down);
+      shake = Math.max(0, shake - dt * 2.2);
+      if (infDeath.size > 40) for (const [key, t] of infDeath) if (t2 - t > 2) infDeath.delete(key);
       // camera
       if (cam.autoT > 0) { cam.autoT -= dt; if (cam.autoT <= 0) cam.auto = true; }
       if (cam.auto) {
@@ -2182,12 +2273,29 @@ table.mil tr.zero td { color: var(--dim); }
         for (let i = 0; i < 9; i++) { const y = GY0 + 8 + i * 48, x = 62 + (y - GY0) / (VH - GY0) * 16 - 3 + Math.sin(t2 * 1.6 + i * 1.7) * 3; g.moveTo(x, y); g.lineTo(x - 10, y + 14); }
         g.stroke();
       }
-      for (const d of decals) { g.fillStyle = 'rgba(30,24,18,.45)'; g.beginPath(); g.ellipse(d.x, d.y, d.r, d.r * .35, 0, 0, 7); g.fill(); }
       if (bg.fort.w > 0) {
         for (let y = 150; y < 540; y += 14) { const sy = gy(y); g.fillStyle = '#9b8b66'; g.beginPath(); g.ellipse(690 + Math.sin(y) * 4, sy, 7, 3.5, 0, 0, 7); g.fill(); g.fillStyle = '#7d6f51'; g.fillRect(684 + Math.sin(y) * 4, sy, 12, 1.5); }
         g.strokeStyle = 'rgba(40,40,40,.6)'; g.lineWidth = 1;
         g.beginPath(); for (let y = 150; y < 540; y += 6) { const sy = gy(y); g.lineTo(660 + (y % 12 ? 3 : -3), sy - 4); } g.stroke();
       }
+    }
+    // on the ground, under everything standing: craters, blood pools, debris, the fallen
+    function drawGround() {
+      g.fillStyle = 'rgba(62,50,36,.5)'; g.beginPath(); for (const c of craters) { g.moveTo(c.x + c.r * 1.2, c.y); g.ellipse(c.x, c.y, c.r * 1.2, c.r * .42, 0, 0, 7); } g.fill();
+      g.fillStyle = 'rgba(196,178,146,.22)'; g.beginPath(); for (const c of craters) { g.moveTo(c.x + c.r * .9, c.y - c.r * .12); g.ellipse(c.x - c.r * .1, c.y - c.r * .12, c.r * .9, c.r * .26, 0, 0, 7); } g.fill();
+      g.fillStyle = 'rgba(18,14,10,.62)'; g.beginPath(); for (const c of craters) { g.moveTo(c.x + c.r * .72, c.y + c.r * .04); g.ellipse(c.x, c.y + c.r * .04, c.r * .72, c.r * .24, 0, 0, 7); } g.fill();
+      for (const b of blood) {
+        const y = gy(b.y);
+        g.globalAlpha = clamp(b.a, 0, 1); g.fillStyle = '#5a0707'; g.beginPath(); g.ellipse(b.x, y, b.r, b.r * .36, 0, 0, 7); g.ellipse(b.x + b.sx * b.r / 6, y + .4, b.r * .55, b.r * .22, 0, 0, 7); g.fill();
+        g.fillStyle = '#7d0c0c'; g.beginPath(); g.ellipse(b.x - b.r * .15, y - b.r * .05, b.r * .55, b.r * .18, 0, 0, 7); g.fill();
+      }
+      g.globalAlpha = 1;
+      for (const d of debris) {
+        g.fillStyle = d.col;
+        if (d.rest) g.fillRect(d.x, d.y - d.h, d.w, d.h);
+        else { const c = Math.abs(Math.cos(d.t * d.sp)); g.fillRect(d.x, d.y, d.w * c + .6, d.h + d.w * (1 - c) * .6); }
+      }
+      for (const c of corpses) if (!c.air) fallen(c);
     }
     // sky goes behind everything already drawn (destination-over), so the scene is drawn first and the sky last
     function drawSky() {
@@ -2222,7 +2330,8 @@ table.mil tr.zero td { color: var(--dim); }
         else if (p.k === 'fire' && p.r > 5) L.push({ x: p.x, y: p.y, r: p.r * 5, a: (1 - p.t / p.life) * .55 });
       }
       for (const r of rockets) if (r.t > 0 && L.length < 110) { const p = rp(r); L.push({ x: p.x, y: p.y, r: r.k === 'tracer' ? 16 : 26, a: .5 }); }
-      for (const w of wrecks) if (w.t < 9 && L.length < 120) L.push({ x: w.x, y: gy(w.y) - 10, r: 34 + Math.sin(t2 * 13 + w.seed * 9) * 5, a: .45 });
+      for (const w of wrecks) if (w.t < WRECK_BURN && L.length < 120) L.push({ x: w.x, y: gy(w.y) - 14 * dk(w.y), r: (38 + Math.sin(t2 * 13 + w.seed * 9) * 5) * dk(w.y), a: w.t < 3 ? .6 : Math.max(.25, .6 * (1 - (w.t - 3) / (WRECK_BURN - 3))) });
+      for (const f of fallers) if (L.length < 120) L.push({ x: f.x, y: gy(f.y) - f.alt * dk(f.y), r: 40, a: .6 });
       return L;
     }
     let mask = null, mx = null, lightSpr = null, glowSpr = null, fogSpr = null;
@@ -2237,14 +2346,16 @@ table.mil tr.zero td { color: var(--dim); }
       if (bg.tod === 'day') return;
       g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop';
       if (bg.tod !== 'night') { g.fillStyle = TINT[bg.tod]; g.fillRect(0, 0, cv.width, cv.height); g.globalCompositeOperation = 'source-over'; return; }
-      if (!mask || mask.width !== cv.width || mask.height !== cv.height) { mask = mask || document.createElement('canvas'); mask.width = cv.width; mask.height = cv.height; mx = mask.getContext('2d'); }
+      // the light mask is soft anyway: half resolution keeps the night cheap on phones (dpr 2)
+      const mw = Math.ceil(cv.width / 2), mh = Math.ceil(cv.height / 2);
+      if (!mask || mask.width !== mw || mask.height !== mh) { mask = mask || document.createElement('canvas'); mask.width = mw; mask.height = mh; mx = mask.getContext('2d'); }
       if (!lightSpr) { lightSpr = sprite([[0, 'rgba(0,0,0,1)'], [.45, 'rgba(0,0,0,.6)'], [1, 'rgba(0,0,0,0)']]); glowSpr = sprite([[0, 'rgba(255,215,140,.9)'], [.35, 'rgba(255,150,60,.35)'], [1, 'rgba(255,110,30,0)']]); }
       mx.globalCompositeOperation = 'source-over'; mx.globalAlpha = 1; mx.clearRect(0, 0, mask.width, mask.height);
       mx.fillStyle = 'rgba(6,10,30,.66)'; mx.fillRect(0, 0, mask.width, mask.height);
       mx.globalCompositeOperation = 'destination-out';
-      const k = S * dpr, lights = lightsOf(B);
-      for (const l of lights) { const r = l.r * k; mx.globalAlpha = clamp(l.a, 0, 1); mx.drawImage(lightSpr, (ox + l.x * S) * dpr - r, (oy + l.y * S) * dpr - r, r * 2, r * 2); }
-      g.drawImage(mask, 0, 0);
+      const k = S * dpr, h = k / 2, lights = lightsOf(B);
+      for (const l of lights) { const r = l.r * h; mx.globalAlpha = clamp(l.a, 0, 1); mx.drawImage(lightSpr, (ox + l.x * S) * dpr / 2 - r, (oy + l.y * S) * dpr / 2 - r, r * 2, r * 2); }
+      g.drawImage(mask, 0, 0, mw * 2, mh * 2);
       // warm glow around the light sources
       g.globalCompositeOperation = 'lighter';
       for (const l of lights) { const r = l.r * k * .8; g.globalAlpha = clamp(l.a, 0, 1) * .45; g.drawImage(glowSpr, (ox + l.x * S) * dpr - r, (oy + l.y * S) * dpr - r, r * 2, r * 2); }
@@ -2284,102 +2395,199 @@ table.mil tr.zero td { color: var(--dim); }
 
     // ---------- drawing: units ----------
     function camoFill(L, i) { return L.camo.cols[i % L.camo.cols.length]; }
-    function soldier(x, y, k, face, L, side, v, aimTilt, dead, deadT) {
+    // soldier: head about 1/7 of the height, helmet, plate carrier, rifle; 4-phase walk cycle, kneels to shoot
+    // leg key poses per phase: [thigh angle (forward +), knee bend]; the second leg runs two phases behind
+    const LEG = [[.46, .06], [.08, .14], [-.44, .34], [.1, 1.05]];
+    function legPose(w, off) { const p = ((w / (Math.PI / 2) + off) % 4 + 4) % 4, i = p | 0, f = p - i, a = LEG[i], b = LEG[(i + 1) & 3]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; }
+    const lerp = (a, b, t) => a + (b - a) * t;
+    function leg(hx, hy, a, b, col) {
+      const kx = hx + Math.sin(a) * 6.9, ky = hy + Math.cos(a) * 6.9, fx = kx + Math.sin(a - b) * 6.6, fy = ky + Math.cos(a - b) * 6.6;
+      g.strokeStyle = col; g.beginPath(); g.moveTo(hx, hy); g.lineTo(kx, ky); g.lineTo(fx, fy); g.stroke();
+      g.fillStyle = '#1b1a17'; g.fillRect(fx - 1.4, fy - 1.6, 4.2, 2);
+    }
+    function soldier(x, y, k, face, L, side, v, aimTilt) {
       g.save(); g.translate(x, y); g.scale(k * (face >= 0 ? 1 : -1), k);
-      if (dead) { const r = Math.min(1, deadT * 4) * 1.45; g.rotate(-r); g.globalAlpha = deadT > 10 ? Math.max(0, 1 - (deadT - 10) / 4) : 1; }
-      const w = v ? v.walk : 0, mv = v ? v.mv : 0, sw = Math.sin(w) * 5 * mv;
-      g.lineCap = 'round';
-      g.strokeStyle = camoFill(L, 2); g.lineWidth = 3;
-      g.beginPath(); g.moveTo(0, -10); g.lineTo(sw * .6, -5); g.lineTo(sw, 0); g.moveTo(0, -10); g.lineTo(-sw * .6, -5); g.lineTo(-sw, 0); g.stroke();
-      g.fillStyle = '#1c1c1a'; g.fillRect(sw - 1.5, -1.5, 4, 2); g.fillRect(-sw - 1.5, -1.5, 4, 2);
-      g.fillStyle = L.gear; g.fillRect(-5.5, -19, 3.5, 7);
-      g.fillStyle = camoFill(L, 0); g.beginPath(); g.roundRect(-3.2, -20, 6.5, 11, 2); g.fill();
-      g.fillStyle = camoFill(L, 1); g.fillRect(-2, -17, 2, 2); g.fillRect(1, -13, 2, 2);
-      g.fillStyle = sideCol(side); g.fillRect(-3.2, -18.5, 2.2, 2.5);
-      g.fillStyle = L.skin; g.beginPath(); g.arc(1, -22.5, 2.8, 0, 7); g.fill();
-      g.fillStyle = camoFill(L, 2); g.beginPath(); g.arc(.6, -23.6, 3.4, Math.PI, 0); g.fill(); g.fillRect(-3, -24, 7.5, 1.4);
-      g.save(); g.translate(1, -16); g.rotate(dead ? 0 : aimTilt);
-      const rc = v ? -v.recoil * 10 : 0;
-      if (v && v.baz) { g.fillStyle = '#4a5233'; g.fillRect(-7 + rc, -3.5, 18, 3.4); g.fillStyle = '#2b2e22'; g.fillRect(11 + rc, -4.2, 3.5, 4.8); g.fillStyle = '#6b5a3a'; g.beginPath(); g.moveTo(14.5 + rc, -4.5); g.lineTo(18 + rc, -1.8); g.lineTo(14.5 + rc, .9); g.fill(); }
-      else { g.fillStyle = '#20201e'; g.fillRect(-2 + rc, -1, 13, 2); g.fillRect(3 + rc, 0, 2, 3.5); }
-      g.strokeStyle = L.skin; g.lineWidth = 2; g.beginPath(); g.moveTo(-1, 1); g.lineTo(5 + rc, .5); g.stroke();
-      if (v && v.flash > 0 && !dead) { g.fillStyle = '#ffe08a'; g.beginPath(); const fx = (v.baz ? 19 : 12) + rc; g.moveTo(fx, 0); g.lineTo(fx + 7, -2.5); g.lineTo(fx + 5, 0); g.lineTo(fx + 7, 2.5); g.closePath(); g.fill(); }
-      if (v && v.baz && v.flash > 0 && !dead) { g.fillStyle = 'rgba(255,200,120,.6)'; g.beginPath(); g.arc(-9 + rc, -2, 4, 0, 7); g.fill(); }
+      const mv = v ? v.mv : 0, kn = v ? v.kn : 0, w = v ? v.walk : 0;
+      g.fillStyle = 'rgba(0,0,0,.26)'; g.beginPath(); g.ellipse(1.5, 0, 7, 1.7, 0, 0, 7); g.fill();
+      const a = legPose(w, 0), b = legPose(w, 2), m = mv * (1 - kn);
+      // standing -> walking -> kneeling (front leg thigh level, back knee on the ground)
+      const fa = lerp(lerp(.05, a[0], m), 1.45, kn), fb = lerp(lerp(.05, a[1], m), 1.45, kn);
+      const ba = lerp(lerp(-.03, b[0], m), .12, kn), bb = lerp(lerp(.03, b[1], m), 1.7, kn);
+      const hy = lerp(-13.4 + Math.abs(Math.cos(w)) * .7 * m, -7.1, kn), sx = m * 1.4 - kn * .4, top = hy - 11.2;
+      g.lineCap = 'round'; g.lineWidth = 2.9;
+      leg(0, hy, ba, bb, camoFill(L, 2));
+      g.fillStyle = L.gear; g.fillRect(-4.6 + sx * .6, top + 1.2, 3, 6.5); // pack
+      leg(.4, hy, fa, fb, camoFill(L, 0));
+      // torso and plate carrier
+      g.fillStyle = camoFill(L, 0); g.beginPath(); g.moveTo(-2.4, hy + .5); g.lineTo(2.8, hy + .5); g.lineTo(3.2 + sx, top); g.lineTo(-2.2 + sx, top); g.closePath(); g.fill();
+      g.fillStyle = L.gear; g.beginPath(); g.moveTo(-2.3, hy - 2.2); g.lineTo(3.4, hy - 2.2); g.lineTo(3.6 + sx, top + 1.2); g.lineTo(-2.2 + sx, top + 1.2); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(1.6 + sx * .6, hy - 5.6, 1.6, 2.4); g.fillRect(-.6 + sx * .6, hy - 5.6, 1.6, 2.4);
+      g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(-2.2 + sx, top + 1.2, 1.4, 6);
+      g.fillStyle = sideCol(side); g.fillRect(-2.4 + sx, top + .4, 2, 2.2);
+      // head: skin, helmet with brim
+      const hx = .9 + sx * 1.1, hcy = top - 2.6;
+      g.fillStyle = L.skin; g.fillRect(hx - .6, top - 1.2, 1.6, 1.6); g.beginPath(); g.arc(hx + .2, hcy, 2.1, 0, 7); g.fill();
+      g.fillStyle = camoFill(L, 2); g.beginPath(); g.arc(hx, hcy - .5, 2.6, Math.PI, 0); g.fill(); g.fillRect(hx - 3.1, hcy - .7, 6.4, 1.1);
+      g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.arc(hx - .6, hcy - 1.3, 1.2, Math.PI, Math.PI * 1.6); g.lineTo(hx - .6, hcy - 1.3); g.fill();
+      // weapon with both arms
+      g.save(); g.translate(hx + .4, top + 2.4); g.rotate(aimTilt);
+      const rc = v ? -v.recoil * 8 : 0;
+      if (v && v.baz) { g.fillStyle = '#4a5233'; g.fillRect(-8 + rc, -3.6, 19, 3.2); g.fillStyle = '#2b2e22'; g.fillRect(11 + rc, -4.2, 3.2, 4.4); g.fillStyle = '#6b5a3a'; g.beginPath(); g.moveTo(14.2 + rc, -4.4); g.lineTo(17.6 + rc, -2); g.lineTo(14.2 + rc, .4); g.fill(); }
+      else { g.fillStyle = '#1e1e1b'; g.fillRect(-4.4 + rc, -.9, 16, 1.8); g.fillRect(2.2 + rc, .6, 1.5, 2.6); g.fillRect(-5.2 + rc, -1.3, 2.4, 2.8); g.fillStyle = '#3b3a35'; g.fillRect(1 + rc, -1.9, 3.4, 1); }
+      g.lineWidth = 1.8; g.strokeStyle = camoFill(L, 1); g.beginPath(); g.moveTo(-1.8, -1.2); g.lineTo(1.4 + rc, .9); g.moveTo(-.6, -1.8); g.lineTo(6.5 + rc, .6); g.stroke();
+      g.fillStyle = L.skin; g.fillRect(1 + rc, .2, 1.4, 1.4); g.fillRect(6 + rc, -.2, 1.4, 1.4);
+      if (v && v.flash > 0) { g.fillStyle = '#ffe08a'; g.beginPath(); const fx = (v.baz ? 18 : 11.6) + rc; g.moveTo(fx, 0); g.lineTo(fx + 7, -2.5); g.lineTo(fx + 5, 0); g.lineTo(fx + 7, 2.5); g.closePath(); g.fill(); }
+      if (v && v.baz && v.flash > 0) { g.fillStyle = 'rgba(255,200,120,.6)'; g.beginPath(); g.arc(-10 + rc, -2, 4, 0, 7); g.fill(); }
       g.restore();
       g.restore();
     }
-    function tank(x, y, k, face, L, side, v, aimTilt, wreck, hpF) {
+    // a fallen soldier lying on the ground (head towards c.face); while thrown he turns over in the air
+    function fallen(c) {
+      const k = dk(c.y), L = looks[c.side] || looks[0], x = c.x, y = gy(c.y);
+      const fade = c.t > 40 ? Math.max(0, 1 - (c.t - 40) / 5) : 1;
+      if (fade <= 0) return;
+      g.globalAlpha = fade;
+      if (c.air) { g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(x, y, 9 * k, 2 * k, 0, 0, 7); g.fill(); }
+      g.save(); g.translate(x, y - c.z * k); g.scale(k * (c.face >= 0 ? 1 : -1), k);
+      // falls over from standing in the first .35 s (feet stay put), or tumbles around the hips in the air
+      if (c.air) { g.translate(0, -8); g.rotate(c.rot); g.translate(-12, 2); }
+      else if (c.t < .35) { const p = c.t / .35; g.rotate(-Math.PI / 2 * (1 - p * p)); }
+      g.lineCap = 'round'; g.lineWidth = 2.4;
+      const sp = c.air ? 1.6 : 0;
+      g.strokeStyle = camoFill(L, 2); g.beginPath(); g.moveTo(12, -1.6); g.lineTo(5, -2 - sp); g.lineTo(-.5, -1.4 - sp * 2); g.stroke();
+      g.strokeStyle = camoFill(L, 0); g.beginPath(); g.moveTo(12, -2.4); g.lineTo(5.5, -1.2 + sp); g.lineTo(0, -.9 + sp * 2); g.stroke();
+      g.fillStyle = '#1b1a17'; g.fillRect(-1.8, -2.8 - sp * 2, 2, 3.4); g.fillRect(-1.2, -2 + sp * 2, 2, 3);
+      g.fillStyle = camoFill(L, 0); g.fillRect(11, -5, 11, 4.8);
+      g.fillStyle = L.gear; g.fillRect(12, -5.4, 8.5, 3.2);
+      g.fillStyle = sideCol(c.side); g.fillRect(19.6, -5.2, 2, 1.8);
+      g.strokeStyle = camoFill(L, 1); g.lineWidth = 1.8; g.beginPath(); g.moveTo(20, -1.5); g.lineTo(25, .4 - sp * 3); g.stroke();
+      g.fillStyle = L.skin; g.beginPath(); g.arc(24.4, -2.4, 2.1, 0, 7); g.fill();
+      g.fillStyle = camoFill(L, 2); g.beginPath(); g.arc(25, -2.6, 2.6, -Math.PI / 2, Math.PI / 2); g.fill();
+      if (!c.air) { g.fillStyle = '#1e1e1b'; g.fillRect(c.baz ? 8 : 12, .2, c.baz ? 19 : 15, c.baz ? 2.6 : 1.5); }
+      g.restore();
+      g.globalAlpha = 1;
+    }
+    const WRECK = ['#2d2a26', '#24211e', '#1b1917'];
+    // main battle tank: tracks with moving links, road wheels, hull, turret, gun; lit from the upper left
+    function tank(x, y, k, face, L, side, v, aimTilt, wreck, hpF, turretOff) {
       g.save(); g.translate(x, y); g.scale(k * (face >= 0 ? 1 : -1), k);
-      const vc = wreck ? ['#2d2a26', '#24211e', '#1b1917'] : L.vcol, east = L.tank !== 'west';
-      g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(0, 0, 28, 5, 0, 0, 7); g.fill();
-      g.fillStyle = '#23231f'; g.beginPath(); g.roundRect(-25, -10, 50, 10, 5); g.fill();
-      const w = v ? v.walk : 0;
-      for (let i = 0; i < 6; i++) { const wx = -19 + i * 7.6; g.fillStyle = '#4a4a42'; g.beginPath(); g.arc(wx, -5, 3.2, 0, 7); g.fill(); g.fillStyle = '#2a2a25'; g.beginPath(); g.arc(wx + Math.cos(w * 2 + i) * 1.6, -5 + Math.sin(w * 2 + i) * 1.6, .9, 0, 7); g.fill(); }
-      g.fillStyle = vc[0]; g.beginPath(); g.moveTo(-26, -10); g.lineTo(27, -10); g.lineTo(22, -18); g.lineTo(-22, -18); g.closePath(); g.fill();
-      g.fillStyle = vc[1]; g.beginPath(); g.ellipse(-8, -14, 6, 2.5, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(12, -13, 5, 2, 0, 0, 7); g.fill();
+      const vc = wreck ? WRECK : L.vcol, east = L.tank !== 'west', w = v ? v.walk : 0;
+      g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(4 * (face >= 0 ? 1 : -1), .5, 31, 5, 0, 0, 7); g.fill();
+      // tracks and road wheels
+      g.fillStyle = '#1d1d1a'; g.beginPath(); g.roundRect(-27, -11.5, 54, 11.5, 5.5); g.fill();
+      g.strokeStyle = wreck ? '#2e2c28' : '#4a4940'; g.lineWidth = 1.2; g.setLineDash([1.5, 1.7]); g.lineDashOffset = -w * 4;
+      g.beginPath(); g.roundRect(-26.3, -10.8, 52.6, 10.1, 4.8); g.stroke(); g.setLineDash([]);
+      for (let i = 0; i < 6; i++) {
+        const wx = -18.5 + i * 7.4;
+        g.fillStyle = wreck ? '#2a2824' : '#55544b'; g.beginPath(); g.arc(wx, -4.8, 3.2, 0, 7); g.fill();
+        g.fillStyle = '#26261f'; g.beginPath(); g.arc(wx + Math.cos(w * 2.2 + i) * 1.5, -4.8 + Math.sin(w * 2.2 + i) * 1.5, .8, 0, 7); g.arc(wx, -4.8, 1.1, 0, 7); g.fill();
+      }
+      g.fillStyle = '#3c3b34'; g.beginPath(); g.arc(23.5, -8, 2.4, 0, 7); g.arc(-24, -7.6, 2.4, 0, 7); g.fill();
+      // hull with glacis, side skirts, light from above
+      g.fillStyle = vc[0]; g.beginPath(); g.moveTo(-28, -11); g.lineTo(24, -11); g.lineTo(31, -14.5); g.lineTo(25, -19); g.lineTo(-26, -19); g.lineTo(-29, -15); g.closePath(); g.fill();
+      g.fillStyle = vc[1]; g.fillRect(-25, -12.5, 48, 3.4);
+      if (!wreck && L.vpat === 'nato3') { g.fillStyle = vc[2]; g.beginPath(); g.ellipse(-12, -15.5, 6, 2, .2, 0, 7); g.ellipse(14, -15, 5, 1.8, -.2, 0, 7); g.fill(); }
+      g.fillStyle = 'rgba(255,255,255,.17)'; g.fillRect(-26, -19, 51, 1.6);
+      g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(-28, -12.2, 54, 1.3);
+      // gun (behind the mantlet), recoils on firing
       const rc = v ? -v.recoil * 26 : 0;
-      g.save(); g.translate(-2, -21); g.rotate(wreck ? .25 : clamp(aimTilt, -.3, .12));
-      g.fillStyle = vc[2]; g.fillRect(6 + rc * .5, -1.8, 30, 3.6); g.fillRect(32 + rc * .5, -2.5, 4, 5);
+      // a blown-off turret lies on the ground behind the hull, the open turret ring shows
+      if (turretOff) { g.fillStyle = '#0e0d0c'; g.beginPath(); g.ellipse(-1, -19.2, 10, 2.2, 0, 0, 7); g.fill(); g.save(); g.translate(-30, 16); g.rotate(-.35); }
+      g.save(); g.translate(2, -23.5); g.rotate(wreck ? .22 : clamp(aimTilt, -.3, .12));
+      g.fillStyle = vc[2]; g.fillRect(6 + rc * .5, -1.3, 31, 2.6); g.fillRect(17 + rc * .5, -2, 5, 4); g.fillRect(34 + rc * .5, -1.9, 3.5, 3.8);
+      g.fillStyle = 'rgba(255,255,255,.15)'; g.fillRect(6 + rc * .5, -1.3, 31, .8);
       g.restore();
       g.fillStyle = vc[0];
-      if (east) { g.beginPath(); g.ellipse(-2, -21, 12, 6, 0, Math.PI, 0); g.fill(); g.fillRect(-14, -21, 24, 3); }
-      else { g.beginPath(); g.moveTo(-15, -18); g.lineTo(10, -18); g.lineTo(14, -22); g.lineTo(9, -27); g.lineTo(-13, -27); g.closePath(); g.fill(); }
-      g.fillStyle = vc[1]; g.fillRect(-9, -26, 6, 2.5);
-      if (!wreck) { g.strokeStyle = '#222'; g.lineWidth = 1; g.beginPath(); g.moveTo(-10, -27); g.lineTo(-12, -40); g.stroke(); g.fillStyle = sideCol(side); g.fillRect(-12, -40, 7, 4); }
-      if (v && v.flash > 0) { g.fillStyle = '#fff2b0'; g.beginPath(); g.arc(37, -21, 7, 0, 7); g.fill(); }
+      if (east) { g.beginPath(); g.ellipse(-1, -19.5, 13.5, 8, 0, Math.PI, 0); g.fill(); g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.ellipse(-3.5, -24, 8, 2.6, 0, Math.PI, 0); g.fill(); }
+      else { g.beginPath(); g.moveTo(-17, -19); g.lineTo(11, -19); g.lineTo(17, -22); g.lineTo(13, -28.5); g.lineTo(-14, -28.5); g.lineTo(-18, -24); g.closePath(); g.fill(); g.fillStyle = 'rgba(255,255,255,.17)'; g.fillRect(-14, -28.5, 27, 1.5); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(-17, -21, 30, 2); }
+      g.fillStyle = vc[1]; g.fillRect(-9, east ? -28.5 : -31, 6, 2.6); g.fillRect(-2, east ? -28 : -30.5, 3, 2);
+      if (turretOff) g.restore();
+      if (!wreck) { g.strokeStyle = '#222'; g.lineWidth = 1; g.beginPath(); g.moveTo(-12, -28); g.lineTo(-14, -42); g.stroke(); g.fillStyle = sideCol(side); g.fillRect(-14, -42, 7, 4); }
+      if (v && v.flash > 0) { g.fillStyle = '#fff2b0'; g.beginPath(); g.arc(40, -23.5, 7, 0, 7); g.fill(); }
       g.restore();
-      if (!wreck && hpF < 1) bar(x, y - 46 * k, 30 * k, hpF, side);
+      if (!wreck && hpF < 1) bar(x, y - 48 * k, 30 * k, hpF, side);
     }
+    // artillery: howitzer on a wheeled carriage with split trail and gun shield
     function artillery(x, y, k, face, L, side, v, wreck, hpF) {
       g.save(); g.translate(x, y); g.scale(k * (face >= 0 ? 1 : -1), k);
-      const vc = wreck ? ['#2d2a26', '#24211e', '#1b1917'] : L.vcol;
-      g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(0, 0, 26, 5, 0, 0, 7); g.fill();
-      for (const wx of [-16, -6, 14]) { g.fillStyle = '#1f1f1c'; g.beginPath(); g.arc(wx, -4, 4.2, 0, 7); g.fill(); g.fillStyle = '#55554c'; g.beginPath(); g.arc(wx, -4, 1.6, 0, 7); g.fill(); }
-      g.fillStyle = vc[0]; g.fillRect(-23, -11, 38, 5);
-      g.fillStyle = vc[1]; g.beginPath(); g.moveTo(12, -6); g.lineTo(24, -6); g.lineTo(24, -14); g.lineTo(18, -19); g.lineTo(12, -19); g.closePath(); g.fill();
-      g.fillStyle = '#8fb0c0'; g.fillRect(18, -17, 4, 4);
-      const rc = v ? -v.recoil * 8 : 0;
-      g.save(); g.translate(-4, -12); g.rotate(-.55);
-      g.fillStyle = vc[2]; g.fillRect(-14 + rc, -6, 28, 12);
-      g.fillStyle = '#1b1b18'; for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { g.beginPath(); g.arc(14 + rc, -3.5 + i * 3.5 - j * 0, 1.2, 0, 7); g.fill(); }
-      if (v && v.flash > 0) { g.fillStyle = '#ffe9a0'; g.beginPath(); g.arc(18, 0, 7, 0, 7); g.fill(); }
+      const vc = wreck ? WRECK : L.vcol, mv = v ? v.mv : 0;
+      g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(-4, .5, 27, 4.5, 0, 0, 7); g.fill();
+      // split trail down to the spades (lifted while moving)
+      const ty = -1.5 - mv * 5;
+      g.lineCap = 'round'; g.lineWidth = 2.6; g.strokeStyle = mix(vc[1], '#000000', .2); g.beginPath(); g.moveTo(1, -6); g.lineTo(-24, ty + 1); g.stroke();
+      g.strokeStyle = vc[1]; g.beginPath(); g.moveTo(3, -7); g.lineTo(-27, ty); g.stroke();
+      g.fillStyle = '#2b2a25'; g.fillRect(-30, ty - 1.5, 3, 4);
+      // far wheel, cradle, barrel
+      g.fillStyle = '#151513'; g.beginPath(); g.arc(5, -5.4, 5.2, 0, 7); g.fill();
+      const rc = v ? -v.recoil * 9 : 0, el = wreck ? -.15 : -.5 + (v ? v.recoil * .3 : 0);
+      g.save(); g.translate(3, -12); g.rotate(el);
+      g.fillStyle = vc[2]; g.fillRect(-9 + rc, -1.6, 35, 3.2); g.fillRect(24 + rc, -2.4, 4.4, 4.8);
+      g.fillStyle = vc[1]; g.fillRect(-7 + rc * .6, -4, 17, 2.4);
+      g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(-9 + rc, -1.6, 35, .8);
+      if (v && v.flash > 0) { g.fillStyle = '#ffe9a0'; g.beginPath(); g.arc(31 + rc, 0, 7, 0, 7); g.fill(); }
       g.restore();
-      if (!wreck) { g.fillStyle = sideCol(side); g.fillRect(-22, -14, 6, 3); }
+      g.fillStyle = vc[0]; g.beginPath(); g.moveTo(-5, -7); g.lineTo(8, -7); g.lineTo(9, -13); g.lineTo(-3, -15); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(7, -5); g.lineTo(11, -5); g.lineTo(13.5, -21); g.lineTo(9.5, -22); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(9.6, -21.5, 1.2, 15);
+      // near wheel
+      g.fillStyle = '#1c1c19'; g.beginPath(); g.arc(1.5, -5.2, 5.4, 0, 7); g.fill();
+      g.fillStyle = wreck ? '#2a2824' : '#5a594f'; g.beginPath(); g.arc(1.5, -5.2, 2.6, 0, 7); g.fill();
+      g.fillStyle = '#22221e'; g.beginPath(); g.arc(1.5 + Math.cos((v ? v.walk : 0) * 2) * 1.6, -5.2 + Math.sin((v ? v.walk : 0) * 2) * 1.6, .7, 0, 7); g.fill();
+      if (!wreck) { g.fillStyle = sideCol(side); g.fillRect(-4, -14.5, 5, 2.6); }
       g.restore();
       if (!wreck && hpF < 1) bar(x, y - 36 * k, 28 * k, hpF, side);
     }
+    // attack helicopter with blurred main rotor and tail rotor
     function heli(x, y, k, face, L, side, v, rot, crash) {
       g.save(); g.translate(x, y); g.scale(k * (face >= 0 ? 1 : -1), k); if (rot) g.rotate(rot);
       const vc = L.vcol, hind = L.heli !== 'apache';
-      g.fillStyle = vc[0];
-      g.beginPath(); g.moveTo(-30, -2); g.lineTo(-8, -4); g.lineTo(-8, 1); g.lineTo(-30, 0); g.fill();
-      g.fillRect(-33, -8, 4, 8);
-      g.beginPath(); g.ellipse(2, 0, 15, 7, 0, 0, 7); g.fill();
-      g.fillStyle = '#2b3b46'; g.beginPath(); g.ellipse(11, -2, 5.5, 3.6, 0, 0, 7); g.fill();
-      g.fillStyle = vc[1]; if (hind) { g.fillRect(-6, 2, 14, 2.5); g.fillStyle = '#2a2a25'; g.fillRect(-4, 4.5, 4, 2); g.fillRect(3, 4.5, 4, 2); } else { g.fillRect(-4, 4, 10, 2); g.fillStyle = '#2a2a25'; g.fillRect(12, 6, 5, 1.5); }
-      g.strokeStyle = '#222'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(-8, 9); g.lineTo(10, 9); g.moveTo(-4, 6); g.lineTo(-5, 9); g.moveTo(6, 6); g.lineTo(7, 9); g.stroke();
-      g.fillStyle = '#2a2a25'; g.fillRect(-1, -9, 4, 3);
-      const rw = 34 * Math.abs(Math.cos(t2 * (crash ? 12 : 38)));
-      g.fillStyle = 'rgba(30,30,30,.55)'; g.fillRect(1 - rw, -10, rw * 2, 1.6);
-      g.save(); g.translate(-31, -6); g.rotate(t2 * 40); g.fillRect(-6, -.6, 12, 1.2); g.restore();
-      g.fillStyle = sideCol(side); g.fillRect(-28, -3, 5, 2.5);
-      if (v && v.flash > 0) { g.fillStyle = '#ffe08a'; g.beginPath(); g.arc(17, 6, 4, 0, 7); g.fill(); }
+      // tail boom, fin, tail rotor disc
+      g.fillStyle = vc[0]; g.beginPath(); g.moveTo(-31, -3); g.lineTo(-8, -5); g.lineTo(-8, 1.5); g.lineTo(-31, 0); g.fill();
+      g.beginPath(); g.moveTo(-34, -11); g.lineTo(-29, -11); g.lineTo(-27, -1); g.lineTo(-33, 0); g.fill();
+      g.fillStyle = 'rgba(40,40,40,.22)'; g.beginPath(); g.arc(-32, -6, 5.5, 0, 7); g.fill();
+      g.save(); g.translate(-32, -6); g.rotate(t2 * 40); g.fillStyle = 'rgba(25,25,25,.7)'; g.fillRect(-5.5, -.5, 11, 1); g.restore();
+      // fuselage, shaded below, highlight on top
+      g.fillStyle = vc[0]; g.beginPath(); g.ellipse(1, 0, 15, 6.8, 0, 0, 7); g.fill();
+      g.beginPath(); g.moveTo(10, -4); g.lineTo(19, 0); g.lineTo(17, 4); g.lineTo(8, 5); g.fill();
+      g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(1, 2.6, 14, 3.6, 0, 0, Math.PI); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.ellipse(-1, -5, 11, 1.6, 0, Math.PI, 0); g.fill();
+      // canopy (tandem for the attack helicopter)
+      g.fillStyle = '#22323d'; if (hind) { g.beginPath(); g.ellipse(11, -2.4, 5.6, 3.6, 0, Math.PI, 0); g.fill(); } else { g.beginPath(); g.ellipse(6, -4.6, 4.2, 2.6, 0, Math.PI, 0); g.ellipse(12.5, -3, 3.8, 2.6, 0, Math.PI, 0); g.fill(); }
+      g.fillStyle = 'rgba(190,220,240,.35)'; g.fillRect(hind ? 8 : 4.5, hind ? -4.6 : -6.4, 3, .9);
+      // stub wings with rocket pods, gear, mast
+      g.fillStyle = vc[1]; g.fillRect(-6, 1.6, 14, 2.2); g.fillStyle = '#2a2a25'; g.fillRect(-4, 3.8, 5.5, 2.2); g.fillRect(3, 3.8, 5.5, 2.2);
+      g.strokeStyle = '#222'; g.lineWidth = 1.2; g.beginPath(); if (hind) { g.moveTo(-3, 6); g.lineTo(-3, 9); g.moveTo(9, 5); g.lineTo(9, 9); } else { g.moveTo(-6, 6); g.lineTo(-7, 9); g.moveTo(9, 6); g.lineTo(10, 9); g.moveTo(-28, 0); g.lineTo(-28, 2.5); } g.stroke();
+      g.fillStyle = '#2a2a25'; g.fillRect(-2, -9.5, 5, 3.5); g.fillRect(-.2, -11.5, 1.6, 2.4);
+      if (!hind) { g.fillStyle = '#2a2a25'; g.fillRect(14, 5, 4.5, 1.6); }
+      g.fillStyle = sideCol(side); g.fillRect(-27, -3, 5, 2.4);
+      // main rotor: a blurred disc and one visible blade
+      g.fillStyle = 'rgba(30,30,30,.2)'; g.beginPath(); g.ellipse(.6, -11.2, 35, 2.4, 0, 0, 7); g.fill();
+      const rw = 35 * Math.cos(t2 * (crash ? 13 : 37));
+      g.strokeStyle = 'rgba(22,22,20,.75)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(.6 - rw, -11.2); g.lineTo(.6 + rw, -11.2); g.stroke();
+      if (v && v.flash > 0) { g.fillStyle = '#ffe08a'; g.beginPath(); g.arc(18, 6, 4, 0, 7); g.fill(); }
       g.restore();
     }
+    // fighter jet: side silhouette, canopy, intake, wing and tail; afterburner flame
     function jet(x, y, k, face, L, side, v, rot) {
       g.save(); g.translate(x, y); g.scale(k * (face >= 0 ? 1 : -1), k); if (rot) g.rotate(rot);
-      const stealth = L.jet === 'stealth', fl = L.jet === 'flanker';
-      g.fillStyle = 'rgba(255,170,70,.85)'; const fl2 = 8 + Math.random() * 7; g.beginPath(); g.moveTo(-26, -1.6); g.lineTo(-26 - fl2, 0); g.lineTo(-26, 1.6); g.fill();
-      g.fillStyle = 'rgba(255,240,200,.9)'; g.beginPath(); g.moveTo(-26, -.8); g.lineTo(-26 - fl2 * .5, 0); g.lineTo(-26, .8); g.fill();
-      g.fillStyle = stealth ? '#555c63' : fl ? '#8d9aa6' : '#9aa3ab';
-      g.beginPath(); g.moveTo(30, 0); g.lineTo(18, -3); g.lineTo(-26, -3); g.lineTo(-26, 3); g.lineTo(18, 3); g.closePath(); g.fill();
-      g.fillStyle = stealth ? '#4a5157' : '#7f8890';
-      g.beginPath(); g.moveTo(8, 1); g.lineTo(-12, 9); g.lineTo(-18, 9); g.lineTo(-10, 1); g.fill();
-      g.beginPath(); g.moveTo(-14, -3); g.lineTo(-24, -14); g.lineTo(-27, -14); g.lineTo(-24, -3); g.fill();
-      if (fl) { g.beginPath(); g.moveTo(-17, -3); g.lineTo(-25, -12); g.lineTo(-27, -12); g.lineTo(-23, -3); g.fill(); }
-      g.fillStyle = '#2c4a5e'; g.beginPath(); g.ellipse(14, -3, 7, 2.6, 0, Math.PI, 0); g.fill();
+      const stealth = L.jet === 'stealth', fl = L.jet === 'flanker', body = stealth ? '#555c63' : fl ? '#8d9aa6' : '#98a1a9';
+      const ab = 9 + fxr() * 7;
+      g.fillStyle = 'rgba(255,120,40,.75)'; g.beginPath(); g.moveTo(-27, -2.2); g.lineTo(-27 - ab, 0); g.lineTo(-27, 2.2); g.fill();
+      g.fillStyle = 'rgba(255,230,170,.95)'; g.beginPath(); g.moveTo(-27, -1.2); g.lineTo(-27 - ab * .55, 0); g.lineTo(-27, 1.2); g.fill();
+      if (fl) { g.fillStyle = 'rgba(255,140,60,.6)'; g.beginPath(); g.moveTo(-27, 1.4); g.lineTo(-30 - ab * .7, 3); g.lineTo(-27, 4.2); g.fill(); }
+      // far wing (delta), fuselage, tail
+      g.fillStyle = mix(body, '#000000', .25); g.beginPath(); g.moveTo(9, 1); g.lineTo(-13, 9.5); g.lineTo(-19, 9.5); g.lineTo(-12, 1); g.fill();
+      g.fillStyle = body; g.beginPath(); g.moveTo(33, .6); g.lineTo(22, -2.4); g.lineTo(6, -3.4); g.lineTo(-22, -3.4); g.lineTo(-27.5, -2.4); g.lineTo(-27.5, 2.6); g.lineTo(-20, 3.6); g.lineTo(16, 3); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(-13, -3); g.lineTo(-23, -15); g.lineTo(-27, -15); g.lineTo(-25.5, -3); g.fill();
+      if (fl) { g.beginPath(); g.moveTo(-16, -3); g.lineTo(-25, -13); g.lineTo(-28, -13); g.lineTo(-24, -3); g.fill(); }
+      g.beginPath(); g.moveTo(-17, 1); g.lineTo(-28, 5); g.lineTo(-29, 2); g.fill();
+      g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.moveTo(30, 1.4); g.lineTo(16, 3); g.lineTo(-20, 3.6); g.lineTo(-27.5, 2.6); g.lineTo(-27.5, .6); g.lineTo(30, .6); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(-20, -3.4, 26, .9);
+      g.fillStyle = '#26303a'; g.fillRect(2, -.4, 8, 3); // intake
+      g.fillStyle = '#1f3a4e'; g.beginPath(); g.ellipse(15, -2.8, 7, 2.8, 0, Math.PI, 0); g.fill();
+      g.fillStyle = 'rgba(200,230,250,.45)'; g.fillRect(12, -4.6, 4, .8);
       g.fillStyle = sideCol(side); g.fillRect(-24, -11, 3, 4);
-      g.fillStyle = '#d8d8d0'; g.fillRect(-4, 4, 9, 1.6);
+      g.fillStyle = '#d8d8d0'; g.fillRect(-5, 4, 9, 1.6);
       g.restore();
     }
     function bunker(x, y, k, side, v, hpF) {
@@ -2408,13 +2616,38 @@ table.mil tr.zero td { color: var(--dim); }
       g.restore();
       if (hpF < 1) bar(x, y - 30 * k, 24 * k, hpF, side);
     }
+    // wrecks: tanks and guns burnt out, aircraft as charred hulks; burning for WRECK_BURN s
+    function drawWreck(w) {
+      const k = dk(w.y), L = looks[w.side] || looks[0], y = gy(w.y);
+      if (w.ty === 'tank') tank(w.x, y, k, w.face, L, w.side, null, 0, true, 1, w.turret);
+      else if (w.ty === 'art') artillery(w.x, y, k, w.face, L, w.side, null, true, 1);
+      else {
+        g.save(); g.translate(w.x, y); g.scale(k * (w.face >= 0 ? 1 : -1), k);
+        g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(0, 0, 24, 4, 0, 0, 7); g.fill();
+        g.fillStyle = '#2b2925'; g.beginPath(); g.moveTo(-22, 0); g.lineTo(-18, -6); g.lineTo(8, -9); g.lineTo(18, -5); g.lineTo(16, 0); g.fill();
+        g.fillStyle = '#1d1b19'; g.beginPath(); g.moveTo(-20, -2); g.lineTo(-30, -12); g.lineTo(-26, -13); g.lineTo(-14, -5); g.fill();
+        if (w.ty === 'heli') { g.strokeStyle = '#1a1917'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-2, -9); g.lineTo(-16, -15); g.moveTo(-2, -9); g.lineTo(14, -3); g.stroke(); }
+        else { g.fillStyle = '#3a3733'; g.beginPath(); g.moveTo(-4, -5); g.lineTo(-18, 2); g.lineTo(-10, 2); g.fill(); }
+        g.restore();
+      }
+      if (w.t < WRECK_BURN) {
+        const a = w.t < 3 ? 1 : Math.max(.3, 1 - (w.t - 3) / (WRECK_BURN - 3)), fy = y - 15 * k;
+        g.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 3; i++) {
+          const fx = w.x + (i - 1) * 6 * k + (fxr() - .5) * 3, h = (8 + fxr() * 7) * a * k, r = (3.5 + fxr() * 2) * k;
+          g.fillStyle = i === 1 ? `rgba(255,214,120,${.75 * a})` : `rgba(255,${110 + (fxr() * 60 | 0)},30,${.6 * a})`;
+          g.beginPath(); g.moveTo(fx - r, fy + 3 * k); g.quadraticCurveTo(fx - r * .6, fy - h * .5, fx, fy - h); g.quadraticCurveTo(fx + r * .6, fy - h * .5, fx + r, fy + 3 * k); g.fill();
+        }
+        g.globalCompositeOperation = 'source-over';
+      }
+    }
     function bar(x, y, w, f, side) { g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x - w / 2, y, w, 3); g.fillStyle = sideCol(side); g.fillRect(x - w / 2, y, w * clamp(f, 0, 1), 3); }
 
     function drawUnit(u, v) {
       const L = looks[u.side] || looks[0], d = TU[u.ty], p = pos(u, v), k = p.k, face = v ? (Math.abs(v.face) < .2 ? (v.face >= 0 ? .2 : -.2) : v.face) : u.dir;
       const ty = u.aimY == null ? 0 : (() => { const tl = 0; const ey = gy(u.aimY); return Math.atan2(ey - p.y, Math.abs(u.aimX - u.x) + 1) * .5; })();
       const hpF = u.hp / u.max;
-      if (u.ty === 'inf') soldier(p.x, p.y, k, face, L, u.side, v, clamp(ty, -.5, .4), false);
+      if (u.ty === 'inf') soldier(p.x, p.y, k, face, L, u.side, v, clamp(ty, -.5, .4));
       else if (u.ty === 'tank') tank(p.x, p.y, k, face, L, u.side, v, ty, false, hpF);
       else if (u.ty === 'art') artillery(p.x, p.y, k, face, L, u.side, v, false, hpF);
       else if (u.ty === 'heli') heli(p.x, p.y, k, face, L, u.side, v, .12 * Math.sign(face), false);
@@ -2436,17 +2669,21 @@ table.mil tr.zero td { color: var(--dim); }
       ox = W / 2 - cam.x * S; oy = H - VH * S - (H > VH * S ? (H - VH * S) * .45 : 0);
       if (oy > 0) oy = Math.min(oy, (H - VH * S) * .55);
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
-      const world = () => g.setTransform(dpr * S, 0, 0, dpr * S, dpr * ox, dpr * oy);
+      // camera shake after big explosions (only the drawing moves, not the camera)
+      const shx = shake > .02 ? (fxr() - .5) * shake * 9 : 0, shy = shake > .02 ? (fxr() - .5) * shake * 6 : 0;
+      const world = () => g.setTransform(dpr * S, 0, 0, dpr * S, dpr * (ox + shx), dpr * (oy + shy));
       world();
       drawBg();
+      drawGround();
       // shadows of air units
       for (const u of B.units) { const L = TU[u.ty].layer; if (!L) continue; g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(u.x, gy(u.y), L === 2 ? 20 : 16, 3.5, 0, 0, 7); g.fill(); }
       // depth-sorted ground objects
       const list = [];
-      for (const w of wrecks) list.push({ y: w.y, f: () => { const k = dk(w.y), L = looks[w.side] || looks[0]; if (w.ty === 'tank') tank(w.x, gy(w.y), k, w.face, L, w.side, null, 0, true, 1); else if (w.ty === 'art') artillery(w.x, gy(w.y), k, w.face, L, w.side, null, true, 1); else { g.save(); g.translate(w.x, gy(w.y)); g.scale(k, k); g.fillStyle = '#2b2925'; g.beginPath(); g.ellipse(0, -4, 18, 6, 0, 0, 7); g.fill(); g.fillStyle = '#1d1b19'; g.fillRect(-10, -9, 16, 5); g.restore(); } if (w.t < 6) { g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,${120 + Math.random() * 80 | 0},40,${.5 * (1 - w.t / 6)})`; g.beginPath(); g.arc(w.x + (Math.random() - .5) * 8, gy(w.y) - 16 * k, (6 + Math.random() * 5) * k, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; } } });
-      for (const c of corpses) list.push({ y: c.y - .1, f: () => soldier(c.x, gy(c.y), dk(c.y), c.face, looks[c.side] || looks[0], c.side, { walk: 0, mv: 0, baz: c.baz, recoil: 0, flash: 0 }, 0, true, c.t) });
+      for (const w of wrecks) list.push({ y: w.y, w, f: drawWreck });
+      for (const c of corpses) if (c.air) list.push({ y: c.y, c, f: fallen });
       for (const u of B.units) if (!TU[u.ty].layer) list.push({ y: u.y, f: () => drawUnit(u, V.get(u)) });
-      list.sort((a, b) => a.y - b.y); list.forEach(o => o.f());
+      list.sort((a, b) => a.y - b.y);
+      for (const o of list) { if (o.w) drawWreck(o.w); else if (o.c) fallen(o.c); else o.f(); }
       // shells: artillery rockets, barrage, bombs
       for (const sh of B.shells) {
         const kk = clamp(sh.t / sh.dur, 0, 1);
@@ -2521,6 +2758,7 @@ table.mil tr.zero td { color: var(--dim); }
     return {
       ok: () => true, setup, add, kill, frame, pick, resize, clear, todOf,
       debugBg: () => bg && { terrain: bg.terrain, tod: bg.tod, weather: bg.weather, sea: bg.sea, layers: bg.layers.map(l => ({ name: l.name, speed: l.speed })), particles: bg.wx.length },
+      debugFx: () => ({ blood: blood.length, craters: craters.length, debris: debris.length, corpses: corpses.length, wrecks: wrecks.length, parts: parts.length, bloodSpawned }),
       lookFor, set onTap(fn) { onTap = fn; }, get cam() { return cam; },
       // screen position (CSS px inside the canvas) of a world point on the ground, for tests
       project: (x, y) => ({ x: ox + x * S, y: oy + gy(y) * S, w: W, h: H }),

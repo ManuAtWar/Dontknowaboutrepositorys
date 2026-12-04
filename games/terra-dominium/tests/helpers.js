@@ -15,10 +15,11 @@ afterEach(async () => {
 const GAME = pathToFileURL(path.resolve(__dirname, '..', 'terra-dominium.html')).href;
 
 // seed: Math.random in the page is replaced by a seeded generator (mulberry32), so world history and battles repeat
-async function openGame({ width = 1280, height = 800, cfg = null, save = null, seed = 1 } = {}) {
+// dpr: device pixel ratio of the page (phones are 2-3)
+async function openGame({ width = 1280, height = 800, cfg = null, save = null, seed = 1, dpr = 1 } = {}) {
   const browser = await chromium.launch();
   open.add(browser);
-  const page = await browser.newPage({ viewport: { width, height } });
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: dpr });
   await page.route('**/fonts.googleapis.com/**', r => r.abort());
   await page.route('**/fonts.gstatic.com/**', r => r.abort());
   // Seed settings and save game on the first load only, so a reload keeps the game's own state.
