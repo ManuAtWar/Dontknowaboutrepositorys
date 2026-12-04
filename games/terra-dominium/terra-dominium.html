@@ -1732,6 +1732,8 @@ table.mil tr.zero td { color: var(--dim); }
   //  2D BATTLE RENDERER – side view: soldiers, bazookas, tanks, rocket artillery,
   //  helicopters, jets, bombers, explosions. Same interface the simulation uses.
   // =====================================================================
+  // boom size the simulation gives explode(..., big) (barrage, bombs); the renderer shakes the camera on it
+  const BIG_BOOM_S = 0.9;
   const R3 = (() => {
     const host = $('#bt3d');
     const VH = 640, GY0 = 205, GY1 = 600;
@@ -1740,7 +1742,7 @@ table.mil tr.zero td { color: var(--dim); }
     const V = new Map();
     let corpses = [], wrecks = [], parts = [], rockets = [], craters = [], debris = [], blood = [], fallers = [], bg = null;
     // visual effects use their own seeded generator (never the simulation's B.rnd)
-    let fxr = seeded(1), shake = 0, bloodSpawned = 0;
+    let fxr = seeded(1), shake = 0, bloodSpawned = 0, bloodDrawn = 0;
     const infDeath = new Map(); // "x,y" of fallen soldiers -> time, so their death booms are not taken for blasts
     const brutal = () => CFG.fx !== 'clean';
     const MAX_BLOOD = 120, MAX_CRATERS = 60, MAX_DEBRIS = 200, MAX_CORPSES = 160, WRECK_BURN = 20;
@@ -1809,10 +1811,12 @@ table.mil tr.zero td { color: var(--dim); }
       for (let i = 0; i < n; i++) {
         if (debris.length >= MAX_DEBRIS) debris.shift();
         const a = -Math.PI * (.08 + fxr() * .84), v = (50 + fxr() * 160) * s;
-        debris.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, gy: ground + (fxr() - .3) * 12, w: (1.4 + fxr() * 2.6) * (metal ? 1.4 : 1), h: .9 + fxr() * 1.5, sp: 4 + fxr() * 10, t: 0, rest: false,
+        debris.push({ a: 1, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, gy: ground + (fxr() - .3) * 12, w: (1.4 + fxr() * 2.6) * (metal ? 1.4 : 1), h: .9 + fxr() * 1.5, sp: 4 + fxr() * 10, t: 0, rest: false,
           col: metal ? (fxr() < .5 ? '#26241f' : '#4d4a42') : (fxr() < .5 ? '#3a3228' : '#6a5b45') });
       }
     }
+    // craters stay; near the cap the oldest fade out quickly (a hard limit only when many come at once)
+    function crater(x, y, r) { if (craters.length >= MAX_CRATERS) craters.shift(); craters.push({ x, y, r, a: 1 }); }
     // blood: droplets fly from a hit (brutal only)
     function bloodSpray(x, y, dir, n, ground) {
       if (!brutal()) return;
@@ -2092,7 +2096,7 @@ table.mil tr.zero td { color: var(--dim); }
       fxr = seeded((Number.isFinite(o.seed) ? o.seed : 1) * 13 + 7);
       return true;
     }
-    function clear() { V.clear(); corpses = []; wrecks = []; parts = []; rockets = []; craters = []; debris = []; blood = []; fallers = []; infDeath.clear(); shake = 0; bloodSpawned = 0; seenShot = new WeakSet(); seenShell = new WeakSet(); seenBoom = new WeakSet(); seenStrike = new WeakSet(); bg = null; }
+    function clear() { V.clear(); corpses = []; wrecks = []; parts = []; rockets = []; craters = []; debris = []; blood = []; fallers = []; infDeath.clear(); shake = 0; bloodSpawned = 0; bloodDrawn = 0; seenShot = new WeakSet(); seenShell = new WeakSet(); seenBoom = new WeakSet(); seenStrike = new WeakSet(); bg = null; }
     function add(u) { V.set(u, { px: u.x, walk: fxr() * 6, flash: 0, recoil: 0, lastFire: u.fireT, baz: u.ty === 'inf' && fxr() < .3, seed: fxr(), face: u.dir, mv: 0, kn: 0 }); }
     // a blast (barrage, bomb, rocket, exploding vehicle) close to a soldier who dies now
     function blastNear(u) {
@@ -2172,8 +2176,8 @@ table.mil tr.zero td { color: var(--dim); }
         if (bm.water || (bg.sea && bm.x < 75)) { splash(x, y, bm.s + .4); continue; }
         // the sim marks every death with a boom; a fallen soldier does not explode
         if (infDeath.has(bm.x + ',' + bm.y)) { smoke(x, y - 4, 1, .5, '#9a9082'); continue; }
-        if (bm.s >= .85 && bm.s < .95) shake = Math.min(1.4, shake + .7); // explode(..., big): barrage, bombs
-        if (bm.s >= .5) { fireball(x, y - 4, bm.s * 1.2, y); craters.push({ x, y, r: 9 + bm.s * 14 }); if (craters.length > MAX_CRATERS) craters.shift(); }
+        if (bm.s === BIG_BOOM_S) shake = Math.min(1.4, shake + .7); // explode(..., big): barrage, bombs (vehicle deaths are s 1)
+        if (bm.s >= .5) { fireball(x, y - 4, bm.s * 1.2, y); crater(x, y, 9 + bm.s * 14); }
         else { part({ k: 'flash', x, y: y - 6, r: 7, life: .08, t: 0 }); for (let i = 0; i < 4; i++) part({ k: 'debris', x, y: y - 4, vx: (Math.random() - .5) * 90, vy: -40 - Math.random() * 70, r: 1.2, life: .4, t: 0, gy: y, col: '#4b4236' }); }
       }
       for (const st of B.strikes) if (!seenStrike.has(st)) { seenStrike.add(st); if (st.kind === 'air') pew('rocket'); }
@@ -2226,6 +2230,12 @@ table.mil tr.zero td { color: var(--dim); }
       for (const b of blood) { b.t += dt; b.r = b.max * Math.min(1, .25 + b.t / 3); if (b.fade) b.a -= dt / 4; }
       for (let i = 0; i < blood.length - 100; i++) blood[i].fade = true;
       if (blood.length && blood[0].a <= 0) blood = blood.filter(b => b.a > 0);
+      for (let i = 0; i < craters.length - (MAX_CRATERS - 6); i++) craters[i].a = Math.min(craters[i].a, .999);
+      for (let i = 0; i < debris.length - (MAX_DEBRIS - 25); i++) debris[i].a = Math.min(debris[i].a, .999);
+      for (const c of craters) if (c.a < 1) c.a -= dt * 1.5;
+      for (const d of debris) if (d.a < 1) d.a -= dt * 2;
+      if (craters.length && craters[0].a <= 0) craters = craters.filter(c => c.a > 0);
+      if (debris.length && debris[0].a <= 0) debris = debris.filter(d => d.a > 0);
       for (const d of debris) if (!d.rest) {
         d.t += dt; d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 400 * dt;
         if (d.y >= d.gy) { d.y = d.gy; if (Math.abs(d.vy) < 60) { d.rest = true; } else { d.vy *= -.3; d.vx *= .5; } }
@@ -2242,7 +2252,7 @@ table.mil tr.zero td { color: var(--dim); }
         const fy = gy(f.y) - f.alt * dk(f.y);
         if (fxr() < dt * 25) smoke(f.x, fy, 1, .8, '#2e2b29');
         if (fxr() < dt * 30) part({ k: 'fire', x: f.x - f.face * 6 + (fxr() - .5) * 6, y: fy + (fxr() - .5) * 4, vx: -f.vx * .2, vy: -15, r: 3 + fxr() * 3, life: .3 + fxr() * .2, t: 0 });
-        if (f.alt <= 0 && !f.down) { f.down = true; fireball(f.x, gy(f.y) - 4, 1.4, gy(f.y), true); wrecks.push({ ty: f.ty, side: f.side, x: f.x, y: f.y, face: f.face, t: 0, seed: f.seed || fxr() }); if (wrecks.length > 40) wrecks.shift(); craters.push({ x: f.x, y: gy(f.y), r: 22 }); if (craters.length > MAX_CRATERS) craters.shift(); shake = Math.min(1.4, shake + .6); boom && boom(.6); }
+        if (f.alt <= 0 && !f.down) { f.down = true; fireball(f.x, gy(f.y) - 4, 1.4, gy(f.y), true); wrecks.push({ ty: f.ty, side: f.side, x: f.x, y: f.y, face: f.face, t: 0, seed: f.seed || fxr() }); if (wrecks.length > 40) wrecks.shift(); crater(f.x, gy(f.y), 22); shake = Math.min(1.4, shake + .6); boom && boom(.6); }
       }
       fallers = fallers.filter(f => !f.down);
       shake = Math.max(0, shake - dt * 2.2);
@@ -2281,9 +2291,15 @@ table.mil tr.zero td { color: var(--dim); }
     }
     // on the ground, under everything standing: craters, blood pools, debris, the fallen
     function drawGround() {
-      g.fillStyle = 'rgba(62,50,36,.5)'; g.beginPath(); for (const c of craters) { g.moveTo(c.x + c.r * 1.2, c.y); g.ellipse(c.x, c.y, c.r * 1.2, c.r * .42, 0, 0, 7); } g.fill();
-      g.fillStyle = 'rgba(196,178,146,.22)'; g.beginPath(); for (const c of craters) { g.moveTo(c.x + c.r * .9, c.y - c.r * .12); g.ellipse(c.x - c.r * .1, c.y - c.r * .12, c.r * .9, c.r * .26, 0, 0, 7); } g.fill();
-      g.fillStyle = 'rgba(18,14,10,.62)'; g.beginPath(); for (const c of craters) { g.moveTo(c.x + c.r * .72, c.y + c.r * .04); g.ellipse(c.x, c.y + c.r * .04, c.r * .72, c.r * .24, 0, 0, 7); } g.fill();
+      const craterPass = fading => {
+        g.fillStyle = 'rgba(62,50,36,.5)'; g.beginPath(); for (const c of craters) if ((c.a < 1) === fading) { g.moveTo(c.x + c.r * 1.2, c.y); g.ellipse(c.x, c.y, c.r * 1.2, c.r * .42, 0, 0, 7); } g.fill();
+        g.fillStyle = 'rgba(196,178,146,.22)'; g.beginPath(); for (const c of craters) if ((c.a < 1) === fading) { g.moveTo(c.x + c.r * .9, c.y - c.r * .12); g.ellipse(c.x - c.r * .1, c.y - c.r * .12, c.r * .9, c.r * .26, 0, 0, 7); } g.fill();
+        g.fillStyle = 'rgba(18,14,10,.62)'; g.beginPath(); for (const c of craters) if ((c.a < 1) === fading) { g.moveTo(c.x + c.r * .72, c.y + c.r * .04); g.ellipse(c.x, c.y + c.r * .04, c.r * .72, c.r * .24, 0, 0, 7); } g.fill();
+      };
+      craterPass(false);
+      // fading craters share one alpha (they are few and fade together)
+      let fa = 1; for (const c of craters) if (c.a < 1) fa = Math.min(fa, c.a);
+      if (fa < 1) { g.globalAlpha = clamp(fa, 0, 1); craterPass(true); g.globalAlpha = 1; }
       for (const b of blood) {
         const y = gy(b.y);
         g.globalAlpha = clamp(b.a, 0, 1); g.fillStyle = '#5a0707'; g.beginPath(); g.ellipse(b.x, y, b.r, b.r * .36, 0, 0, 7); g.ellipse(b.x + b.sx * b.r / 6, y + .4, b.r * .55, b.r * .22, 0, 0, 7); g.fill();
@@ -2291,10 +2307,11 @@ table.mil tr.zero td { color: var(--dim); }
       }
       g.globalAlpha = 1;
       for (const d of debris) {
-        g.fillStyle = d.col;
+        g.globalAlpha = d.a < 1 ? clamp(d.a, 0, 1) : 1; g.fillStyle = d.col;
         if (d.rest) g.fillRect(d.x, d.y - d.h, d.w, d.h);
         else { const c = Math.abs(Math.cos(d.t * d.sp)); g.fillRect(d.x, d.y, d.w * c + .6, d.h + d.w * (1 - c) * .6); }
       }
+      g.globalAlpha = 1;
       for (const c of corpses) if (!c.air) fallen(c);
     }
     // sky goes behind everything already drawn (destination-over), so the scene is drawn first and the sky last
@@ -2713,6 +2730,7 @@ table.mil tr.zero td { color: var(--dim); }
         else if (p.k === 'flash') { g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; const fr = p.r * (bg.tod === 'night' ? 2.8 : 2), gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, fr); gr.addColorStop(0, 'rgba(255,250,220,1)'); gr.addColorStop(.4, 'rgba(255,190,90,.8)'); gr.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, fr, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; }
         else if (p.k === 'debris') { g.globalAlpha = Math.min(1, a * 2); g.fillStyle = p.col; g.fillRect(p.x, p.y, p.r * 1.6, p.r); }
         else if (p.k === 'water') { g.globalAlpha = a; g.fillStyle = '#e8f4ff'; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); }
+        else if (p.k === 'blood') { bloodDrawn++; g.globalAlpha = Math.min(1, a * 2); g.fillStyle = p.y >= p.gy ? '#4e0606' : '#8a0c0c'; g.fillRect(p.x - p.r * .5, p.y - p.r * .5, p.r * 1.3, p.y >= p.gy ? p.r * .6 : p.r * 1.3); }
       } };
       drawParts(false); g.globalAlpha = 1;
       // time of day: tint or night darkness with light from fire and muzzle flashes
@@ -2758,7 +2776,7 @@ table.mil tr.zero td { color: var(--dim); }
     return {
       ok: () => true, setup, add, kill, frame, pick, resize, clear, todOf,
       debugBg: () => bg && { terrain: bg.terrain, tod: bg.tod, weather: bg.weather, sea: bg.sea, layers: bg.layers.map(l => ({ name: l.name, speed: l.speed })), particles: bg.wx.length },
-      debugFx: () => ({ blood: blood.length, craters: craters.length, debris: debris.length, corpses: corpses.length, wrecks: wrecks.length, parts: parts.length, bloodSpawned }),
+      debugFx: () => ({ blood: blood.length, craters: craters.length, debris: debris.length, corpses: corpses.length, wrecks: wrecks.length, parts: parts.length, bloodSpawned, bloodDrawn }),
       lookFor, set onTap(fn) { onTap = fn; }, get cam() { return cam; },
       // screen position (CSS px inside the canvas) of a world point on the ground, for tests
       project: (x, y) => ({ x: ox + x * S, y: oy + gy(y) * S, w: W, h: H }),
@@ -3045,7 +3063,7 @@ table.mil tr.zero td { color: var(--dim); }
     u.fireT = B.time;
   }
   function explode(B, side, x, y, r, dmg, big) {
-    B.booms.push({ x, y, t: 0, dur: big ? 0.9 : 0.6, s: big ? 0.9 : 0.55 });
+    B.booms.push({ x, y, t: 0, dur: big ? 0.9 : 0.6, s: big ? BIG_BOOM_S : 0.55 });
     for (const e of B.units) {
       if (e.side === side || TU[e.ty].layer === 2) continue;
       const dd = Math.hypot(e.x - x, e.y - y);

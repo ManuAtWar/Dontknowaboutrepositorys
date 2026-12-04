@@ -40,7 +40,10 @@ function sheet({ tod, a, d }) {
   B.units.push(...dead); R3.frame(0.04, B);
   B.booms.push({ x: 545, y: 395, t: 0, dur: .9, s: .9 });
   for (const u of dead) { B.units.splice(B.units.indexOf(u), 1); R3.kill(u); }
-  for (let i = 0; i < 6; i++) R3.frame(0.04, B);
+  // a burst of hits on the right soldiers, captured mid-spray
+  for (let i = 0; i < 4; i++) { B.shots = [units[5], units[6]].map(u => ({ x0: u.x - 100, y0: u.y, x1: u.x, y1: u.y, t: 0, side: 0, tl: 0 })); R3.frame(0.04, B); }
+  B.shots = [];
+  for (let i = 0; i < 2; i++) R3.frame(0.04, B);
   return R3.debugFx();
 }
 

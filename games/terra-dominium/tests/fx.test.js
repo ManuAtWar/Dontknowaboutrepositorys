@@ -41,6 +41,7 @@ test('Brutal: Blut und Krater nach 30 s Schlacht', async () => {
   assert.ok(r.fx.blood > 0, 'blood ' + r.fx.blood);
   assert.ok(r.fx.craters > 0, 'craters ' + r.fx.craters);
   assert.ok(r.max.corpses > 0, 'corpses');
+  assert.ok(r.fx.bloodDrawn > 0, 'blood droplets drawn ' + r.fx.bloodDrawn);
   assert.deepEqual(g.errors, []);
   await g.close();
 });
@@ -53,6 +54,7 @@ test('Ohne Blut: kein Blut, aber Krater', async () => {
   assert.equal(r.max.blood, 0);
   assert.ok(r.fx.craters > 0, 'craters ' + r.fx.craters);
   assert.equal(r.fx.bloodSpawned, 0, 'no blood particles');
+  assert.equal(r.fx.bloodDrawn, 0, 'no blood drawn');
   assert.deepEqual(g.errors, []);
   await g.close();
 });
@@ -66,6 +68,43 @@ test('Obergrenzen', async () => {
   assert.ok(r.max.debris <= 200, 'debris ' + r.max.debris);
   assert.ok(r.max.corpses <= 160, 'corpses ' + r.max.corpses);
   assert.ok(r.max.blood > 30 && r.max.craters > 20 && r.max.debris > 30, JSON.stringify(r.max));
+  assert.deepEqual(g.errors, []);
+  await g.close();
+});
+
+// pushes far more deaths, pools, blasts and debris through the R3 paths than the caps allow
+function overCaps(steps) {
+  const R3 = __td.R3, mk = (side, ty, x, y) => ({ side, ty, x, y, hp: 1, max: 1, dir: side ? -1 : 1, aimX: null, aimY: null });
+  R3.setup({ terrain: 'fields', tod: 'day', seed: 2, lookA: R3.lookFor(__td.idx('USA'), '#f0b43c'), lookD: R3.lookFor(__td.idx('China'), '#d8402f') });
+  const B = { units: [], shots: [], shells: [], booms: [], strikes: [] };
+  let max = { blood: 0, craters: 0, debris: 0, corpses: 0 }, pixels = 0;
+  for (let i = 0; i < steps; i++) {
+    // 3 soldiers fall and one shell lands per step, each shot at by a hit
+    const dead = [0, 1, 2].map(j => mk(j & 1, 'inf', 200 + (i * 37 + j * 113) % 600, 160 + (i * 53 + j * 71) % 370));
+    B.units.push(...dead);
+    B.shots = dead.map(u => ({ x0: u.x - 80, y0: u.y, x1: u.x, y1: u.y, t: 0, side: 0, tl: 0 }));
+    B.booms = [{ x: 200 + (i * 91) % 600, y: 160 + (i * 29) % 370, t: 0, dur: .6, s: .55 }];
+    __td.R3.frame(0.04, B);
+    for (const u of dead) { B.units.splice(B.units.indexOf(u), 1); R3.kill(u); }
+    for (let k = 0; k < 4; k++) R3.frame(0.05, B);
+    const f = R3.debugFx();
+    for (const k in max) max[k] = Math.max(max[k], f[k]);
+  }
+  const f = R3.debugFx();
+  R3.clear();
+  return { max, last: f };
+}
+
+test('Obergrenzen werden erreicht und gehalten', async () => {
+  const g = await openGame();
+  const r = await g.page.evaluate(overCaps, 120);
+  console.log('über den Grenzen', JSON.stringify(r));
+  assert.ok(r.last.bloodSpawned > 360 * 0.5, 'many hits');
+  assert.ok(r.max.corpses === 160, 'corpses ' + r.max.corpses);
+  assert.ok(r.max.blood >= 110 && r.max.blood <= 120, 'blood ' + r.max.blood);
+  assert.ok(r.max.craters >= 55 && r.max.craters <= 60, 'craters ' + r.max.craters);
+  assert.ok(r.max.debris >= 180 && r.max.debris <= 200, 'debris ' + r.max.debris);
+  assert.ok(r.last.bloodDrawn > 0, 'blood drawn');
   assert.deepEqual(g.errors, []);
   await g.close();
 });
