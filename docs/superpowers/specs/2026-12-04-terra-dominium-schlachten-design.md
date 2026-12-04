@@ -1,4 +1,4 @@
-# Terra Dominium – Schlachten statt Weltkarte (Entwurf)
+# Terra Dominium – Schlachten statt Weltkarte
 
 ## Absicht und Warum
 
@@ -179,7 +179,11 @@ Die Schlacht soll besser und realistischer aussehen und härter wirken. Es bleib
 - **Heimvorteil:** Das Kernland des Spielers verteidigt sich mit allem und mit Bonus ×1,5. Das ist heute schon so und bleibt.
 - **Aufholbonus:** Solange der Spieler weniger Länder hat als der stärkste Rivale, bekommt er +25 % Einnahmen und +10 % Beute.
 - **Gegenangriffe:** Großmächte greifen den Spieler höchstens alle 3 Monate an, und vorher kommt eine Warnung („China zieht Truppen an deiner Grenze zusammen“).
-- **Bosse:** Die 5 stärksten Mächte sind Bosse. Man erobert sie in zwei Schlachten: zuerst die Grenzschlacht im Gelände des Landes, dann die Hauptstadtschlacht in der Stadt. Wer die Grenzschlacht gewinnt, nimmt ihnen Truppen, und die Hauptstadt muss innerhalb von 3 Monaten fallen, sonst erholt sich der Boss.
+- **Ganze Reiche auf einmal (Entscheidung des Nutzers: kürzere Kampagne):**
+  - Gehört ein Nachbarland zu einem KI-Reich mit mehreren Ländern, zeigen die Fronten zusätzlich die Karte „Hauptstadt von ⟨Reich⟩“. Die Schlacht findet in der Stadt statt. Die Hauptstadt verteidigt sich mit der ganzen Armee des Reichs ×1,5 (wie das Kernland des Spielers).
+  - Wer sie gewinnt, bekommt **alle Länder dieses Reichs** auf einmal.
+- **Bosse:** Die 5 stärksten Mächte sind Bosse. Ihre Hauptstadt-Karte erscheint erst nach einer gewonnenen Grenzschlacht im Gelände des Landes. Diese Grenzschlacht nimmt ihnen 30 % der Armee. Danach muss die Hauptstadt innerhalb von 3 Monaten fallen, sonst erholt sich der Boss, und es braucht wieder eine Grenzschlacht.
+- **Freiwilliger Anschluss:** Jeden Monat kann sich ein kleines unabhängiges Nachbarland dem Spieler kampflos anschließen. Das geschieht mit 15 % Wahrscheinlichkeit, höchstens eines pro Monat, und nur bei Ländern mit weniger als 25 % der Stärke des Spielers. Im Bericht steht dann zum Beispiel: „Liechtenstein schließt sich deinem Reich an.“
 - **Atomwaffen:** Sie spielen keine Rolle mehr; der heutige Atom-Rückschlag entfällt.
 
 ## Ziel und Ende
@@ -215,8 +219,8 @@ Die Schlacht soll besser und realistischer aussehen und härter wirken. Es bleib
 ## Abnahme
 
 - Mit simulierten Kampagnen mit festen Zufallszahlen und einem einfachen Spieler (greift jede Runde die Front mit den besten Chancen an, Nachrüsten an):
-  - Österreich erreicht 60 % der Länder in höchstens etwa 150 Monaten.
-  - Indien und die USA erreichen 60 % der Länder deutlich schneller.
+  - Österreich erreicht 60 % der Länder nach 40 bis 60 eigenen Schlachten (Entscheidung des Nutzers).
+  - Indien und die USA schaffen es mit weniger Schlachten, etwa 25 bis 40.
   - Kein Lauf bleibt länger als 20 Monate ohne Eroberung stecken.
 - Eine Schlacht dauert bei 1× im Mittel 90 bis 120 Sekunden.
 - Jedes Gelände ist auf einem Bildschirmfoto klar erkennbar.
