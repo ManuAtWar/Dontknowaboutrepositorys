@@ -1255,15 +1255,20 @@ table.mil tr.zero td { color: var(--dim); }
   const frontTitle = f => f.kind === 'capital' ? `Hauptstadt von ${realmName(f.owner)}` : C[f.t].n;
   // estimates of the fronts list (best tactic, "Alles rein"), cached per month; the prep window caches its own choices
   const estCache = new Map();
-  let estTurn = -1, estJob = 0, curFronts = [];
+  let estTurn = -1, estJob = 0, curFronts = [], estCalls = 0; // estCalls: test battles started by the fronts UI (tests)
   const estFor = (f, tac, stage) => {
     if (estTurn !== S.turn) { estCache.clear(); estTurn = S.turn; }
     const k = `${frontKey(f)}:${tac}:${stage}`;
+    if (!estCache.has(k) && !f.locked) estCalls++;
     if (!estCache.has(k)) estCache.set(k, f.locked ? { cls: 'r', word: WORDS.r, share: 0 } : estimateFront(f, tac, stage));
     return estCache.get(k);
   };
   const estCached = (f, tac, stage) => { if (estTurn !== S.turn) return null; return estCache.get(`${frontKey(f)}:${tac}:${stage}`) || null; };
-  function stopEstimates() { if (estJob) { clearTimeout(estJob); estJob = 0; } }
+  // estimates run in idle time, one front per slice, and pause while a window or a battle is open
+  const idle = fn => window.requestIdleCallback ? window.requestIdleCallback(fn, { timeout: 1000 }) : setTimeout(fn, 16);
+  let estGen = 0;
+  function stopEstimates() { estGen++; if (estJob) { clearTimeout(estJob); estJob = 0; } }
+  const estPaused = () => busy || !modal.hidden || !btEl.hidden;
   // the list appears at once in a stable order (cheap power ratio); the traffic lights fill in one per tick
   function renderFronts() {
     terrCache = null;
@@ -1286,14 +1291,22 @@ table.mil tr.zero td { color: var(--dim); }
       <div class="actions" style="margin-top:14px"><button class="btn ghost" type="button" id="btnWait" ${S.over ? 'disabled' : ''}>Monat abwarten</button></div></div>`;
     list.forEach((f, i) => { const e = estCached(f, bestTactic(f.terrain), 'all'); if (e) paintEst(i, e); });
     const todo = list.map((f, i) => i).filter(i => !estCached(list[i], bestTactic(list[i].terrain), 'all'));
+    const gen = estGen;
+    // visible cards first (the list is sorted by the quick power ratio, so the top ones come next)
+    const pick = () => {
+      const vh = view.clientHeight;
+      const k = todo.findIndex(i => { const el = view.querySelector(`.front[data-i="${i}"]`); if (!el) return false; const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < vh + 80; });
+      return todo.splice(k >= 0 ? k : 0, 1)[0];
+    };
     const next = () => {
       estJob = 0;
-      if (!todo.length || tab !== 'fronts' || busy || curFronts !== list) return;
-      const i = todo.shift(), f = list[i];
+      if (gen !== estGen || !todo.length || tab !== 'fronts' || curFronts !== list) return;
+      if (estPaused()) { estJob = setTimeout(next, 300); return; }
+      const i = pick(), f = list[i];
       paintEst(i, estFor(f, bestTactic(f.terrain), 'all'));
-      estJob = setTimeout(next, 16);
+      estJob = setTimeout(() => idle(next), 16);
     };
-    estJob = setTimeout(next, 30);
+    estJob = setTimeout(() => idle(next), 30);
   }
   function paintEst(i, e) {
     const el = view.querySelector(`.front[data-i="${i}"]`); if (!el) return;
@@ -1762,7 +1775,10 @@ table.mil tr.zero td { color: var(--dim); }
       if (cam.auto) {
         let a = -1e9, d = 1e9;
         for (const u of B.units) if (TU[u.ty].layer === 0 && !TU[u.ty].fort) { if (u.side === 0) a = Math.max(a, u.x); else d = Math.min(d, u.x); }
-        const tx = a > -1e8 && d < 1e8 ? (a + d) / 2 : a > -1e8 ? a + 120 : d < 1e8 ? d - 120 : 400;
+        let tx = a > -1e8 && d < 1e8 ? (a + d) / 2 : a > -1e8 ? a + 120 : d < 1e8 ? d - 120 : 400;
+        // narrow screens (phone): while both fronts do not fit, follow the player's own front line
+        const me = B.meta ? B.meta.player : 0;
+        if (a > -1e8 && d < 1e8 && d - a > W / S - 120) tx = me ? d - 120 : a + 120;
         cam.x += (tx - cam.x) * Math.min(1, dt * 1.5);
       }
     }
@@ -2027,6 +2043,8 @@ table.mil tr.zero td { color: var(--dim); }
     return {
       ok: () => true, setup, add, kill, frame, pick, resize, clear,
       lookFor, set onTap(fn) { onTap = fn; }, get cam() { return cam; },
+      // screen position (CSS px inside the canvas) of a world point on the ground, for tests
+      project: (x, y) => ({ x: ox + x * S, y: oy + gy(y) * S, w: W, h: H }),
     };
   })();
   // =====================================================================
@@ -2456,7 +2474,7 @@ table.mil tr.zero td { color: var(--dim); }
   // initial screen
   showStart();
   // debugging / testing hook
-  window.__td = { sim: { makeBattle, stepBattle, runBattle, finishBattle, TACTICS, defTactic }, terrain: { TERRAIN, terrainOf }, get TB() { return TB; }, get S() { return S; }, get busy() { return busy; }, C,
+  window.__td = { sim: { makeBattle, stepBattle, runBattle, finishBattle, TACTICS, defTactic }, terrain: { TERRAIN, terrainOf }, get TB() { return TB; }, project: (x, y) => R3.project(x, y), get estCalls() { return estCalls; }, get S() { return S; }, get busy() { return busy; }, C,
     // tests may edit S.owner directly, so every entry point starts with a fresh territory cache
     camp: Object.fromEntries(Object.entries({ fronts, estimateFront, frontSpec, resolveAttack, endMonth, defenseSpec, resolveDefense, realmCapital, isBoss, simCampaign, terrainOf })
       .map(([k, f]) => [k, (...a) => { terrCache = null; return f(...a); }])), idx: n => C.findIndex(c => c.n === n),

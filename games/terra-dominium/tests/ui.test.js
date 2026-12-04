@@ -207,3 +207,41 @@ test('Navigationsknöpfe', async () => {
   assert.deepEqual(g.errors, []);
   await g.close();
 });
+
+test('Handy-Schlacht: eigene Einheiten sind im Bild', async () => {
+  const g = await openGame({ width: 390, height: 844 });
+  await startAs(g.page, 'Deutschland');
+  await openFront(g.page);
+  await g.page.click('#prepGo');
+  await waitFor(g.page, () => !document.querySelector('#battle').hidden);
+  // sample several moments: from 3 s on, some own unit must always be inside the canvas
+  const seen = [];
+  for (let i = 0; i < 4; i++) {
+    await g.page.waitForTimeout(i ? 1500 : 3000);
+    seen.push(await g.page.evaluate(() => {
+      const B = __td.TB; if (!B || B.over) return null;
+      const me = B.meta.player, own = B.units.filter(u => u.side === me && u.hp > 0);
+      return own.some(u => { const p = __td.project(u.x, u.y); return p.x >= 0 && p.x <= p.w; });
+    }));
+  }
+  assert.ok(seen.every(v => v !== false), JSON.stringify(seen));
+  assert.ok(seen.some(v => v === true), JSON.stringify(seen));
+  await g.close();
+});
+
+test('Keine Schätzungen, solange die Vorbereitung offen ist', async () => {
+  const g = await openGame({ width: 390, height: 844 });
+  await startAs(g.page, 'USA');
+  await openFront(g.page);
+  await waitFor(g.page, () => !/amp-w/.test(document.querySelector('#prepGo').className), 15000);
+  const n0 = await g.page.evaluate(() => __td.estCalls);
+  await g.page.waitForTimeout(1000);
+  const n1 = await g.page.evaluate(() => __td.estCalls);
+  assert.equal(n1, n0);
+  // closed again: the list continues
+  await g.page.click('#modalX');
+  await waitFor(g.page, () => __td.estCalls > 0, 5000);
+  await g.page.waitForTimeout(1500);
+  assert.ok(await g.page.evaluate(n => __td.estCalls > n, n1));
+  await g.close();
+});
