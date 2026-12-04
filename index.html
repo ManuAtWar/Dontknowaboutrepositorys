@@ -1014,9 +1014,16 @@ async function applyPhotoTextures() {
   }
   console.info('Fototexturen angewendet:', n);
 }
+// Modelle + HDRI als gepackte JS-Datei (läuft auch dort, wo .bin/.hdr nicht ausgeliefert werden)
+let packP = null;
+function loadPack() { return packP ??= new Promise(res => { if (window.TW_ASSETS) return res(window.TW_ASSETS); const sc = document.createElement('script'); sc.src = ASSET_BASE + 'packed-assets.js';
+  sc.onload = () => res(window.TW_ASSETS || null); sc.onerror = () => res(null); document.head.appendChild(sc); }); }
 async function applyHDRI() {
   try {
-    const hdr = await new RGBELoader().loadAsync(`${ASSET_BASE}hdri/workshop.hdr`);
+    const pk = await loadPack(); let hdr;
+    if (pk?.hdri) { const d = new RGBELoader().parse(b64ToBuf(pk.hdri)); hdr = new THREE.DataTexture(d.data, d.width, d.height, THREE.RGBAFormat, d.type);
+      hdr.colorSpace = THREE.LinearSRGBColorSpace; hdr.minFilter = hdr.magFilter = THREE.LinearFilter; hdr.flipY = true; hdr.mapping = THREE.EquirectangularReflectionMapping; hdr.needsUpdate = true; }
+    else hdr = await new RGBELoader().loadAsync(`${ASSET_BASE}hdri/workshop.hdr`);
     const pm = new THREE.PMREMGenerator(renderer), env = pm.fromEquirectangular(hdr).texture; hdr.dispose(); pm.dispose();
     scene.environment = env; scene.environmentIntensity = .22; vmScene.environment = env; vmScene.environmentIntensity = .5;
   } catch (e) { console.warn('HDRI fehlt, nutze Raum-Umgebung'); }
@@ -1025,7 +1032,8 @@ async function applyHDRI() {
 const PROPS = {};
 const propLoader = new GLTFLoader();
 async function loadProp(name) {
-  try { const g = await propLoader.loadAsync(`${ASSET_BASE}props/${name}/${name}.gltf`);
+  try { const pk = await loadPack(), b = pk?.props?.[name];
+    const g = b ? await propLoader.parseAsync(b64ToBuf(b), '') : await propLoader.loadAsync(`${ASSET_BASE}props/${name}/${name}.gltf`);
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = GFX >= 2; if (o.material.map) o.material.map.anisotropy = 4; } });
     PROPS[name] = g.scene; } catch (e) { console.warn('Requisite fehlt:', name); }
 }
