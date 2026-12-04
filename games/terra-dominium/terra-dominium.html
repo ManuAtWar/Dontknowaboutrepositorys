@@ -1820,27 +1820,243 @@ table.mil tr.zero td { color: var(--dim); }
       cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { down = null; });
       cv.addEventListener('wheel', e => { e.preventDefault(); cam.zoom = clamp(cam.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1), .85, 2.4); }, { passive: false });
     }
+    // ---------- backdrop: terrain, time of day, weather ----------
+    // Static layers are pre-rendered once per battle into offscreen canvases (world x -500..1500) and drawn with parallax.
+    const BX0 = -500, BXW = 2000, TODS = ['dawn', 'day', 'dusk', 'night'];
+    const WEATHER = { snow: 'snow', desert: 'dust', jungle: 'rain', mountain: 'fog' };
+    const SKY = { dawn: ['#56679a', '#f4b48a'], dusk: ['#363a6a', '#f2874a'], night: ['#03060f', '#121c36'] };
+    const TINT = { dawn: 'rgba(255,175,135,.14)', dusk: 'rgba(255,115,45,.2)' };
+    const PAL = {
+      mountain: { sky: ['#5f93c4', '#d2e3ee'], far: '#8fa1b8', mid: '#5a676d', near: '#22352a', ground: ['#80836b', '#5a5c47'], tuft: ['rgba(40,40,30,.45)', 'rgba(235,235,225,.2)'] },
+      desert:   { sky: ['#cf9a5e', '#f8e4bd'], far: '#c7976a', mid: '#dcb173', near: '#9f7448', ground: ['#e3c086', '#c49a5a'], tuft: ['rgba(120,85,45,.35)', 'rgba(255,245,215,.3)'] },
+      jungle:   { sky: ['#6f9a96', '#cfe0cc'], far: '#5b8669', mid: '#2c5730', near: '#183619', ground: ['#456428', '#28421a'], tuft: ['rgba(15,35,10,.5)', 'rgba(150,200,90,.22)'] },
+      snow:     { sky: ['#93a5b8', '#e6ebf0'], far: '#c3cfdc', mid: '#e8eef4', near: '#33463d', ground: ['#f1f4f8', '#d2dbe5'], tuft: ['rgba(110,130,165,.35)', 'rgba(255,255,255,.7)'] },
+      steppe:   { sky: ['#4f9ad8', '#dcedf7'], far: '#a3ae8f', mid: '#bfb575', near: '#8d8a50', ground: ['#c9bb6c', '#9f934d'], tuft: ['rgba(95,82,30,.45)', 'rgba(250,240,180,.28)'] },
+      fields:   { sky: ['#7fa9c9', '#cfe0e8'], far: '#7f9c8d', mid: '#6d8f4c', near: '#36532a', ground: ['#7a9a4b', '#587637'], tuft: ['rgba(40,55,20,.4)', 'rgba(255,250,200,.15)'] },
+      city:     { sky: ['#8796a5', '#d2d6da'], far: '#8b939d', mid: '#6d6b69', near: '#4b4846', ground: ['#76726c', '#57544f'], tuft: ['rgba(30,30,30,.45)', 'rgba(220,215,205,.2)'] },
+      beach:    { sky: ['#46a0d8', '#d6eff8'], far: '#3a84ad', mid: '#e6d4a2', near: '#4b7838', ground: ['#e8d6a3', '#cdb47a'], tuft: ['rgba(140,115,70,.35)', 'rgba(255,255,240,.35)'] },
+    };
+    const hexRgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
+    const mix = (a, b, t) => '#' + hexRgb(a).map((v, i) => Math.round(v + (hexRgb(b)[i] - v) * t).toString(16).padStart(2, '0')).join('');
+    // time of day from the battle seed: night 14 %, dawn 18 %, dusk 18 %, day 50 %
+    function todOf(seed) {
+      let t = (seed | 0) + 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, 1 | t); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      const h = ((t ^ t >>> 14) >>> 0) / 4294967296;
+      return h < .14 ? 'night' : h < .32 ? 'dawn' : h < .5 ? 'dusk' : 'day';
+    }
+    function layerCanvas(top, bottom, res) {
+      const c = document.createElement('canvas');
+      c.width = Math.ceil(BXW * res); c.height = Math.ceil((bottom - top) * res);
+      const x = c.getContext('2d'); x.setTransform(res, 0, 0, res, -BX0 * res, -top * res);
+      return { cv: c, x, top, bottom };
+    }
+    // shapes (c = offscreen context in world units)
+    function hills(c, col, base, h, w, rnd) {
+      c.fillStyle = col; c.beginPath(); c.moveTo(BX0, base + 6);
+      for (let x = BX0; x < BX0 + BXW + w; x += w * (.6 + rnd() * .5)) { const hh = h * (.4 + rnd() * .6); c.quadraticCurveTo(x - w * .3, base - hh * 1.6, x + w * .2, base - hh * .3); }
+      c.lineTo(BX0 + BXW, base + 6); c.fill();
+    }
+    function ridge(c, col, base, h, step, rnd) {
+      c.fillStyle = col; c.beginPath(); c.moveTo(BX0, base + 6);
+      let y = base - h * .6;
+      for (let x = BX0; x <= BX0 + BXW + step; x += step) { y = clamp(y + (rnd() - .5) * h * .9, base - h, base - h * .15); c.lineTo(x, y); }
+      c.lineTo(BX0 + BXW, base + 6); c.fill();
+    }
+    function peak(c, x, base, w, h, col, shade, cap) {
+      c.fillStyle = col; c.beginPath(); c.moveTo(x - w / 2, base + 6); c.lineTo(x - w * .22, base - h * .55); c.lineTo(x - w * .1, base - h * .78); c.lineTo(x, base - h); c.lineTo(x + w * .16, base - h * .66); c.lineTo(x + w * .3, base - h * .42); c.lineTo(x + w / 2, base + 6); c.fill();
+      c.fillStyle = shade; c.beginPath(); c.moveTo(x, base - h); c.lineTo(x + w * .16, base - h * .66); c.lineTo(x + w * .3, base - h * .42); c.lineTo(x + w / 2, base + 6); c.lineTo(x + w * .04, base + 6); c.lineTo(x + w * .08, base - h * .5); c.fill();
+      if (!cap) return;
+      c.fillStyle = cap; c.beginPath(); c.moveTo(x, base - h); c.lineTo(x + w * .16, base - h * .66); c.lineTo(x + w * .09, base - h * .7); c.lineTo(x + w * .03, base - h * .6); c.lineTo(x - w * .04, base - h * .72); c.lineTo(x - w * .1, base - h * .78); c.fill();
+    }
+    function fir(c, x, base, h, col, snow) {
+      c.fillStyle = '#3b2a1c'; c.fillRect(x - h * .04, base - h * .16, h * .08, h * .18);
+      for (let i = 0; i < 3; i++) {
+        const y0 = base - h * (.12 + i * .26), w = h * (.34 - i * .08), top = y0 - h * .4;
+        c.fillStyle = col; c.beginPath(); c.moveTo(x - w, y0); c.lineTo(x, top); c.lineTo(x + w, y0); c.fill();
+        if (snow) { c.fillStyle = snow; c.beginPath(); c.moveTo(x - w * .55, y0 - h * .18); c.lineTo(x, top); c.lineTo(x + w * .55, y0 - h * .18); c.lineTo(x + w * .15, y0 - h * .24); c.lineTo(x - w * .2, y0 - h * .2); c.fill(); c.fillRect(x - w, y0 - 1.5, w * 2, 1.5); }
+      }
+    }
+    function palm(c, x, base, h, lean, col) {
+      c.strokeStyle = '#6b5638'; c.lineWidth = Math.max(1.5, h * .05); c.lineCap = 'round';
+      c.beginPath(); c.moveTo(x, base); c.quadraticCurveTo(x + lean * .2, base - h * .6, x + lean, base - h); c.stroke();
+      const tx = x + lean, ty = base - h;
+      c.fillStyle = col;
+      for (let i = 0; i < 7; i++) {
+        const a = -Math.PI + i * Math.PI / 6, L = h * (.42 + (i % 3) * .07), ex = tx + Math.cos(a) * L, ey = ty + Math.sin(a) * L * .45 + h * .16;
+        c.beginPath(); c.moveTo(tx, ty); c.quadraticCurveTo(tx + Math.cos(a) * L * .55, ty + Math.sin(a) * L * .7 - h * .08, ex, ey); c.quadraticCurveTo(tx + Math.cos(a) * L * .5, ty + Math.sin(a) * L * .35, tx, ty + h * .03); c.fill();
+      }
+    }
+    function bush(c, x, base, r, col, hi) {
+      c.fillStyle = col; c.beginPath(); c.arc(x - r * .6, base - r * .5, r * .7, 0, 7); c.arc(x + r * .5, base - r * .55, r * .75, 0, 7); c.arc(x, base - r, r * .8, 0, 7); c.fill();
+      if (hi) { c.fillStyle = hi; c.beginPath(); c.arc(x - r * .2, base - r * 1.25, r * .35, 0, 7); c.fill(); }
+    }
+    function tree(c, x, base, h, col, hi) { c.fillStyle = '#4a3a28'; c.fillRect(x - h * .05, base - h * .45, h * .1, h * .46); bush(c, x, base - h * .38, h * .38, col, hi); }
+    function pylon(c, x, base, h, col) {
+      c.strokeStyle = col; c.lineWidth = 1.1; c.beginPath();
+      c.moveTo(x - h * .14, base); c.lineTo(x - h * .03, base - h); c.moveTo(x + h * .14, base); c.lineTo(x + h * .03, base - h);
+      for (let i = 0; i < 5; i++) {
+        const y = base - h * i / 5, w = h * (.14 - .11 * i / 5), y2 = base - h * (i + 1) / 5, w2 = h * (.14 - .11 * (i + 1) / 5);
+        c.moveTo(x - w, y); c.lineTo(x + w2, y2); c.moveTo(x + w, y); c.lineTo(x - w2, y2);
+      }
+      c.moveTo(x - h * .3, base - h * .84); c.lineTo(x + h * .3, base - h * .84); c.moveTo(x - h * .22, base - h * .66); c.lineTo(x + h * .22, base - h * .66);
+      c.stroke();
+    }
+    function rock(c, x, base, s, col, hi) {
+      c.fillStyle = col; c.beginPath(); c.moveTo(x - s, base); c.lineTo(x - s * .7, base - s * .6); c.lineTo(x - s * .1, base - s * .85); c.lineTo(x + s * .6, base - s * .55); c.lineTo(x + s, base); c.fill();
+      c.fillStyle = hi; c.beginPath(); c.moveTo(x - s * .7, base - s * .6); c.lineTo(x - s * .1, base - s * .85); c.lineTo(x + s * .1, base - s * .4); c.fill();
+    }
+    // a row of houses; returns window rectangles that may light up at night
+    function houses(c, x0, x1, base, hMin, hMax, cols, rnd, ruin, lit, speed) {
+      for (let x = x0; x < x1;) {
+        const w = 26 + rnd() * 34, h = hMin + rnd() * (hMax - hMin), col = cols[Math.floor(rnd() * cols.length)], broken = rnd() < ruin;
+        c.fillStyle = col; c.beginPath(); c.moveTo(x, base + 4);
+        if (broken) { c.lineTo(x, base - h * (.5 + rnd() * .4)); for (let k = 1; k < 6; k++) c.lineTo(x + w * k / 6, base - h * (.25 + rnd() * .6)); c.lineTo(x + w, base - h * (.3 + rnd() * .3)); }
+        else { c.lineTo(x, base - h); c.lineTo(x + w, base - h); }
+        c.lineTo(x + w, base + 4); c.fill();
+        if (!broken && rnd() < .5) { c.fillStyle = mix(col, '#000000', .35); c.fillRect(x - 1, base - h - 2, w + 2, 3); }
+        c.save(); c.clip();
+        for (let wy = base - h + 6; wy < base - 8; wy += 11) for (let wx = x + 4; wx < x + w - 6; wx += 9) {
+          const hole = broken && rnd() < .3;
+          c.fillStyle = hole ? '#141210' : rnd() < .15 ? '#8c9aa6' : '#2a2e35'; c.fillRect(wx, wy, hole ? 7 : 5, hole ? 8 : 6);
+          if (lit && !broken && rnd() < .12) lit.push({ x: wx, y: wy, w: 5, h: 6, speed });
+        }
+        if (broken) { c.fillStyle = 'rgba(20,18,16,.5)'; c.fillRect(x + w * .3, base - h * .35, w * .3, h * .35); }
+        c.restore();
+        x += w + (rnd() < .2 ? 6 + rnd() * 20 : 0);
+      }
+    }
+    function farm(c, x, base) {
+      c.fillStyle = '#e8e0cf'; c.fillRect(x, base - 16, 24, 16); c.fillStyle = '#9c3b2c'; c.beginPath(); c.moveTo(x - 3, base - 15); c.lineTo(x + 12, base - 26); c.lineTo(x + 27, base - 15); c.fill();
+      c.fillStyle = '#3a3a3a'; c.fillRect(x + 4, base - 11, 4, 4); c.fillRect(x + 15, base - 11, 4, 4); c.fillRect(x + 10, base - 8, 4, 8);
+      c.fillStyle = '#8f3326'; c.fillRect(x + 32, base - 20, 30, 20); c.fillStyle = '#5f2219'; c.beginPath(); c.moveTo(x + 29, base - 19); c.lineTo(x + 47, base - 31); c.lineTo(x + 65, base - 19); c.fill();
+      c.fillStyle = '#4a1c14'; c.fillRect(x + 42, base - 12, 10, 12);
+      c.fillStyle = '#b8bcc0'; c.fillRect(x + 68, base - 34, 10, 34); c.beginPath(); c.arc(x + 73, base - 34, 5, Math.PI, 0); c.fill();
+    }
+    // builds sky data, the three parallax layers and the ground for one battle
+    function buildBg(o) {
+      const terrain = PAL[o.terrain] ? o.terrain : o.arid ? 'desert' : (o.ter || 1) > 1.15 ? 'mountain' : 'fields';
+      const P = PAL[terrain], tod = TODS.includes(o.tod) ? o.tod : todOf(o.seed);
+      const weather = o.weather !== undefined ? o.weather : WEATHER[terrain] || null;
+      const rnd = seeded(o.seed * 97 + 13);
+      const base = Math.min(H / VH, Math.max(W / 1000, H / VH * .72));
+      const res = clamp(base * dpr, 1, 1.5);
+      const G = GY0 + 2, top = GY0 - 230, lit = [];
+      const far = layerCanvas(top, GY0 + 8, res), mid = layerCanvas(top, GY0 + 8, res), near = layerCanvas(top, GY0 + 8, res);
+      const f = far.x, m = mid.x, n = near.x;
+      const R = (a, b) => a + rnd() * (b - a);
+      if (terrain === 'mountain') {
+        for (let x = BX0; x < BX0 + BXW; x += R(130, 220)) peak(f, x, G, R(220, 340), R(130, 200), P.far, mix(P.far, '#33405a', .3), '#f4f7fb');
+        for (let x = BX0; x < BX0 + BXW; x += R(90, 160)) peak(m, x, G, R(150, 230), R(60, 110), P.mid, mix(P.mid, '#000000', .25), rnd() < .6 ? '#e9eef3' : null);
+        for (let x = BX0; x < BX0 + BXW; x += R(7, 15)) fir(n, x, G + 2, R(22, 42), rnd() < .5 ? P.near : mix(P.near, '#000000', .2));
+      } else if (terrain === 'snow') {
+        for (let x = BX0; x < BX0 + BXW; x += R(160, 260)) peak(f, x, G, R(260, 380), R(70, 120), P.far, mix(P.far, '#6d7f99', .35), '#ffffff');
+        hills(m, P.mid, G, 34, 150, rnd);
+        for (let i = 0; i < 26; i++) fir(m, R(BX0, BX0 + BXW), G - R(0, 10), R(14, 24), mix(P.near, '#ffffff', .15), '#f6f9fc');
+        for (let x = BX0; x < BX0 + BXW; x += R(10, 28)) fir(n, x, G + 2, R(24, 44), P.near, '#f4f8fb');
+      } else if (terrain === 'desert') {
+        for (let x = BX0; x < BX0 + BXW; x += R(180, 320)) { const w = R(80, 180), h = R(30, 70); f.fillStyle = P.far; f.beginPath(); f.moveTo(x - w * .7, G + 6); f.lineTo(x - w * .5, G - h); f.lineTo(x + w * .5, G - h); f.lineTo(x + w * .7, G + 6); f.fill(); f.fillStyle = mix(P.far, '#7a4f2e', .3); f.fillRect(x - w * .5, G - h, w, 4); }
+        for (let k = 0; k < 2; k++) { m.fillStyle = k ? P.mid : mix(P.mid, '#b98a52', .3); m.beginPath(); m.moveTo(BX0, G + 6); for (let x = BX0; x < BX0 + BXW + 200; x += R(110, 200)) m.bezierCurveTo(x + 30, G - R(30, 60) + k * 14, x + 70, G - R(20, 50) + k * 14, x + 140, G - R(0, 15)); m.lineTo(BX0 + BXW, G + 6); m.fill(); }
+        for (let i = 0; i < 18; i++) rock(n, R(BX0, BX0 + BXW), G + 3, R(6, 18), P.near, mix(P.near, '#f0d8a8', .35));
+      } else if (terrain === 'jungle') {
+        hills(f, P.far, G, 70, 220, rnd);
+        for (let x = BX0; x < BX0 + BXW; x += R(10, 20)) bush(m, x, G + 2, R(14, 26), rnd() < .5 ? P.mid : mix(P.mid, '#000000', .18), mix(P.mid, '#9cc46a', .25));
+        for (let i = 0; i < 12; i++) palm(m, R(BX0, BX0 + BXW), G - 10, R(40, 60), R(-12, 12), mix(P.mid, '#000000', .1));
+        for (let x = BX0; x < BX0 + BXW; x += R(30, 70)) palm(n, x, G + 2, R(46, 78), R(-16, 16), P.near);
+        for (let x = BX0; x < BX0 + BXW; x += R(14, 26)) bush(n, x, G + 4, R(8, 14), P.near, mix(P.near, '#7fae4a', .3));
+      } else if (terrain === 'steppe') {
+        ridge(f, P.far, G, 16, 40, rnd);
+        hills(m, P.mid, G, 10, 260, rnd);
+        const pyl = []; for (let x = BX0 + R(0, 80); x < BX0 + BXW; x += 165) { pylon(m, x, G - 2, 50, '#5d5e5a'); pyl.push(x); }
+        m.strokeStyle = 'rgba(60,60,58,.7)'; m.lineWidth = .8;
+        for (const dy of [.84, .66]) for (const sx of [-1, 1]) { m.beginPath(); for (let i = 0; i < pyl.length - 1; i++) { const a = pyl[i], b = pyl[i + 1], y = G - 2 - 50 * dy, ax = a + sx * 50 * (dy > .7 ? .28 : .2), bx = b + sx * 50 * (dy > .7 ? .28 : .2); m.moveTo(ax, y); m.quadraticCurveTo((ax + bx) / 2, y + 12, bx, y); } m.stroke(); }
+        for (let i = 0; i < 30; i++) bush(n, R(BX0, BX0 + BXW), G + 3, R(3, 6), P.near, null);
+        n.strokeStyle = mix(P.near, '#e8dc90', .3); n.lineWidth = 1; n.beginPath(); for (let i = 0; i < 260; i++) { const x = R(BX0, BX0 + BXW), h = R(4, 11); n.moveTo(x, G + 4); n.lineTo(x + R(-3, 3), G + 4 - h); } n.stroke();
+      } else if (terrain === 'fields') {
+        hills(f, P.far, G, 46, 240, rnd);
+        hills(m, P.mid, G, 26, 200, rnd);
+        m.save(); m.globalCompositeOperation = 'source-atop';
+        for (let x = BX0; x < BX0 + BXW; x += R(40, 90)) { m.fillStyle = ['#a6a454', '#8aa64e', '#c2ad62', '#6f8c3e'][Math.floor(rnd() * 4)]; m.globalAlpha = .55; m.fillRect(x, G - 60, R(30, 80), 60); }
+        m.globalAlpha = 1; m.restore();
+        for (let x = BX0 + R(0, 200); x < BX0 + BXW; x += R(420, 640)) farm(m, x, G - 4);
+        for (let x = BX0; x < BX0 + BXW; x += R(12, 40)) tree(n, x, G + 3, R(18, 34), rnd() < .5 ? P.near : mix(P.near, '#000000', .15), mix(P.near, '#8fb25c', .25));
+      } else if (terrain === 'city') {
+        for (let x = BX0; x < BX0 + BXW;) { const w = R(24, 60), h = R(50, 150); f.fillStyle = mix(P.far, '#5a6a7a', rnd() * .3); f.fillRect(x, G - h, w, h + 6); if (rnd() < .3) f.fillRect(x + w / 2, G - h - 18, 2, 18); x += w + R(0, 8); }
+        houses(m, BX0, BX0 + BXW, G, 38, 80, ['#7a6f66', '#8b8178', '#6e6a66', '#9a8c7a', '#5f5a55'], rnd, .3, lit, .45);
+        houses(n, BX0, BX0 + BXW, G + 3, 18, 34, ['#5a524b', '#4e4a46', '#665d52'], rnd, .55, null, .75);
+        for (let i = 0; i < 24; i++) rock(n, R(BX0, BX0 + BXW), G + 4, R(5, 11), '#6a645c', '#8a8378');
+      } else if (terrain === 'beach') {
+        f.fillStyle = P.far; f.fillRect(BX0, G - 12, BXW, 20);
+        f.fillStyle = 'rgba(255,255,255,.35)'; for (let i = 0; i < 60; i++) f.fillRect(R(BX0, BX0 + BXW), G - R(1, 11), R(4, 14), 1);
+        f.fillStyle = mix(P.far, '#1d3b4a', .4); f.beginPath(); f.moveTo(1050, G - 10); f.quadraticCurveTo(1200, G - 60, 1500, G - 70); f.lineTo(1500, G - 10); f.fill();
+        f.fillStyle = '#4a4f55'; f.fillRect(300, G - 17, 26, 5); f.fillRect(308, G - 24, 8, 7);
+        m.fillStyle = P.mid; m.beginPath(); m.moveTo(180, G + 6); for (let x = 180; x < BX0 + BXW + 100; x += R(90, 160)) m.quadraticCurveTo(x + 40, G - R(16, 34), x + 100, G - R(0, 10)); m.lineTo(BX0 + BXW, G + 6); m.fill();
+        m.strokeStyle = '#7d9550'; m.lineWidth = 1; m.beginPath(); for (let i = 0; i < 140; i++) { const x = R(240, BX0 + BXW), y = G - R(0, 14); m.moveTo(x, y); m.lineTo(x + R(-4, 4), y - R(4, 9)); } m.stroke();
+        for (let x = 260 + R(0, 60); x < BX0 + BXW; x += R(70, 150)) palm(n, x, G + 3, R(44, 66), R(-14, 6), P.near);
+      }
+      // ground
+      const gl = layerCanvas(GY0 - 2, VH + 40, res), c = gl.x;
+      const gr = c.createLinearGradient(0, GY0, 0, VH); gr.addColorStop(0, P.ground[0]); gr.addColorStop(1, P.ground[1]);
+      c.fillStyle = gr; c.fillRect(BX0, GY0 - 2, BXW, VH + 42 - GY0);
+      const rows = (n, fn) => { for (let i = 0; i < n; i++) { const y = 140 + rnd() * 400; fn(R(BX0, BX0 + BXW), gy(y), dk(y)); } };
+      if (terrain === 'fields') {
+        for (let y = 140; y < 540;) {
+          const h = 16 + (y - 140) * .16, y0 = gy(y), y1 = gy(y + h), sl = (y1 - y0) * .8;
+          for (let x = BX0; x < BX0 + BXW;) { const w = R(160, 460); c.fillStyle = ['rgba(205,185,95,.24)', 'rgba(120,160,60,.2)', 'rgba(110,80,40,.16)', 'rgba(160,170,70,.2)'][Math.floor(rnd() * 4)]; c.beginPath(); c.moveTo(x, y0); c.lineTo(x + w, y0); c.lineTo(x + w - sl, y1); c.lineTo(x - sl, y1); c.fill(); x += w; }
+          y += h;
+        }
+        c.strokeStyle = 'rgba(50,60,25,.25)'; c.lineWidth = 1; c.beginPath(); for (let y = 142; y < 540; y += 3 + (y - 140) * .03) { c.moveTo(BX0, gy(y)); c.lineTo(BX0 + BXW, gy(y)); } c.stroke();
+      } else if (terrain === 'city') {
+        c.fillStyle = '#8b877f'; c.fillRect(BX0, GY0, BXW, gy(165) - GY0);
+        c.fillStyle = 'rgba(40,40,40,.25)'; c.fillRect(BX0, gy(165), BXW, 2);
+        c.fillStyle = 'rgba(235,230,215,.7)'; for (const y of [300, 420]) for (let x = BX0; x < BX0 + BXW; x += 46) c.fillRect(x, gy(y), 22, 2 * dk(y));
+        c.strokeStyle = 'rgba(25,25,25,.4)'; c.lineWidth = 1; c.beginPath(); for (let i = 0; i < 40; i++) { let x = R(BX0, BX0 + BXW), y = gy(R(170, 540)); c.moveTo(x, y); for (let k = 0; k < 4; k++) { x += R(-10, 14); y += R(-3, 4); c.lineTo(x, y); } } c.stroke();
+        rows(70, (x, y, k) => rock(c, x, y, R(2, 6) * k, '#6a645c', '#9a9286'));
+      } else if (terrain === 'desert') {
+        c.lineWidth = 1.2; for (let i = 0; i < 220; i++) { const y = 140 + rnd() * 400, x = R(BX0, BX0 + BXW), sy = gy(y), w = (14 + rnd() * 24) * dk(y); c.strokeStyle = rnd() < .5 ? 'rgba(150,110,60,.3)' : 'rgba(255,240,205,.35)'; c.beginPath(); c.moveTo(x, sy); c.quadraticCurveTo(x + w / 2, sy - 3, x + w, sy); c.stroke(); }
+        rows(14, (x, y, k) => rock(c, x, y, R(4, 9) * k, '#a27a4c', '#d6b27c'));
+      } else if (terrain === 'snow') {
+        rows(60, (x, y, k) => { c.fillStyle = 'rgba(140,160,195,.22)'; c.beginPath(); c.ellipse(x, y, R(20, 60) * k, R(3, 7) * k, 0, 0, 7); c.fill(); });
+      } else if (terrain === 'jungle') {
+        rows(50, (x, y, k) => { c.fillStyle = 'rgba(70,50,25,.35)'; c.beginPath(); c.ellipse(x, y, R(10, 30) * k, R(3, 6) * k, 0, 0, 7); c.fill(); });
+        rows(160, (x, y, k) => bush(c, x, y, R(3, 6) * k, rnd() < .5 ? '#1f3d17' : '#3a6a26', null));
+      } else if (terrain === 'steppe') {
+        c.lineWidth = 1; c.beginPath(); c.strokeStyle = 'rgba(110,95,35,.45)'; for (let i = 0; i < 700; i++) { const y = 140 + rnd() * 400, x = R(BX0, BX0 + BXW), sy = gy(y), h = (3 + rnd() * 5) * dk(y); c.moveTo(x, sy); c.lineTo(x + R(-2, 2), sy - h); } c.stroke();
+      } else if (terrain === 'mountain') {
+        rows(70, (x, y, k) => rock(c, x, y, R(2, 8) * k, '#6d6c62', '#a3a294'));
+        rows(30, (x, y, k) => { c.fillStyle = 'rgba(70,70,60,.25)'; c.beginPath(); c.ellipse(x, y, R(20, 50) * k, R(3, 6) * k, 0, 0, 7); c.fill(); });
+      } else if (terrain === 'beach') {
+        c.lineWidth = 1; for (let i = 0; i < 120; i++) { const y = 140 + rnd() * 400, x = R(100, BX0 + BXW), sy = gy(y), w = (10 + rnd() * 20) * dk(y); c.strokeStyle = 'rgba(160,130,80,.3)'; c.beginPath(); c.moveTo(x, sy); c.quadraticCurveTo(x + w / 2, sy - 2, x + w, sy); c.stroke(); }
+      }
+      for (let i = 0; i < 260; i++) { const y = 140 + rnd() * 400, s = .6 + rnd(); c.fillStyle = P.tuft[rnd() < .5 ? 0 : 1]; c.fillRect(R(BX0, BX0 + BXW), gy(y), 3 * s, 1.5 * s); }
+      const sea = !!o.sea || terrain === 'beach';
+      if (sea) {
+        const sg = c.createLinearGradient(0, GY0, 0, VH); sg.addColorStop(0, '#3a7ea0'); sg.addColorStop(1, '#245a78');
+        c.fillStyle = 'rgba(160,140,95,.35)'; c.beginPath(); c.moveTo(62, GY0); c.lineTo(96, GY0); c.lineTo(118, VH + 40); c.lineTo(78, VH + 40); c.fill();
+        c.fillStyle = sg; c.beginPath(); c.moveTo(BX0, GY0); c.lineTo(62, GY0); c.lineTo(79, VH + 40); c.lineTo(BX0, VH + 40); c.fill();
+        c.fillStyle = '#d8c79a'; if (terrain !== 'beach') { c.beginPath(); c.moveTo(62, GY0); c.lineTo(84, GY0); c.lineTo(102, VH + 40); c.lineTo(79, VH + 40); c.fill(); }
+      }
+      // sky: colours per time of day, a little of the terrain's own sky mixed in
+      const sky = tod === 'day' ? P.sky : [mix(SKY[tod][0], P.sky[0], tod === 'night' ? .08 : .25), mix(SKY[tod][1], P.sky[1], tod === 'night' ? .05 : .2)];
+      const overcast = terrain === 'snow' || terrain === 'city' || terrain === 'jungle';
+      const wr = seeded(o.seed * 31 + 5), wn = weather === 'snow' ? 130 : weather === 'rain' ? 140 : weather === 'dust' ? 80 : weather === 'fog' ? 12 : 0;
+      return {
+        terrain, tod, weather, sky, sea, fort: o.fort || { w: 0, a: 0 }, lit,
+        layers: [{ name: 'far', speed: .18, ...far }, { name: 'mid', speed: .42, ...mid }, { name: 'near', speed: .7, ...near }, { name: 'ground', speed: 1, ...gl }],
+        clouds: Array.from({ length: overcast ? 10 : 6 }, () => ({ x: rnd() * 1400 - 200, y: 20 + rnd() * 90, w: 60 + rnd() * (overcast ? 140 : 90) })),
+        stars: Array.from({ length: tod === 'night' ? 90 : 0 }, () => ({ x: rnd() * 1800 - 400, y: -200 + rnd() * (GY0 + 120), r: .5 + rnd() * 1.1, p: rnd() * 6 })),
+        wx: Array.from({ length: wn }, () => ({ x: wr(), y: wr(), z: .35 + wr() * .65, p: wr() * 6 })),
+        groundBot: P.ground[1],
+      };
+    }
     function setup(o) {
       ensureCanvas(); clear();
       opt = o; looks = [o.lookA, o.lookD];
-      const rnd = seeded(o.seed * 97 + 13);
-      const arid = o.arid, ter = o.ter || 1;
-      bg = {
-        sky: arid ? ['#e9b77a', '#f6dcb0'] : ['#7fa9c9', '#cfe0e8'],
-        far: arid ? '#c59a68' : '#6d8a8e', near: arid ? '#b48858' : '#5b7559',
-        ground: arid ? ['#c8a66e', '#a7834f'] : ter > 1.15 ? ['#6f7a52', '#56603f'] : ['#7c8f55', '#5d7040'],
-        mtn: Array.from({ length: 9 }, (_, i) => ({ x: i * 150 - 150 + rnd() * 80, h: (ter > 1.15 ? 90 : 40) + rnd() * (ter > 1.15 ? 80 : 40), w: 160 + rnd() * 120 })),
-        hills: Array.from({ length: 12 }, (_, i) => ({ x: i * 110 - 120 + rnd() * 60, h: 18 + rnd() * 30, w: 120 + rnd() * 80 })),
-        tufts: Array.from({ length: 260 }, () => ({ x: -200 + rnd() * 1400, y: 140 + rnd() * 400, s: .6 + rnd(), r: rnd() })),
-        trees: arid ? [] : Array.from({ length: 22 }, () => ({ x: -150 + rnd() * 1300, h: 26 + rnd() * 26 })),
-        clouds: Array.from({ length: 6 }, () => ({ x: rnd() * 1200 - 100, y: 40 + rnd() * 80, w: 60 + rnd() * 90 })),
-        sea: !!o.sea, fort: o.fort || { w: 0, a: 0 },
-      };
       cam.x = 330; cam.zoom = 1; cam.auto = true; cam.autoT = 0; t2 = 0;
       resize();
+      bg = buildBg(o);
       return true;
     }
-    function clear() { V.clear(); corpses = []; wrecks = []; parts = []; rockets = []; decals = []; fallers = []; seenShot = new WeakSet(); seenShell = new WeakSet(); seenBoom = new WeakSet(); seenStrike = new WeakSet(); }
+    function clear() { V.clear(); corpses = []; wrecks = []; parts = []; rockets = []; decals = []; fallers = []; seenShot = new WeakSet(); seenShell = new WeakSet(); seenBoom = new WeakSet(); seenStrike = new WeakSet(); bg = null; }
     function add(u) { V.set(u, { px: u.x, walk: Math.random() * 6, flash: 0, recoil: 0, lastFire: u.fireT, baz: u.ty === 'inf' && Math.random() < .3, seed: Math.random(), face: u.dir, mv: 0 }); }
     function kill(u) {
       const v = V.get(u) || { seed: Math.random(), face: u.dir }; V.delete(u);
@@ -1954,32 +2170,114 @@ table.mil tr.zero td { color: var(--dim); }
     function rp(r) { const k = clamp(r.t / r.dur, 0, 1); return { x: r.x0 + (r.x1 - r.x0) * k, y: r.y0 + (r.y1 - r.y0) * k - Math.sin(k * Math.PI) * (r.arc || 0), k }; }
 
     // ---------- drawing: background ----------
+    const parX = sp => (cam.x - 500) * (1 - sp);
     function drawBg() {
-      const sk = g.createLinearGradient(0, 0, 0, GY0);
-      sk.addColorStop(0, bg.sky[0]); sk.addColorStop(1, bg.sky[1]);
-      g.fillStyle = sk; g.fillRect(-400, -200, 1800, GY0 + 210);
-      g.fillStyle = 'rgba(255,255,255,.55)';
-      for (const c of bg.clouds) { const x = ((c.x + t2 * 6) % 1400) - 200; g.beginPath(); g.ellipse(x, c.y, c.w, c.w * .22, 0, 0, 7); g.ellipse(x + c.w * .4, c.y - 8, c.w * .5, c.w * .2, 0, 0, 7); g.fill(); }
-      g.fillStyle = bg.far;
-      for (const m of bg.mtn) { g.beginPath(); g.moveTo(m.x - m.w / 2, GY0 + 2); g.lineTo(m.x, GY0 - m.h); g.lineTo(m.x + m.w / 2, GY0 + 2); g.fill(); }
-      g.fillStyle = bg.near;
-      for (const h of bg.hills) { g.beginPath(); g.ellipse(h.x, GY0 + 2, h.w / 2, h.h, 0, Math.PI, 0); g.fill(); }
-      for (const tr of bg.trees) { g.fillStyle = '#3d4f33'; g.beginPath(); g.moveTo(tr.x - 8, GY0 + 2); g.lineTo(tr.x, GY0 - tr.h); g.lineTo(tr.x + 8, GY0 + 2); g.fill(); }
-      const gr = g.createLinearGradient(0, GY0, 0, VH);
-      gr.addColorStop(0, bg.ground[0]); gr.addColorStop(1, bg.ground[1]);
-      g.fillStyle = gr; g.fillRect(-400, GY0, 1800, VH - GY0 + 200);
+      for (const L of bg.layers) g.drawImage(L.cv, BX0 + parX(L.speed), L.top, BXW, L.bottom - L.top);
+      g.fillStyle = bg.groundBot; g.fillRect(-600, VH + 38, 2200, 400);
       if (bg.sea) {
-        g.fillStyle = '#2f6d8c'; g.beginPath(); g.moveTo(-400, GY0); g.lineTo(62, GY0); g.lineTo(78, VH + 200); g.lineTo(-400, VH + 200); g.fill();
         g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1.5;
         for (let i = 0; i < 14; i++) { const y = GY0 + 10 + i * 30, x = 20 + Math.sin(t2 * 2 + i) * 8; g.beginPath(); g.moveTo(x - 30, y); g.quadraticCurveTo(x - 15, y - 4, x, y); g.stroke(); }
-        g.fillStyle = '#d8c79a'; g.beginPath(); g.moveTo(62, GY0); g.lineTo(84, GY0); g.lineTo(100, VH + 200); g.lineTo(78, VH + 200); g.fill();
+        g.strokeStyle = 'rgba(255,255,255,.55)'; g.beginPath();
+        for (let i = 0; i < 9; i++) { const y = GY0 + 8 + i * 48, x = 62 + (y - GY0) / (VH - GY0) * 16 - 3 + Math.sin(t2 * 1.6 + i * 1.7) * 3; g.moveTo(x, y); g.lineTo(x - 10, y + 14); }
+        g.stroke();
       }
-      for (const t of bg.tufts) { const y = gy(t.y); g.fillStyle = bg.ground === undefined ? '#000' : (t.r < .5 ? 'rgba(40,50,25,.35)' : 'rgba(255,255,230,.12)'); g.fillRect(t.x, y, 3 * t.s, 1.5 * t.s); }
       for (const d of decals) { g.fillStyle = 'rgba(30,24,18,.45)'; g.beginPath(); g.ellipse(d.x, d.y, d.r, d.r * .35, 0, 0, 7); g.fill(); }
       if (bg.fort.w > 0) {
         for (let y = 150; y < 540; y += 14) { const sy = gy(y); g.fillStyle = '#9b8b66'; g.beginPath(); g.ellipse(690 + Math.sin(y) * 4, sy, 7, 3.5, 0, 0, 7); g.fill(); g.fillStyle = '#7d6f51'; g.fillRect(684 + Math.sin(y) * 4, sy, 12, 1.5); }
         g.strokeStyle = 'rgba(40,40,40,.6)'; g.lineWidth = 1;
         g.beginPath(); for (let y = 150; y < 540; y += 6) { const sy = gy(y); g.lineTo(660 + (y % 12 ? 3 : -3), sy - 4); } g.stroke();
+      }
+    }
+    // sky goes behind everything already drawn (destination-over), so the scene is drawn first and the sky last
+    function drawSky() {
+      g.globalCompositeOperation = 'destination-over';
+      const tod = bg.tod, sx = parX(.04);
+      const cl = tod === 'night' ? 'rgba(40,46,64,.55)' : tod === 'dawn' ? 'rgba(255,214,200,.6)' : tod === 'dusk' ? 'rgba(255,170,120,.55)' : bg.weather === 'snow' || bg.terrain === 'city' ? 'rgba(235,238,242,.7)' : 'rgba(255,255,255,.55)';
+      g.fillStyle = cl;
+      for (const c of bg.clouds) { const x = ((c.x + t2 * 6) % 1400) - 200 + parX(.1); g.beginPath(); g.ellipse(x, c.y, c.w, c.w * .22, 0, 0, 7); g.ellipse(x + c.w * .4, c.y - 8, c.w * .5, c.w * .2, 0, 0, 7); g.fill(); }
+      const hw = W / (2 * S), sun = tod === 'night' ? { x: .5, y: 92, r: 13, c: '#eef0e6', h: 'rgba(200,215,255,' } : tod === 'dawn' ? { x: -.55, y: GY0 - 34, r: 22, c: '#ffd9a0', h: 'rgba(255,190,120,' } : tod === 'dusk' ? { x: .6, y: GY0 - 28, r: 24, c: '#ff9a52', h: 'rgba(255,120,60,' } : { x: .55, y: 88, r: 16, c: '#fff8dc', h: 'rgba(255,250,215,' };
+      if (bg.weather !== 'snow' && bg.weather !== 'rain') {
+        const x = cam.x + sun.x * hw;
+        if (tod === 'night') { g.fillStyle = '#c9ccc0'; g.beginPath(); g.arc(x - 4, sun.y - 3, 2.6, 0, 7); g.arc(x + 5, sun.y + 4, 2, 0, 7); g.fill(); }
+        g.fillStyle = sun.c; g.beginPath(); g.arc(x, sun.y, sun.r, 0, 7); g.fill();
+        const hg = g.createRadialGradient(x, sun.y, sun.r, x, sun.y, sun.r * 5); hg.addColorStop(0, sun.h + '.5)'); hg.addColorStop(1, sun.h + '0)');
+        g.fillStyle = hg; g.fillRect(x - sun.r * 5, sun.y - sun.r * 5, sun.r * 10, sun.r * 10);
+      }
+      for (const s of bg.stars) { g.globalAlpha = .55 + Math.sin(t2 * 2 + s.p) * .35; g.fillStyle = '#e8ecff'; g.fillRect(s.x + sx, s.y, s.r, s.r); }
+      g.globalAlpha = 1;
+      const sk = g.createLinearGradient(0, -60, 0, GY0);
+      sk.addColorStop(0, bg.sky[0]); sk.addColorStop(1, bg.sky[1]);
+      g.fillStyle = sk; g.fillRect(-700, -900, 2400, GY0 + 1200);
+      g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = bg.sky[0]; g.fillRect(0, 0, cv.width, cv.height);
+      g.globalCompositeOperation = 'source-over';
+    }
+    // light sources of this frame (world coordinates) for the night
+    function lightsOf(B) {
+      const L = [];
+      for (const u of B.units) { const v = V.get(u); if (v && v.flash > 0) { const p = pos(u, v); L.push({ x: p.x + u.dir * 16 * p.k, y: p.y - 16 * p.k, r: 46 * p.k, a: 1 }); } }
+      for (const p of parts) {
+        if (L.length > 90) break;
+        if (p.k === 'flash') L.push({ x: p.x, y: p.y, r: p.r * 9, a: 1 - p.t / p.life });
+        else if (p.k === 'fire' && p.r > 5) L.push({ x: p.x, y: p.y, r: p.r * 5, a: (1 - p.t / p.life) * .55 });
+      }
+      for (const r of rockets) if (r.t > 0 && L.length < 110) { const p = rp(r); L.push({ x: p.x, y: p.y, r: r.k === 'tracer' ? 16 : 26, a: .5 }); }
+      for (const w of wrecks) if (w.t < 9 && L.length < 120) L.push({ x: w.x, y: gy(w.y) - 10, r: 34 + Math.sin(t2 * 13 + w.seed * 9) * 5, a: .45 });
+      return L;
+    }
+    let mask = null, mx = null, lightSpr = null, glowSpr = null, fogSpr = null;
+    function sprite(stops) {
+      const c = document.createElement('canvas'); c.width = c.height = 64;
+      const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+      stops.forEach(([o, col]) => gr.addColorStop(o, col)); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+      return c;
+    }
+    // dawn and dusk tint the scene; the night darkens it, explosions and muzzle flashes cut light into the dark
+    function drawTod(B) {
+      if (bg.tod === 'day') return;
+      g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop';
+      if (bg.tod !== 'night') { g.fillStyle = TINT[bg.tod]; g.fillRect(0, 0, cv.width, cv.height); g.globalCompositeOperation = 'source-over'; return; }
+      if (!mask || mask.width !== cv.width || mask.height !== cv.height) { mask = mask || document.createElement('canvas'); mask.width = cv.width; mask.height = cv.height; mx = mask.getContext('2d'); }
+      if (!lightSpr) { lightSpr = sprite([[0, 'rgba(0,0,0,1)'], [.45, 'rgba(0,0,0,.6)'], [1, 'rgba(0,0,0,0)']]); glowSpr = sprite([[0, 'rgba(255,215,140,.9)'], [.35, 'rgba(255,150,60,.35)'], [1, 'rgba(255,110,30,0)']]); }
+      mx.globalCompositeOperation = 'source-over'; mx.globalAlpha = 1; mx.clearRect(0, 0, mask.width, mask.height);
+      mx.fillStyle = 'rgba(6,10,30,.66)'; mx.fillRect(0, 0, mask.width, mask.height);
+      mx.globalCompositeOperation = 'destination-out';
+      const k = S * dpr, lights = lightsOf(B);
+      for (const l of lights) { const r = l.r * k; mx.globalAlpha = clamp(l.a, 0, 1); mx.drawImage(lightSpr, (ox + l.x * S) * dpr - r, (oy + l.y * S) * dpr - r, r * 2, r * 2); }
+      g.drawImage(mask, 0, 0);
+      // warm glow around the light sources
+      g.globalCompositeOperation = 'lighter';
+      for (const l of lights) { const r = l.r * k * .8; g.globalAlpha = clamp(l.a, 0, 1) * .45; g.drawImage(glowSpr, (ox + l.x * S) * dpr - r, (oy + l.y * S) * dpr - r, r * 2, r * 2); }
+      // lit windows in the city
+      g.setTransform(dpr * S, 0, 0, dpr * S, dpr * ox, dpr * oy); g.globalAlpha = .8; g.fillStyle = '#ffcf6a';
+      for (const w of bg.lit) g.fillRect(w.x + parX(w.speed), w.y, w.w, w.h);
+      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    }
+    // weather in screen space: at most ~150 particles
+    function drawWeather(dt) {
+      const wx = bg.weather; if (!wx) return;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const night = bg.tod === 'night', hy = oy + GY0 * S;
+      if (wx === 'snow') {
+        g.fillStyle = night ? 'rgba(200,210,230,.7)' : 'rgba(255,255,255,.9)';
+        for (const p of bg.wx) { p.y += (.04 + .07 * p.z) * dt; p.x += (Math.sin(t2 * 1.3 + p.p) * .02 + .01) * dt; if (p.y > 1) { p.y -= 1; p.x = (p.x + .37) % 1; } const s = 1 + p.z * 2.2; g.fillRect(((p.x % 1) + 1) % 1 * W, p.y * H, s, s); }
+      } else if (wx === 'rain') {
+        g.fillStyle = night ? 'rgba(20,30,40,.12)' : 'rgba(70,90,100,.12)'; g.fillRect(0, 0, W, H);
+        g.strokeStyle = night ? 'rgba(150,170,200,.35)' : 'rgba(210,225,235,.45)'; g.lineWidth = 1; g.beginPath();
+        for (const p of bg.wx) { p.y += (1.1 + p.z) * dt; p.x -= .15 * dt; if (p.y > 1) p.y -= 1; if (p.x < 0) p.x += 1; const x = p.x * W, y = p.y * H, l = 10 + p.z * 14; g.moveTo(x, y); g.lineTo(x - l * .25, y + l); }
+        g.stroke();
+      } else if (wx === 'dust') {
+        g.fillStyle = night ? 'rgba(90,70,45,.12)' : 'rgba(215,170,110,.16)'; g.fillRect(0, 0, W, H);
+        g.fillStyle = night ? 'rgba(150,120,90,.4)' : 'rgba(205,165,110,.55)';
+        for (const p of bg.wx) { p.x += (.12 + .25 * p.z) * dt; p.y += Math.sin(t2 * 2 + p.p) * .01 * dt; if (p.x > 1) p.x -= 1; const s = 1 + p.z * 2; g.fillRect(p.x * W, (((p.y % 1) + 1) % 1) * H, s * 3, s * .8); }
+      } else if (wx === 'fog') {
+        const fg = g.createLinearGradient(0, hy - H * .3, 0, H);
+        const fc = night ? '120,130,150' : '228,232,236';
+        fg.addColorStop(0, `rgba(${fc},0)`); fg.addColorStop(.35, `rgba(${fc},.4)`); fg.addColorStop(1, `rgba(${fc},.12)`);
+        g.fillStyle = fg; g.fillRect(0, 0, W, H);
+        if (!fogSpr) fogSpr = sprite([[0, 'rgba(255,255,255,.5)'], [.5, 'rgba(255,255,255,.22)'], [1, 'rgba(255,255,255,0)']]);
+        g.globalAlpha = night ? .25 : .55;
+        for (const p of bg.wx) { p.x += (.006 + .01 * p.z) * dt; if (p.x > 1.3) p.x -= 1.6; const x = p.x * W, y = hy + (p.y - .45) * H * .5, r = (90 + p.z * 140); g.drawImage(fogSpr, x - r, y - r * .3, r * 2, r * .6); }
+        g.globalAlpha = 1;
       }
     }
 
@@ -2126,7 +2424,7 @@ table.mil tr.zero td { color: var(--dim); }
 
     // ---------- frame ----------
     function frame(dt, B) {
-      if (!cv) return;
+      if (!cv || !bg) return;
       lastTB = B;
       ingest(B); update(dt, B);
       // transform
@@ -2136,8 +2434,9 @@ table.mil tr.zero td { color: var(--dim); }
       cam.x = W / S >= 1000 ? 500 : clamp(cam.x, half - 40, 1040 - half);
       ox = W / 2 - cam.x * S; oy = H - VH * S - (H > VH * S ? (H - VH * S) * .45 : 0);
       if (oy > 0) oy = Math.min(oy, (H - VH * S) * .55);
-      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = bg.sky[0]; g.fillRect(0, 0, W, H);
-      g.setTransform(dpr * S, 0, 0, dpr * S, dpr * ox, dpr * oy);
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+      const world = () => g.setTransform(dpr * S, 0, 0, dpr * S, dpr * ox, dpr * oy);
+      world();
       drawBg();
       // shadows of air units
       for (const u of B.units) { const L = TU[u.ty].layer; if (!L) continue; g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(u.x, gy(u.y), L === 2 ? 20 : 16, 3.5, 0, 0, 7); g.fill(); }
@@ -2167,6 +2466,20 @@ table.mil tr.zero td { color: var(--dim); }
       // air units
       for (const u of B.units) if (TU[u.ty].layer) drawUnit(u, V.get(u));
       for (const f of fallers) { const k = dk(f.y), L = looks[f.side] || looks[0], y = gy(f.y) - f.alt * k; if (f.ty === 'heli') heli(f.x, y, k, f.face, L, f.side, null, f.rot, true); else jet(f.x, y, k, f.face, L, f.side, null, f.rot * .5); }
+      // particles
+      const drawParts = glow => { for (const p of parts) {
+        if ((p.k === 'fire' || p.k === 'flash') !== glow) continue;
+        const a = 1 - p.t / p.life;
+        if (p.k === 'smoke' || p.k === 'dust' || p.k === 'trail') { g.fillStyle = p.col || (p.k === 'dust' ? 'rgba(160,140,110,1)' : '#8a8680'); g.globalAlpha = a * (p.k === 'trail' ? .5 : p.k === 'dust' ? .35 : .55); g.beginPath(); g.arc(p.x, p.y, p.r + (p.k === 'trail' ? p.t * 6 : 0), 0, 7); g.fill(); }
+        else if (p.k === 'fire') { g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; g.fillStyle = a > .6 ? '#ffe7a0' : a > .3 ? '#ff9a3c' : '#c4421e'; g.beginPath(); g.arc(p.x, p.y, p.r * (0.6 + a * .6), 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; }
+        else if (p.k === 'flash') { g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; const fr = p.r * (bg.tod === 'night' ? 2.8 : 2), gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, fr); gr.addColorStop(0, 'rgba(255,250,220,1)'); gr.addColorStop(.4, 'rgba(255,190,90,.8)'); gr.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, fr, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; }
+        else if (p.k === 'debris') { g.globalAlpha = Math.min(1, a * 2); g.fillStyle = p.col; g.fillRect(p.x, p.y, p.r * 1.6, p.r); }
+        else if (p.k === 'water') { g.globalAlpha = a; g.fillStyle = '#e8f4ff'; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); }
+      } };
+      drawParts(false); g.globalAlpha = 1;
+      // time of day: tint or night darkness with light from fire and muzzle flashes
+      const night = bg.tod === 'night';
+      drawTod(B); world();
       // projectiles
       for (const r of rockets) {
         if (r.t < 0) continue;
@@ -2174,8 +2487,9 @@ table.mil tr.zero td { color: var(--dim); }
         if (r.k === 'tracer' || r.k === 'shell') {
           const k2 = Math.max(0, p.k - (r.k === 'shell' ? .35 : .45));
           const tx = r.x0 + (r.x1 - r.x0) * k2, ty = r.y0 + (r.y1 - r.y0) * k2;
-          g.strokeStyle = r.k === 'shell' ? '#fff3c4' : '#ffd36b'; g.lineWidth = r.k === 'shell' ? 2.2 : 1.2; g.beginPath(); g.moveTo(tx, ty); g.lineTo(p.x, p.y); g.stroke();
-        } else if (r.k === 'flak') { g.fillStyle = '#ffdf8a'; g.fillRect(p.x - 1, p.y - 1, 2.5, 2.5); }
+          g.strokeStyle = r.k === 'shell' ? '#fff3c4' : '#ffd36b'; g.lineWidth = (r.k === 'shell' ? 2.2 : 1.2) * (night ? 1.6 : 1); g.beginPath(); g.moveTo(tx, ty); g.lineTo(p.x, p.y); g.stroke();
+          if (night) { g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(255,190,90,.35)'; g.lineWidth = 5; g.stroke(); g.globalCompositeOperation = 'source-over'; }
+        } else if (r.k === 'flak') { g.fillStyle = '#ffdf8a'; const fs = night ? 4 : 2.5; g.fillRect(p.x - fs / 2, p.y - fs / 2, fs, fs); }
         else {
           const nx = r.x0 + (r.x1 - r.x0) * Math.min(1, p.k + .02), ny = r.y0 + (r.y1 - r.y0) * Math.min(1, p.k + .02) - Math.sin(Math.min(1, p.k + .02) * Math.PI) * (r.arc || 0);
           const ang = Math.atan2(ny - p.y, nx - p.x);
@@ -2185,16 +2499,10 @@ table.mil tr.zero td { color: var(--dim); }
           g.restore();
         }
       }
-      // particles
-      for (const p of parts) {
-        const a = 1 - p.t / p.life;
-        if (p.k === 'smoke' || p.k === 'dust' || p.k === 'trail') { g.fillStyle = p.col || (p.k === 'dust' ? 'rgba(160,140,110,1)' : '#8a8680'); g.globalAlpha = a * (p.k === 'trail' ? .5 : p.k === 'dust' ? .35 : .55); g.beginPath(); g.arc(p.x, p.y, p.r + (p.k === 'trail' ? p.t * 6 : 0), 0, 7); g.fill(); }
-        else if (p.k === 'fire') { g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; g.fillStyle = a > .6 ? '#ffe7a0' : a > .3 ? '#ff9a3c' : '#c4421e'; g.beginPath(); g.arc(p.x, p.y, p.r * (0.6 + a * .6), 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; }
-        else if (p.k === 'flash') { g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 2); gr.addColorStop(0, 'rgba(255,250,220,1)'); gr.addColorStop(.4, 'rgba(255,190,90,.8)'); gr.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, p.r * 2, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; }
-        else if (p.k === 'debris') { g.globalAlpha = Math.min(1, a * 2); g.fillStyle = p.col; g.fillRect(p.x, p.y, p.r * 1.6, p.r); }
-        else if (p.k === 'water') { g.globalAlpha = a; g.fillStyle = '#e8f4ff'; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); }
-      }
+      drawParts(true);
       g.globalAlpha = 1;
+      drawWeather(dt);
+      world(); drawSky();
     }
 
     function pick(cx, cy) {
@@ -2210,7 +2518,8 @@ table.mil tr.zero td { color: var(--dim); }
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = '100%'; cv.style.height = '100%';
     }
     return {
-      ok: () => true, setup, add, kill, frame, pick, resize, clear,
+      ok: () => true, setup, add, kill, frame, pick, resize, clear, todOf,
+      debugBg: () => bg && { terrain: bg.terrain, tod: bg.tod, weather: bg.weather, sea: bg.sea, layers: bg.layers.map(l => ({ name: l.name, speed: l.speed })), particles: bg.wx.length },
       lookFor, set onTap(fn) { onTap = fn; }, get cam() { return cam; },
       // screen position (CSS px inside the canvas) of a world point on the ground, for tests
       project: (x, y) => ({ x: ox + x * S, y: oy + gy(y) * S, w: W, h: H }),
@@ -2556,7 +2865,7 @@ table.mil tr.zero td { color: var(--dim); }
     Object.assign(B, { meta, resolve, done, acc: 0, shown: false });
     btEl.hidden = false;
     $('#btResult').hidden = true;
-    const ok = R3.setup({ fort: spec.fort, ter: C[meta.t].ter, sea: !!spec.sea, arid: R3.lookFor(meta.t, '#fff').arid, lookA: meta.lookA, lookD: meta.lookD, seed: meta.t + 1 });
+    const ok = R3.setup({ terrain: spec.terrain, fort: spec.fort, sea: !!spec.sea, lookA: meta.lookA, lookD: meta.lookD, seed: spec.seed });
     B.hooks = { add: u => R3.add(u), kill: u => R3.kill(u), shot() {}, boom: (x, y, sz) => { if (B.speed <= 2) boom(sz); } };
     $('#btArmyA').textContent = meta.lookA.army; $('#btArmyD').textContent = meta.lookD.army;
     $('#btNameA').textContent = meta.nameA; $('#btNameD').textContent = meta.nameD;
@@ -2646,7 +2955,7 @@ table.mil tr.zero td { color: var(--dim); }
   // initial screen
   showStart();
   // debugging / testing hook
-  window.__td = { sim: { makeBattle, stepBattle, runBattle, finishBattle, TACTICS, defTactic }, terrain: { TERRAIN, terrainOf }, get TB() { return TB; }, project: (x, y) => R3.project(x, y), get estCalls() { return estCalls; }, get S() { return S; }, get busy() { return busy; }, C,
+  window.__td = { sim: { makeBattle, stepBattle, runBattle, finishBattle, TACTICS, defTactic }, terrain: { TERRAIN, terrainOf }, get TB() { return TB; }, R3, project: (x, y) => R3.project(x, y), get estCalls() { return estCalls; }, get S() { return S; }, get busy() { return busy; }, C,
     // tests may edit S.owner directly, so every entry point starts with a fresh territory cache
     camp: Object.fromEntries(Object.entries({ fronts, estimateFront, frontSpec, resolveAttack, endMonth, defenseSpec, resolveDefense, realmCapital, isBoss, simCampaign, terrainOf,
       researchCost, buyResearch, generalCost, hireGeneral, toggleGeneral })
