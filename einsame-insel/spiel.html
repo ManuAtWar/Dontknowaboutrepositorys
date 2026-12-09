@@ -175,7 +175,7 @@ const MEMS_F=[['schluck','Erster Schluck','Trinke an einer Quelle.'],['kokos','K
  ['speer','Der Speer','Erfinde den Speer.'],['feuer','Feuer','Baue eine Feuerstelle.'],['dach','Ein Dach','Baue einen Unterstand und schlafe darin.'],
  ['sturm','Sturmfest','Überstehe einen Sturm.'],['wal','Riesen im Meer','Sieh einen Wal vor der Küste.'],['kristall','Sternenstaub','Finde den Kristall einer Sternschnuppe.'],
  ['garten','Gärtner','Ernte Früchte aus deinem eigenen Garten.'],['leuchtturm','Leuchtfeuer','Baue einen Leuchtturm.'],
- ['freund','Nicht mehr allein','Begegne dem Fremden.'],['antwort','Eine Antwort','Bekomme Antwort auf deine Flaschenpost.']];
+ ['freund','Nicht mehr allein','Begegne dem Fremden.'],['sprechen','Erste Worte','Bring dem Fremden das Sprechen bei.'],['tier','Leben','Entdecke deine erste Tierart.'],['forscher','Tierbuch','Entdecke fünf Tierarten.'],['streicheln','Vertrauen','Ein Tier lässt sich von dir streicheln.'],['antwort','Eine Antwort','Bekomme Antwort auf deine Flaschenpost.']];
 let MEMS=MEMS_Z;
 const ITEMS={Stock:'#7a5230',Stein:'#bdb7ad',Liane:'#5fbf4a',Muschel:'#ffd7c2',Kokosnuss:'#6b4423','offene Kokosnuss':'#e8dcc8',Beeren:'#e03b4a',Fisch:'#ffb36b',Speer:'#9a948a',Seil:'#c9a46b',Kette:'#ffd7c2',Samen:'#a3d977',Kristall:'#c39bff',Frucht:'#ff9f43'};
 const RECIPES={'Stein+Stock':'Speer','Liane+Liane':'Seil','Liane+Muschel':'Kette','Kokosnuss+Stein':'offene Kokosnuss'};
@@ -287,8 +287,10 @@ function nearest(){let best=null,bd=1.5;
   for(const o of world.objs){if(o.n<=0&&!['quelle','hoehle','palme','busch','fisch','flasche'].includes(o.kind))continue;
     const d=Math.hypot(wx(o.x)-P.x,wz(o.y)-P.z);if(d<bd){bd=d;best={o}}}
   for(const b of world.built){const d=Math.hypot(b.x-P.x,b.z-P.z);if(d<bd){bd=d;best={b}}}
+  const F=FREE&&world.friend;if(F&&F.met&&Math.hypot(F.x-P.x,F.z-P.z)<Math.max(bd,2.6))best={f:F};
+  const cr=FREE&&!best&&nearCreature();if(cr)best={c:cr};
   return best}
-function promptFor(n){if(!n)return null;if(n.b){const b=n.b;if(b.k==='Garten')return gardenAge(b)>=2?(b.h===day?'Heute schon geerntet':'Früchte ernten'):'Der Garten wächst noch';return{Feuerstelle:'Am Feuer ausruhen',Unterstand:'Im Unterstand schlafen','Floß':'Mit dem Floß ablegen',Leuchtturm:'Den Leuchtturm ansehen',Steinfigur:'Deine Steinfigur ansehen'}[b.k]}
+function promptFor(n){if(!n)return null;if(n.f)return'Mit dem Fremden sprechen';if(n.c)return spOf(n.c).name+(n.c.g.shy>.3?' beobachten':' streicheln');if(n.b){const b=n.b;if(b.k==='Garten')return gardenAge(b)>=2?(b.h===day?'Heute schon geerntet':'Früchte ernten'):'Der Garten wächst noch';return{Feuerstelle:'Am Feuer ausruhen',Unterstand:'Im Unterstand schlafen','Floß':'Mit dem Floß ablegen',Leuchtturm:'Den Leuchtturm ansehen',Steinfigur:'Deine Steinfigur ansehen'}[b.k]}
   const o=n.o;switch(o.kind){
     case'stock':case'stein':case'liane':case'muschel':return invTotal()>=10?'Rucksack voll':KIND(o.kind)+' aufheben';
     case'palme':return o.n>0?'Auf die Palme klettern ('+Math.round((.3+mem.skills.klettern*.65)*100)+'%)':'Keine Kokosnüsse mehr';
@@ -299,7 +301,7 @@ function promptFor(n){if(!n)return null;if(n.b){const b=n.b;if(b.k==='Garten')re
     case'fisch':return cnt('Speer')?'Fischen ('+Math.round((.25+mem.skills.fischen*.6)*100)+'%)':'Fische – zu schnell für die Hände'}}
 const KIND=k=>({stock:'Stock',stein:'Stein',liane:'Liane',muschel:'Muschel'}[k]);
 function act(){if(paused||rafting||aiOn)return;if(sleeping){wake();return}actOn(nearest())}
-function actOn(n){if(!n)return;
+function actOn(n){if(!n)return;if(n.f){talkFriend();return}if(n.c){petCreature(n.c);return}
   if(n.b){const b=n.b;if(b.k==='Unterstand'){sleep(true)}else if(b.k==='Feuerstelle'){P.health=clamp(P.health+15,0,100);P.energy=clamp(P.energy+10,0,100);toast('Das Feuer wärmt. Du fühlst dich besser.')}
     else if(b.k==='Floß')startRaft(b);else fantasyUse(b);return}
   const o=n.o;
@@ -434,9 +436,9 @@ function aiBottle(o){const L=['Hallo? Ist da jemand?','Ich bin hier. Ich weiß n
 let day=1,fx={};const FX=new THREE.Group();scene.add(FX);
 M.fruit=mat(0xff9f43,{roughness:.4});M.lampe=mat(0xfff2b0,{emissive:0xffe07a,emissiveIntensity:2});
 M.kiste=mat(0x9c6b3c);M.kristall=mat(0xc39bff,{emissive:0x9b6bff,emissiveIntensity:1.2,roughness:.2});M.erde=mat(0x5a3d22);
-const STORM=col(0x34404a),FRIEND=['Piep! Ich weiß auch nicht, warum ich hier bin.','Ich habe auch keine Aufgabe. Wollen wir zusammen keine haben?','Schau mal, die Wolken!','Ich mag deine Insel.','Piep piep. Das heißt: schön, dass es dich gibt.','Glaubst du, jemand sieht uns zu?'];
+const STORM=col(0x34404a),FRIEND0=['Piep?','Piep piep!','Bzzt… piep.','Piiiep.','Piep? Piep.'],FRIEND1=['Du… Freund?','Wolke. Schön. Piep.','Meer… groß.','Ich… hier. Du… hier.','Piep. Danke?','Insel… zu Hause?'],FRIEND=['Weißt du noch, als ich nur piepen konnte? Du hast mir die Wörter geschenkt.','Piep! Ich weiß auch nicht, warum ich hier bin.','Ich habe auch keine Aufgabe. Wollen wir zusammen keine haben?','Schau mal, die Wolken!','Ich mag deine Insel.','Piep piep. Das heißt: schön, dass es dich gibt.','Glaubst du, jemand sieht uns zu?'];
 function fantasyReset(){while(FX.children.length)FX.remove(FX.children[0]);fx={}}
-function chron(x){if(!FREE)return;(mem.chronik||(mem.chronik=[])).push({d:day,x});if(mem.chronik.length>200)mem.chronik.shift();toast(x,'mem')}
+function chron(x){if(!FREE)return;(mem.chronik||(mem.chronik=[])).push({d:day,x});if(mem.chronik.length>200)mem.chronik.shift();if(!QUIET)toast(x,'mem')}
 const shore=(x,y)=>tile(x,y)===T.SAND&&[[1,0],[-1,0],[0,1],[0,-1]].some(([i,j])=>tile(x+i,y+j)===T.SHAL);
 function freeSpot(cond){for(let k=0;k<800;k++){const x=Math.floor(R()*W),y=Math.floor(R()*H);if(cond(x,y)&&!BLOCKSET.has(y*W+x)&&!world.objs.some(o=>o.x===x&&o.y===y&&o.n>0))return{x,y}}return null}
 const seeTile=(x,y)=>{if(!known[y*W+x]){known[y*W+x]=1;mmDirty=true}};
@@ -483,7 +485,7 @@ function newDay(){day++;
     else if(['stock','stein','liane','muschel'].includes(o.kind)&&o.n<=0&&!o.extra&&R()<.5){o.n=1;o.mesh.visible=true}}
   if(world.reply){world.reply=false;world.replyReady=true;world.bottleGone=false;const b=world.objs.find(o=>o.kind==='flasche');if(b){b.mesh.visible=true;seeTile(b.x,b.y)}chron('Am Strand liegt eine Flasche. Diesmal ist sie nicht leer!')}
   let ripe=false;for(const b of world.built)if(b.k==='Garten'){updateGarden(b);if(gardenAge(b)===2)ripe=true}if(ripe)chron('Dein Garten trägt zum ersten Mal Früchte.');
-  planDay();toast('Tag '+day+'. Alles ist noch da, wo du es gelassen hast.','ki');save()}
+  if(world.friend&&world.friend.met)friendXp(world.friend,3);evoNewDay();planDay();if(!QUIET)toast('Tag '+day+'. Alles ist noch da, wo du es gelassen hast.','ki');save()}
 function planDay(){world.sched=[];const pool=[['kiste',3],['sturm',2],['wal',2],['schiff',2.2],['regenbogen',1.5],['sternschnuppe',day<2?3:2],['gluehwuermchen',1.5]];
   if(!world.friend&&day>=2)pool.push(['freund',day>=4?8:2]);
   const n=1+(R()<.65?1:0)+(R()<.3?1:0);
@@ -524,26 +526,37 @@ function spawnFriend(announce){const g=new THREE.Group(),bm=mat(0xffb36b,{roughn
     mesh(new THREE.CylinderGeometry(.02,.02,.2,5),M.robo2,.15,1.22,0),mesh(new THREE.SphereGeometry(.06,8,6),M.lampe,.15,1.34,0));
   for(const s of[-1,1])g.add(mesh(new THREE.BoxGeometry(.14,.22,.16),M.robo2,s*.14,.11,0));
   const sp=announce?(freeSpot(shore)||{x:START.x,y:START.y}):{x:tX(P.x),y:tY(P.z)};if(announce)seeTile(sp.x,sp.y);
-  world.root.add(g);world.friend={g,x:wx(sp.x)+(announce?0:1),z:wz(sp.y),y:hgt(sp.x,sp.y),rot:0,met:!announce,talk:25,walk:0};
+  world.root.add(g);world.friend={g,x:wx(sp.x)+(announce?0:1),z:wz(sp.y),y:hgt(sp.x,sp.y),rot:0,met:!announce,talk:25,walk:0,xp:0,metDay:day};
   if(announce){chron('Ein zweiter Roboter ist an den Strand gespült worden! Er schaut sich verwirrt um.');if(aiOn)think('Da ist jemand. Jemand wie ich?')}}
-function fantasyUpdate(dt){
+function fantasyUpdate(dt){evoStep(dt);
   for(const s of world.sched)if(!s.done&&t>=s.at){s.done=true;fireEvent(s.e)}
   if(world.storm>0){world.storm-=dt;fx.stormAge=(fx.stormAge||0)+dt;if(world.storm<=0)endStorm()}
   const F=world.friend;if(F){const dx=P.x-F.x,dz=P.z-F.z,d=Math.hypot(dx,dz);
-    if(!F.met){if(d<3.2){F.met=true;unlock('freund');chron('Du triffst den Fremden. Er piept freundlich. Ab jetzt seid ihr zu zweit.');if(aiOn)think('Ich bin nicht mehr allein. Ich weiß nicht, was das bedeutet – aber es fühlt sich gut an.')}}
+    if(!F.met){if(d<3.2){F.met=true;F.metDay=day;F.xp=F.xp||0;unlock('freund');chron('Du triffst den Fremden. Er piept freundlich. Ab jetzt seid ihr zu zweit.');if(aiOn)think('Ich bin nicht mehr allein. Ich weiß nicht, was das bedeutet – aber es fühlt sich gut an.')}}
     else if(d>2.3&&!sleeping){const s=Math.min(d-2.2,(d>8?4.2:2.8)*dt),nx=F.x+dx/d*s,nz=F.z+dz/d*s;if(tile(tX(nx),tY(nz))!==T.DEEP||d>12){F.x=nx;F.z=nz}F.rot=Math.atan2(dx,dz);F.walk+=dt*9}
     F.y+=(Math.max(hgt(tX(F.x),tY(F.z)),-.3)-F.y)*Math.min(1,dt*10);
-    F.talk-=dt;if(F.met&&F.talk<=0&&d<6){F.talk=70+R()*70;toast('Der Fremde: '+pick(FRIEND),'ki')}}}
+    F.talk-=dt;if(F.met&&F.talk<=0&&d<6){F.talk=70+R()*70;toast('Der Fremde: '+friendLine(F),'ki')}}}
+const fLv=F=>F.xp<4?0:F.xp<10?1:2;
+function friendLine(F){const L=fLv(F);if(L===0)return pick(FRIEND0);if(L===1)return pick(FRIEND1);const ex=[];
+  if(world.built.some(b=>b.k==='Garten'))ex.push('Dein Garten riecht nach morgen.');if(world.built.some(b=>b.k==='Leuchtturm'))ex.push('Ich mag dein Licht in der Nacht. Dann finde ich dich immer.');
+  if(mem.bottle)ex.push('Was hast du in die Flasche geschrieben? Du musst es nicht sagen.');if(day-(F.metDay||day)>=2)ex.push('Wir sind jetzt schon '+(day-F.metDay)+' Tage zusammen.');return pick(FRIEND.concat(ex))}
+function friendXp(F,n){const a=fLv(F);F.xp=(F.xp||0)+n;const b=fLv(F);
+  if(b===1&&a<1)chron('Der Fremde hat sein erstes Wort gesagt: »Freund«. Er hat es von dir.');
+  if(b===2&&a<2){chron('Der Fremde spricht jetzt in ganzen Sätzen. Er hat sie alle von dir gelernt.');unlock('sprechen')}}
+function talkFriend(){const F=world.friend;if(!F||!F.met)return;const first=!F.xp;if(F.xpDay!==day){F.xpDay=day;F.xpN=0}if(F.xpN<2){F.xpN++;friendXp(F,1)}F.talk=60+R()*60;F.rot=Math.atan2(P.x-F.x,P.z-F.z);
+  toast('Der Fremde: '+friendLine(F),'ki');if(first&&fLv(F)===0)setTimeout(()=>toast('Er versteht dich noch nicht. Aber er hört genau zu.'),1200);save()}
 function endStorm(){world.storm=0;const fragile=world.built.filter(b=>['Unterstand','Feuerstelle','Floß','Steinfigur'].includes(b.k));
   if(fragile.length&&R()<.45){const b=pick(fragile);world.built=world.built.filter(x=>x!==b);world.root.remove(b.mesh);chron('Der Sturm ist vorbei. Er hat deine '+(b.k==='Floß'?'Floß':b.k)+' mitgerissen.');if(aiOn)think('Der Sturm hat etwas genommen. Ich baue es wieder auf. Hier bleibt ja alles – auch die Arbeit.')}
   else chron('Der Sturm ist vorbei. Alles steht noch.');unlock('sturm')}
 function aiFantasy(v,avail,goObj,near){
   const kis=near(avail('kiste',o=>o.n>0));if(kis)v('neugier',1.6,()=>goObj(kis,'Öffnet die angespülte Kiste'));
   const kr=near(avail('kristall',o=>o.n>0));if(kr&&invTotal()<10)v('neugier',1.8,()=>goObj(kr,'Hebt den leuchtenden Kristall auf',{done:()=>think('Ein Stück vom Himmel. Es summt. Vielleicht kann es leuchten.')}));
-  const F=world.friend;if(F&&!F.met)v('neugier',2.2,()=>setTask('Geht zu dem Fremden',{x:clamp(tX(F.x),0,W-1),y:clamp(tY(F.z),0,H-1),adj:true},{dur:2}));
+  const F=world.friend;if(F&&F.met&&F.talk>20&&(F.aiCd||0)<performance.now()){v('reden',fLv(F)<2?1.1:.7,()=>setTask('Spricht mit dem Fremden',{x:clamp(tX(F.x),0,W-1),y:clamp(tY(F.z),0,H-1),adj:true},{dur:1.5,arrive:()=>{F.aiCd=performance.now()+20000/speed;talkFriend()}}))}
+  if(world.evo){const u=world.evo.cr.find(c=>!c.dead&&!spOf(c).seen&&Math.hypot(c.x-P.x,c.z-P.z)<16&&known[tY(c.z)*W+tX(c.x)]);if(u)v('neugier',1.7,()=>setTask('Beobachtet ein unbekanntes Tier',{x:clamp(tX(u.x),0,W-1),y:clamp(tY(u.z),0,H-1),adj:true},{dur:2}))}
+  if(F&&!F.met)v('neugier',2.2,()=>setTask('Geht zu dem Fremden',{x:clamp(tX(F.x),0,W-1),y:clamp(tY(F.z),0,H-1),adj:true},{dur:2}));
   for(const b of world.built)if(b.k==='Garten'&&gardenAge(b)>=2&&b.h!==day&&invTotal()<9){v('gärtnern',1.2,()=>setTask('Erntet im Garten',{x:tX(b.x),y:tY(b.z),adj:true},{arrive:()=>fantasyUse(b)}));break}}
 const _v=new THREE.Vector3();
-function fantasyRender(now,dl){
+function fantasyRender(now,dl){evoRender(now,dl);
   scene.fog.near=40;scene.fog.far=110;
   const k=world.storm>0?clamp(Math.min(fx.stormAge||0,world.storm)/4,0,1):0;
   if(k>0){sun.intensity*=1-.75*k;hemi.intensity*=1-.45*k;scene.background.lerp(STORM,k*.8);scene.fog.color.copy(scene.background);scene.fog.near=40-28*k;scene.fog.far=110-70*k;
@@ -562,10 +575,10 @@ function fantasyRender(now,dl){
   if(fx.boom&&now-fx.boom<400)hemi.intensity+=1.5*(1-(now-fx.boom)/400);
   if(fx.flies){const p=(now-fx.flies.s)/30000,g=fx.flies.g;if(p>=1){FX.remove(g);fx.flies=null}else{g.material.opacity=Math.min(1,Math.sin(p*Math.PI)*2)*(1-dl*.7);const a=g.geometry.attributes.position,b=g.userData.base;
     for(let i=0;i<a.count;i++){a.setX(i,b[i*3]+Math.sin(now/900+i)*.6);a.setY(i,b[i*3+1]+Math.sin(now/600+i*1.7)*.3);a.setZ(i,b[i*3+2]+Math.cos(now/1100+i)*.6)}a.needsUpdate=true}}}
-function snapshot(){return{day,t,storm:world.storm,
+function snapshot(){return{day,t,storm:world.storm,at:Date.now(),evo:evoSave(),
   built:world.built.map(b=>({k:b.k,x:b.x,z:b.z,r:b.mesh.rotation.y,d:b.d,h:b.h})),
   objs:world.objs.filter(o=>!o.extra&&!o.id.startsWith('treib')).map(o=>[o.id,o.n]),extra:world.objs.filter(o=>o.extra&&o.n>0).map(o=>[o.kind,o.x,o.y]),
-  friend:world.friend?{met:world.friend.met}:null,reply:world.reply,replyReady:world.replyReady,bottleGone:world.bottleGone,markMade:world.markMade,sched:world.sched,
+  friend:world.friend?{met:world.friend.met,xp:world.friend.xp,metDay:world.friend.metDay}:null,reply:world.reply,replyReady:world.replyReady,bottleGone:world.bottleGone,markMade:world.markMade,sched:world.sched,
   P:{x:P.x,z:P.z,rot:P.rot,food:P.food,water:P.water,energy:P.energy,health:P.health,inv:P.inv}}}
 function restoreWorld(s){day=s.day||1;t=s.t||0;const byId=new Map(s.objs||[]);
   for(const o of world.objs){if(!byId.has(o.id))continue;o.n=byId.get(o.id);
@@ -576,8 +589,123 @@ function restoreWorld(s){day=s.day||1;t=s.t||0;const byId=new Map(s.objs||[]);
   Object.assign(world,{reply:!!s.reply,replyReady:!!s.replyReady,bottleGone:!!s.bottleGone,markMade:!!s.markMade,sched:s.sched||[],storm:s.storm||0});
   const fl=world.objs.find(o=>o.kind==='flasche');if(fl&&world.bottleGone)fl.mesh.visible=false;
   if(s.P){Object.assign(P,s.P);P.y=hgt(tX(P.x),tY(P.z));if(P.inv.Kette)necklace.visible=true}
-  if(s.friend){spawnFriend(false);world.friend.met=s.friend.met}
-  if(!world.sched.length)planDay()}
+  if(s.friend){spawnFriend(false);Object.assign(world.friend,{met:s.friend.met,xp:s.friend.xp||0,metDay:s.friend.metDay||day})}
+  evoLoad(s.evo);if(!world.sched.length)planDay()}
+
+
+// ================= EVOLUTION: Tiere mit Erbgut, die sich selbst weiterentwickeln =================
+let QUIET=false;
+const SYL=['ka','lu','mo','ri','zo','bi','nu','fe','ta','gro','pli','vu','schi','wim','dor','kel','sa','pu','ne','tri','ba','qua','li','fo'];
+const gauss=()=>(R()+R()+R()-1.5)*1.4;
+const SP_MAX=26,POP_MAX=72;
+function spName(E){for(let k=0;k<50;k++){const n=pick(SYL)+pick(SYL)+(R()<.4?pick(['r','x','l','n','s']):'');const N=n[0].toUpperCase()+n.slice(1);if(!E.sp.some(s=>s.name===N))return N}return'Art'+E.sp.length}
+function gDesc(g){const a=[g.sz<.35?'winzig':g.sz<.6?'klein':g.sz<1?'mittelgroß':g.sz<1.4?'groß':'riesig',g.legs?g.legs+' Beine':'beinlos'];
+  if(g.wing)a.push('Flügel');if(g.swim)a.push('schwimmt');if(g.horn)a.push('Horn');if(g.eyes!==2)a.push(g.eyes+(g.eyes===1?' Auge':' Augen'));
+  a.push(g.diet<.35?'frisst Pflanzen':g.diet<.7?'frisst alles':'jagt andere Tiere');if(g.night)a.push('nachtaktiv');a.push(g.shy>.3?'scheu':g.shy<-.3?'zutraulich':'neugierig');return a.join(', ')}
+function gDist(a,b){let d=Math.abs(a.sz-b.sz)*1.2+Math.min(Math.abs(a.hue-b.hue),360-Math.abs(a.hue-b.hue))/90+Math.abs(a.shape-b.shape)+Math.abs(a.spd-b.spd)*.4+Math.abs(a.diet-b.diet)*1.5+Math.abs(a.shy-b.shy)*.5+Math.abs(a.tail-b.tail)*.4;
+  if(a.legs!==b.legs)d+=.8;if(a.wing!==b.wing)d+=.9;if(a.swim!==b.swim)d+=.7;if(a.night!==b.night)d+=.6;if(a.horn!==b.horn)d+=.5;if(a.eyes!==b.eyes)d+=.4;return d}
+function mutate(g){const n=Object.assign({},g),m=(k,s,lo,hi)=>{if(R()<.35)n[k]=clamp(n[k]+gauss()*s,lo,hi)};
+  m('sz',.1,.2,1.8);m('sat',.1,.25,1);m('shape',.12,0,1);m('spd',.15,.3,2.4);m('diet',.08,0,1);m('shy',.15,-1,1);m('tail',.15,0,1);
+  if(R()<.35)n.hue=(n.hue+gauss()*22+360)%360;
+  if(R()<.04)n.legs=pick([0,2,4,6].filter(l=>l!==n.legs));if(R()<.025)n.wing=1-n.wing;if(R()<.03)n.swim=1-n.swim;
+  if(R()<.03)n.night=1-n.night;if(R()<.035)n.horn=1-n.horn;if(R()<.03)n.eyes=pick([1,2,3,4].filter(e=>e!==n.eyes));return n}
+function randGenome(){return{sz:.3+R()*.7,hue:R()*360,sat:.4+R()*.5,shape:R(),spd:.6+R()*1,diet:R()*.6,shy:R()*2-1,tail:R(),legs:pick([2,4,4,6]),wing:R()<.2?1:0,swim:R()<.25?1:0,night:R()<.25?1:0,horn:R()<.2?1:0,eyes:R()<.8?2:pick([1,3])}}
+const spOf=c=>world.evo.sp[c.sp];
+function newSpecies(g,from,silent){const E=world.evo,s={id:E.sp.length,name:spName(E),ref:Object.assign({},g),from,born:day,ext:0,seen:false,max:0};E.sp.push(s);
+  if(!silent&&from!=null)chron('Eine neue Art ist entstanden: der '+s.name+' ('+gDesc(g)+'). Er stammt vom '+E.sp[from].name+' ab.');return s}
+function landOK(g,x,y){if(x<0||y<0||x>=W||y>=H)return false;const k=tile(x,y);if(g.wing)return true;if(k===T.DEEP)return false;if(k===T.SHAL)return!!g.swim;if(k===T.FELS)return g.legs>=4;return!g.swim||g.legs>0||k===T.SAND}
+function addCreature(sp,g,x,z,e){const c={sp,g,x,z,e:e||60,age:0,tx:x,tz:z,th:0,ph:R()*6,dead:false,id:Math.floor(R()*1e9)};world.evo.cr.push(c);return c}
+function spawnGroup(g,n,silent,from){const s=newSpecies(g,from==null?null:from,true);const p=freeSpot((x,y)=>landOK(g,x,y)&&tile(x,y)!==T.DEEP);if(!p)return s;
+  for(let i=0;i<n;i++)addCreature(s.id,i?mutate(g):g,wx(p.x)+(R()-.5)*2,wz(p.y)+(R()-.5)*2,70);return s}
+function evoInit(){const E=world.evo={sp:[],cr:[],veg:new Float32Array(W*H)};vegInit();
+  spawnGroup({sz:.42,hue:30,sat:.55,shape:.5,spd:1.3,diet:.1,shy:.7,tail:.2,legs:4,wing:0,swim:0,night:0,horn:0,eyes:2},6);
+  spawnGroup({sz:.55,hue:200,sat:.5,shape:.3,spd:.9,diet:.45,shy:-.4,tail:.5,legs:2,wing:0,swim:1,night:0,horn:0,eyes:2},6);
+  spawnGroup({sz:.28,hue:95,sat:.7,shape:.9,spd:1,diet:.15,shy:.2,tail:.1,legs:6,wing:0,swim:0,night:1,horn:0,eyes:2},7);
+  E.sp.forEach(s=>s.max=E.cr.filter(c=>c.sp===s.id).length)}
+const VMAX=[0,0,.25,1,.8,0];
+function vegInit(){const v=world.evo.veg;for(let y=0;y<H;y++)for(let x=0;x<W;x++)v[y*W+x]=VMAX[tile(x,y)]}
+function evoStep(dt){const E=world.evo;if(!E)return;const v=E.veg;
+  E.vacc=(E.vacc||0)+dt;if(E.vacc>=1){const a=E.vacc*.0035;E.vacc=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,mx=VMAX[tile(x,y)];if(v[i]<mx)v[i]=Math.min(mx,v[i]+a)}}
+  const night=daylight()<.3,alive=E.cr.filter(c=>!c.dead),cnt={};for(const c of alive)cnt[c.sp]=(cnt[c.sp]||0)+1;
+  for(const c of alive){const g=c.g;c.age+=dt;
+    const active=g.night?night:!night;
+    c.e-=dt*(active?1:.4)*(.12+g.sz*.22+g.spd*.07+g.wing*.1+g.legs*.008);
+    if(c.e<=0||c.age>(1.6+g.sz*1.6)*CYCLE*(.8+((c.id%100)/250))){c.dead=true;cnt[c.sp]--;continue}
+    c.mv=0;if(!active)continue;
+    const tx=tX(c.x),ty=tY(c.z),here=tile(tx,ty);
+    c.th-=dt;if(c.th<=0){c.th=1+R()*2.5;c.prey=null;
+      const dp=Math.hypot(P.x-c.x,P.z-c.z);
+      if(g.shy>.3&&dp<3+g.shy*3){const a=Math.atan2(c.z-P.z,c.x-P.x)+(R()-.5);c.tx=c.x+Math.cos(a)*5;c.tz=c.z+Math.sin(a)*5}
+      else if(g.diet>.6&&c.e<75&&(c.prey=alive.filter(o=>!o.dead&&o.sp!==c.sp&&o.g.sz<g.sz*.85&&!(o.g.wing&&!g.wing)&&Math.abs(o.x-c.x)<8&&Math.abs(o.z-c.z)<8).sort((a,b)=>Math.hypot(a.x-c.x,a.z-c.z)-Math.hypot(b.x-c.x,b.z-c.z))[0]))
+      {c.tx=c.prey.x;c.tz=c.prey.z}
+      else if(g.shy<-.3&&dp<9&&dp>2&&R()<.4){c.tx=P.x+(R()-.5)*2;c.tz=P.z+(R()-.5)*2}
+      else{let best=null,bv=-1;for(let k=0;k<6;k++){const nx=tx+Math.round((R()-.5)*12),ny=ty+Math.round((R()-.5)*12);if(!landOK(g,nx,ny))continue;
+          const val=(g.diet<.7?v[ny*W+nx]||0:0)+(g.swim&&tile(nx,ny)===T.SHAL?.6:0)+R()*.3;if(val>bv){bv=val;best=[nx,ny]}}
+        if(best){c.tx=wx(best[0])+(R()-.5)*.8;c.tz=wz(best[1])+(R()-.5)*.8}}}
+    if(c.prey&&!c.prey.dead){c.tx=c.prey.x;c.tz=c.prey.z}
+    const dx=c.tx-c.x,dz=c.tz-c.z,d=Math.hypot(dx,dz);
+    if(d>.15){const sp=g.spd*(g.wing?2.2:g.legs?1.5:.6)*(c.prey?1.35:1),s=Math.min(d,sp*dt),nx=c.x+dx/d*s,nz=c.z+dz/d*s;
+      if(landOK(g,tX(nx),tY(nz))){c.x=nx;c.z=nz;c.mv=1;c.rot=Math.atan2(dx,dz)}else c.th=0}
+    if(c.prey&&!c.prey.dead&&Math.hypot(c.prey.x-c.x,c.prey.z-c.z)<.5+g.sz*.4){const p=c.prey;p.dead=true;cnt[p.sp]--;c.e=Math.min(120,c.e+p.g.sz*45);c.prey=null;c.th=3}
+    if(g.diet<.7){const i=ty*W+tx;if(v[i]>.1){const a=Math.min(v[i],dt*.25);v[i]-=a;c.e=Math.min(120,c.e+a*55*(1.1-g.diet*.6))}}
+    if(g.swim&&here===T.SHAL)c.e=Math.min(120,c.e+dt*(.25+g.diet*.3));
+    if(c.e>88&&c.age>.35*CYCLE&&alive.length<POP_MAX&&(cnt[c.sp]||0)<SP_MAX&&R()<dt*.05){c.e*=.5;
+      const cg=mutate(g),s=spOf(c);let sid=c.sp;if(gDist(cg,s.ref)>1.7){sid=newSpecies(cg,c.sp,QUIET&&false).id}
+      addCreature(sid,cg,c.x+(R()-.5),c.z+(R()-.5),c.e*.8);cnt[sid]=(cnt[sid]||0)+1;alive.push(E.cr[E.cr.length-1])}}
+  for(const s of E.sp)if(!s.ext){const n=cnt[s.id]||0;if(n>s.max)s.max=n;
+    if(n<=0&&!E.cr.some(c=>!c.dead&&c.sp===s.id)){s.ext=day;chron('Der '+s.name+' ist ausgestorben. Es gibt keinen mehr auf der Insel.')}}
+  if(!QUIET)for(const c of E.cr)if(c.dead&&c.m){world.root.remove(c.m);c.m=null}
+  E.cr=E.cr.filter(c=>!c.dead||c.m)}
+function evoNewDay(){const E=world.evo;if(!E)return;const n=E.cr.filter(c=>!c.dead).length;
+  if(n<10||R()<.12){const s=spawnGroup(randGenome(),4);chron('Über das Meer sind fremde Tiere angekommen: der '+s.name+'.')}}
+// ---------- Aussehen aus dem Erbgut ----------
+const spMats={};
+function spMat(s){const k=s.id;if(!spMats[k]){const g=s.ref,c=new THREE.Color().setHSL(g.hue/360,g.sat,.5);spMats[k]=mat(c.getHex(),{roughness:.6})}return spMats[k]}
+function buildCreature(c){const g=c.g,s=g.sz,G=new THREE.Group(),m=spMat(spOf(c)),dark=M.auge,len=s*(.8+g.shape*.9),legH=g.legs?s*.38:0,u=G.userData;u.legs=[];
+  const body=mesh(new THREE.SphereGeometry(.5,10,8),m,0,legH+s*.33,0);body.scale.set(s*.75,s*.62,len);G.add(body);
+  const hz=len*.5+s*.12,hy=legH+s*.5;G.add(mesh(new THREE.SphereGeometry(s*.27,9,7),m,0,hy,hz));
+  for(let i=0;i<g.eyes;i++){const ex=g.eyes===1?0:(i/(g.eyes-1)-.5)*s*.3;G.add(mesh(new THREE.SphereGeometry(s*.065,6,5),M.robo,ex,hy+s*.08,hz+s*.22),mesh(new THREE.SphereGeometry(s*.035,5,4),dark,ex,hy+s*.08,hz+s*.27))}
+  if(g.horn){const h=mesh(new THREE.ConeGeometry(s*.07,s*.35,6),M.muschel,0,hy+s*.3,hz+s*.05);h.rotation.x=.4;G.add(h)}
+  if(g.tail>.15){const t=mesh(new THREE.ConeGeometry(s*.08,s*g.tail*.9,5),m,0,legH+s*.38,-len*.5-s*g.tail*.35);t.rotation.x=-Math.PI/2-.3;G.add(t)}
+  const pairs=g.legs/2;for(let i=0;i<pairs;i++){const lz=pairs===1?0:(i/(pairs-1)-.5)*len*.7;for(const sd of[-1,1]){const p=new THREE.Group();p.position.set(sd*s*.24,legH,lz);
+    p.add(mesh(new THREE.CylinderGeometry(s*.05,s*.04,legH,5),m,0,-legH/2,0));G.add(p);u.legs.push(p)}}
+  if(g.wing){u.wings=[];for(const sd of[-1,1]){const p=new THREE.Group();p.position.set(sd*s*.3,legH+s*.55,0);
+    const w=mesh(new THREE.BoxGeometry(s*.9,s*.03,len*.6),m,sd*s*.45,0,0);w.castShadow=false;p.add(w);G.add(p);u.wings.push(p)}}
+  G.traverse(o=>{if(o.isMesh)o.castShadow=g.sz>.5});return G}
+let evoT=0;
+function evoRender(now,dl){const E=world.evo;if(!E)return;
+  for(const c of E.cr){if(c.dead){if(c.m){world.root.remove(c.m);c.m=null}continue}
+    const far=Math.abs(c.x-P.x)>48||Math.abs(c.z-P.z)>48;if(far){if(c.m)c.m.visible=false;continue}
+    if(!c.m){c.m=buildCreature(c);world.root.add(c.m)}const g=c.g,u=c.m.userData;c.m.visible=true;
+    const k=tile(tX(c.x),tY(c.z)),gy=k===T.SHAL||k===T.DEEP?-.32-(g.swim?g.sz*.25:0):hgt(tX(c.x),tY(c.z));
+    c.ph+=c.mv?.016*g.spd*9:0;const sleepy=!c.mv&&(g.night?dl>.5:dl<.3);
+    c.m.position.set(c.x,gy+(g.wing&&c.mv?.9+Math.sin(now/300+c.id)*.15:0)+(c.mv&&!g.wing?Math.abs(Math.sin(c.ph))*g.sz*.08:0),c.z);
+    if(c.rot!=null)c.m.rotation.y=c.rot;c.m.scale.setScalar(Math.min(1,.45+c.age/(.35*CYCLE)*.55));c.m.rotation.z=sleepy?.5:0;
+    u.legs.forEach((l,i)=>l.rotation.x=c.mv?Math.sin(c.ph+(i%2)*Math.PI+(i>>1))*.6:0);
+    if(u.wings)u.wings.forEach((w,i)=>w.rotation.z=(i?-1:1)*(c.mv?Math.sin(now/90+c.id)*.6:.15));
+    const s=spOf(c);if(!s.seen&&Math.hypot(c.x-P.x,c.z-P.z)<5){s.seen=true;unlock('tier');chron('Du hast eine Tierart entdeckt: den '+s.name+' – '+gDesc(c.g)+'.');
+      if(aiOn)think(pick(['Ein '+s.name+'. Den gab es gestern vielleicht noch nicht.','Was für ein seltsames Wesen. Ich nenne es '+s.name+'.','Das Leben hier verändert sich, auch ohne mich.']));
+      if(E.sp.filter(x=>x.seen).length>=5)unlock('forscher')}}}
+function nearCreature(){const E=world.evo;if(!E)return null;let b=null,bd=1.6;for(const c of E.cr){if(c.dead||!c.m)continue;const d=Math.hypot(c.x-P.x,c.z-P.z);if(d<bd){bd=d;b=c}}return b}
+function petCreature(c){const s=spOf(c);if(c.g.shy>.3){toast('Der '+s.name+' huscht davon.');return}
+  if(c.g.diet>.7&&c.g.sz>.9){toast('Der '+s.name+' knurrt dich an. Besser Abstand halten!');P.health=clamp(P.health-8,0,100);return}
+  toast(pick(['Der '+s.name+' schmiegt sich an dich.','Der '+s.name+' gibt ein leises Geräusch von sich. Es klingt zufrieden.','Der '+s.name+' schnuppert an deiner Hand.']));P.energy=clamp(P.energy+4,0,100);c.e=Math.min(120,c.e+5);unlock('streicheln')}
+function zooHtml(){const E=world.evo;if(!E)return'';const al=E.cr.filter(c=>!c.dead),seen=E.sp.filter(s=>s.seen);
+  return'<h3>Tierbuch · '+al.length+' Tiere, '+E.sp.filter(s=>!s.ext).length+' lebende Arten ('+seen.length+' entdeckt)</h3>'+
+    E.sp.slice().reverse().map(s=>{const n=al.filter(c=>c.sp===s.id).length,col='hsl('+Math.round(s.ref.hue)+','+Math.round(s.ref.sat*100)+'%,55%)';
+      if(!s.seen)return s.ext?'':'<div class="rec"><span><b style="color:'+col+'">???</b> · noch nicht entdeckt · '+n+' Tiere</span></div>';
+      return'<div class="rec"><span><b style="color:'+col+'">'+esc(s.name)+'</b> · '+esc(gDesc(s.ref))+' · '+(s.ext?'ausgestorben an Tag '+s.ext:n+' Tiere')+(s.from!=null?' · entstanden an Tag '+s.born+' aus dem '+esc(E.sp[s.from].name):'')+'</span></div>'}).join('')}
+function evoSave(){const E=world.evo;if(!E)return null;const r=x=>Math.round(x*100)/100;
+  return{sp:E.sp.map(s=>({id:s.id,name:s.name,ref:s.ref,from:s.from,born:s.born,ext:s.ext,seen:s.seen,max:s.max})),
+    cr:E.cr.filter(c=>!c.dead).map(c=>[c.sp,r(c.x),r(c.z),Math.round(c.e),Math.round(c.age),c.g,c.id])}}
+function evoLoad(d){if(!d){evoInit();return}world.evo={sp:d.sp,cr:[],veg:new Float32Array(W*H)};vegInit();
+  for(const [sp,x,z,e,age,g,id] of d.cr){const c=addCreature(sp,g,x,z,e);c.age=age;c.id=id}}
+function evoCatchUp(sec){const E=world.evo;if(!E||sec<30)return;sec=Math.min(sec,10*CYCLE);const d0=day,sp0=E.sp.length,ex0=E.sp.filter(s=>s.ext).length;QUIET=true;
+  const c0=(mem.chronik||[]).length;
+  try{for(let s=0;s<sec;s+=1){t+=1;if(t>=CYCLE){t-=CYCLE;newDay()}evoStep(1)}}finally{QUIET=false}
+  const nn=E.sp.length-sp0,ne=E.sp.filter(s=>s.ext).length-ex0,days=day-d0;
+  const msg='Die Insel hat ohne dich weitergelebt'+(days?': '+days+(days===1?' Tag ist':' Tage sind')+' vergangen.':'.')+(nn?' '+nn+(nn===1?' neue Tierart ist':' neue Tierarten sind')+' entstanden oder angekommen.':'')+(ne?' '+ne+(ne===1?' Art ist':' Arten sind')+' ausgestorben.':'')+' Was genau passiert ist, steht in der Chronik.';
+  chron(msg.replace(' Was genau passiert ist, steht in der Chronik.',''));setTimeout(()=>showMsg('Während du weg warst …',msg,[['Nachsehen',closeMsg]]),400);save()}
 
 // ================= Basteln =================
 let sel=[];
@@ -617,7 +745,7 @@ function showMsg(t,p,btns,input){if(aiOn&&!input&&!arguments[4]){toast(t+' – '
 const closeMsg=()=>closeAll();
 function renderMems(){const n=Object.keys(mem.mems).length;$('memSum').textContent=n+' von '+MEMS.length+' Erinnerungen · '+(FREE?'Tag '+day:mem.cycles+' Zyklen erlebt')+' · Klettern '+Math.round(mem.skills.klettern*100)+' · Fischen '+Math.round(mem.skills.fischen*100)+' · Insel bekannt '+Math.round(knownFrac()*100)+'%';
   $('memList').innerHTML=MEMS.map(([id,t,d])=>`<li class="${mem.mems[id]?'':'no'}"><b>${mem.mems[id]?esc(t):'???'}</b>${esc(d)}${mem.mems[id]?' <small>('+(FREE?'Tag ':'Zyklus ')+mem.mems[id]+')</small>':''}</li>`).join('');
-  $('chron').innerHTML=FREE?'<h3>Chronik deiner Insel</h3>'+((mem.chronik||[]).slice(-40).reverse().map(c=>`<div class="rec"><span><b>Tag ${c.d}</b> · ${esc(c.x)}</span></div>`).join('')||'<p>Noch ist nichts passiert.</p>'):''}
+  $('chron').innerHTML=FREE?zooHtml()+'<h3>Chronik deiner Insel</h3>'+((mem.chronik||[]).slice(-40).reverse().map(c=>`<div class="rec"><span><b>Tag ${c.d}</b> · ${esc(c.x)}</span></div>`).join('')||'<p>Noch ist nichts passiert.</p>'):''}
 $('bCraft').onclick=()=>open('ovCraft');$('bMem').onclick=()=>open('ovMem');$('bClose1').onclick=closeAll;$('bClose2').onclick=closeAll;
 $('bSleep').onclick=()=>{if(sleeping)wake();else if(!paused)sleep(false)};$('bAct').onclick=act;
 
@@ -722,7 +850,8 @@ function drawMMPlayer(){if(!mmBase)return;mmx.putImageData(mmBase,0,0);mmx.fillS
 
 // ================= Start =================
 function startMode(m){FREE=m==='frei';MEMS=FREE?MEMS_F:MEMS_Z;loadMem();loadKnown();fantasyReset();newWorld();newPlayer();t=0;day=1;
-  if(FREE){if(mem.world)restoreWorld(mem.world);else planDay()}
+  for(const k in spMats)delete spMats[k];
+  if(FREE){if(mem.world){const away=(Date.now()-(mem.world.at||Date.now()))/1000;restoreWorld(mem.world);evoCatchUp(away)}else{planDay();evoInit()}}
   camPos.set(P.x,P.y+zoom*.85,P.z+zoom*.8);reveal();renderInv();mmDirty=true;
   for(const b of document.querySelectorAll('.mode'))b.setAttribute('aria-pressed',b.dataset.m===m);
   const n=Object.keys(mem.mems).length,has=FREE?!!mem.world:(mem.cycles>1||n>0);
