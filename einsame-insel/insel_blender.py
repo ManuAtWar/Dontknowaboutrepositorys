@@ -14,9 +14,18 @@
 #
 # Das Skript kann mehrmals ausgeführt werden – es räumt vorher auf.
 # Getestet mit Blender 4.x und 5.x.
+#
+# Film: Strg+F12 rendert die Animation als Video (MP4).
+# Vorher die .blend-Datei speichern – das Video landet daneben.
+# Leertaste in der 3D-Ansicht spielt die Animation ab.
 
+import heapq
 import math
 import random
+
+# True = der Roboter läuft zur Quelle und trinkt (Film mit eigener Kamera)
+# False = nur die Insel als Standbild
+ANIMATION = True
 
 try:
     import bpy
@@ -158,6 +167,213 @@ def height(x, y):
 def world_xy(tx, ty):
     """Mitte einer Kachel in Blender-Koordinaten (Norden = +Y)."""
     return tx - W / 2 + .5, H / 2 - ty - .5
+
+
+# ---------- Wegfindung (A*, wie in der Simulation) ----------
+def walkable(x, y):
+    return tile(x, y) >= SHAL
+
+
+def find_path(start, goal):
+    sx, sy = start
+    gx, gy = goal
+    g = {start: 0.0}
+    came = {}
+    heap = [(math.hypot(sx - gx, sy - gy), start)]
+    done = set()
+    while heap:
+        _, cur = heapq.heappop(heap)
+        if cur == goal:
+            path = [cur]
+            while cur in came:
+                cur = came[cur]
+                path.append(cur)
+            return path[::-1], g[goal]
+        if cur in done:
+            continue
+        done.add(cur)
+        cx, cy = cur
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                if not dx and not dy:
+                    continue
+                nx, ny = cx + dx, cy + dy
+                if not walkable(nx, ny):
+                    continue
+                if dx and dy and (not walkable(cx + dx, cy) or not walkable(cx, cy + dy)):
+                    continue
+                t = tile(nx, ny)
+                cost = g[cur] + (1.414 if dx and dy else 1) * (1.6 if t == SHAL else 1.3 if t == WALD else 1)
+                if cost < g.get((nx, ny), 1e9):
+                    g[(nx, ny)] = cost
+                    came[(nx, ny)] = cur
+                    heapq.heappush(heap, (cost + math.hypot(nx - gx, ny - gy), (nx, ny)))
+    return None, 1e9
+
+
+def route_to_spring():
+    best = None
+    for o in OBJECTS:
+        if o["kind"] == "quelle":
+            p, c = find_path(START, (o["x"], o["y"]))
+            if p and (best is None or c < best[1]):
+                best = (p, c, o)
+    return best
+
+
+def ground_z(x, y):
+    tx, ty = math.floor(x + W / 2), math.floor(H / 2 - y)
+    return max(height(tx, ty), -.25)
+
+
+def wrap(a):
+    return (a + math.pi) % (2 * math.pi) - math.pi
+
+
+def animate(sc, rob, torso, legs, arms, sun, coll):
+    path, _, spring = route_to_spring()
+    pts = [world_xy(x, y) for x, y in path]
+    # Weg glätten (Chaikin), Endpunkte bleiben
+    for _ in range(3):
+        n = [pts[0]]
+        for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+            n += [(ax * .75 + bx * .25, ay * .75 + by * .25), (ax * .25 + bx * .75, ay * .25 + by * .75)]
+        n.append(pts[-1])
+        pts = n
+    seg = [math.hypot(bx - ax, by - ay) for (ax, ay), (bx, by) in zip(pts, pts[1:])]
+    total = sum(seg) - .85  # kurz vor der Quelle stehen bleiben
+
+    def at(d):
+        d = max(0.0, min(d, total))
+        for (ax, ay), (bx, by), l in zip(pts, pts[1:], seg):
+            if d <= l:
+                k = d / l if l else 0
+                return ax + (bx - ax) * k, ay + (by - ay) * k
+            d -= l
+        return pts[-1]
+
+    FPS, SPEED = 24, 1.9
+    LOOK = 72                                   # sich umschauen
+    WALK = int(total / SPEED * FPS)             # laufen
+    DRINK = 110                                 # trinken
+    HAPPY = 60                                  # freuen
+    END = LOOK + WALK + DRINK + HAPPY + 30
+    sc.render.fps = FPS
+    sc.frame_start, sc.frame_end = 1, END
+
+    # Film-Kamera
+    cam_d = bpy.data.cameras.new("Kamera Film")
+    cam_d.lens = 32
+    cam_d.clip_end = 1000
+    fcam = bpy.data.objects.new("Kamera Film", cam_d)
+    coll.objects.link(fcam)
+    aim = bpy.data.objects.new("Film-Ziel", None)
+    coll.objects.link(aim)
+    tr = fcam.constraints.new('TRACK_TO')
+    tr.target = aim
+    tr.track_axis = 'TRACK_NEGATIVE_Z'
+    tr.up_axis = 'UP_Y'
+    sc.camera = fcam
+
+    def key(ob, path_, f):
+        ob.keyframe_insert(path_, frame=f)
+
+    ease = lambda k: k * k * (3 - 2 * k)
+    sx, sy = pts[0]
+    heading = 0.0               # 0 = schaut nach Süden aufs Meer
+    z = ground_z(sx, sy)
+    cam_pos = None
+    aim_pos = None
+    dist = 0.0
+    fx, fy = sx, sy
+    sun_start = sun.rotation_euler.copy()
+
+    for f in range(1, END + 1):
+        lean = 0.0
+        arm_fwd = 0.0
+        swing = 0.0
+        hop = 0.0
+        t = f - 1
+        if t < LOOK:                                    # Umschauen
+            k = t / LOOK
+            heading = math.sin(k * math.pi * 2) * .9 * (1 - k * .3)
+        elif t < LOOK + WALK:                           # Laufen
+            dist = (t - LOOK) / FPS * SPEED
+            fx, fy = at(dist)
+            ax, ay = at(dist + .8)
+            if (ax, ay) != (fx, fy):
+                want = math.atan2(ax - fx, -(ay - fy))
+                heading += wrap(want - heading) * .18
+            swing = math.sin(dist / .5 * math.pi)
+            warm = min(1, (t - LOOK) / 12, (LOOK + WALK - t) / 12)
+            swing *= warm
+        else:
+            fx, fy = at(total)
+            sxp, syp = world_xy(spring["x"], spring["y"])
+            heading += wrap(math.atan2(sxp - fx, -(syp - fy)) - heading) * .2
+            d = t - LOOK - WALK
+            if d < DRINK:                               # Trinken
+                k = ease(min(1, d / 22)) * ease(min(1, (DRINK - d) / 22))
+                lean = .62 * k + math.sin(d * .35) * .05 * k
+                arm_fwd = -1.0 * k
+            elif d < DRINK + HAPPY:                     # Freude: zwei Hüpfer
+                h = (d - DRINK) / HAPPY
+                hop = abs(math.sin(h * 2 * math.pi)) * .35
+                arm_fwd = -2.6 * math.sin(h * math.pi)
+        z += (ground_z(fx, fy) - z) * .3
+        bob = abs(swing) * .05
+        rob.location = (fx, fy, z + bob + hop)
+        rob.rotation_euler = (0, 0, heading)
+        key(rob, "location", f)
+        key(rob, "rotation_euler", f)
+        torso.rotation_euler = (lean, 0, 0)
+        key(torso, "rotation_euler", f)
+        for i, s in enumerate((1, -1)):
+            legs[i].rotation_euler = (s * swing * .55, 0, 0)
+            arms[i].rotation_euler = (-s * swing * .6 + arm_fwd, 0, 0)
+            key(legs[i], "rotation_euler", f)
+            key(arms[i], "rotation_euler", f)
+
+        # Kamera: von weit oben heranfahren, dann folgen, am Ende seitlich nah dran
+        k_in = ease(min(1, t / 110))
+        far, near = Vector((-9, -24, 17)), Vector((-3.5, -6.5, 3.6))
+        off = far.lerp(near, k_in)
+        if t >= LOOK + WALK:
+            k_end = ease(min(1, (t - LOOK - WALK) / 70))
+            side = Vector((4.6, -4.2, 2.1))
+            side.rotate(Matrix.Rotation(heading, 3, 'Z'))
+            off = off.lerp(side, k_end)
+            flat = math.hypot(off.x, off.y)
+            if flat < 6.0:  # beim Schwenk nicht über den Roboter fliegen
+                off.x, off.y = off.x * 6.0 / flat, off.y * 6.0 / flat
+        want_c = Vector((fx, fy, z)) + off
+        want_a = Vector((fx, fy, z + .75))
+        cam_pos = want_c if cam_pos is None else cam_pos.lerp(want_c, .08)
+        aim_pos = want_a if aim_pos is None else aim_pos.lerp(want_a, .15)
+        fcam.location = cam_pos
+        aim.location = aim_pos
+        key(fcam, "location", f)
+        key(aim, "location", f)
+
+        # Sonne steigt langsam (Morgen -> Vormittag)
+        sun.rotation_euler = (sun_start[0] + math.radians(22) * (1 - f / END), sun_start[1], sun_start[2])
+        key(sun, "rotation_euler", f)
+
+    # Video-Ausgabe vorbereiten (Strg+F12 rendert den Film)
+    r = sc.render
+    try:
+        r.image_settings.media_type = 'VIDEO'  # Blender 5
+    except Exception:
+        pass
+    try:
+        r.image_settings.file_format = 'FFMPEG'
+        r.ffmpeg.format = 'MPEG4'
+        r.ffmpeg.codec = 'H264'
+        r.ffmpeg.constant_rate_factor = 'MEDIUM'
+    except Exception:
+        pass
+    r.filepath = "//insel_film_"
+    sc.frame_set(1)
 
 
 # ======================================================================
@@ -443,31 +659,44 @@ def build():
                 inst(tree_me, "Laubbaum", (x + rng.uniform(-.25, .25), y + rng.uniform(-.25, .25), height(tx, ty)),
                      rng.uniform(0, 6.3), rng.uniform(.8, 1.25))
 
-    # --- Der Roboter ---
-    def robot(bm):
-        add(bm, "cube", 0, scale=(.5, .4, .45), loc=(0, 0, .45))          # Körper
-        add(bm, "cube", 0, scale=(.62, .5, .42), loc=(0, 0, .95))         # Kopf
-        add(bm, "cube", 2, scale=(.4, .04, .12), loc=(0, -.26, 1.0))      # Auge (vorne = -Y)
-        add(bm, "cone", 1, scale=(1, 1, .25), r1=.025, r2=.025, loc=(0, 0, 1.28), seg=6)  # Antenne
-        add(bm, "sphere", 3, scale=(.12, .12, .12), loc=(0, 0, 1.42), seg=10, rings=6)
-        for s in (-1, 1):
-            add(bm, "cube", 1, scale=(.14, .16, .22), loc=(s * .14, 0, .11))  # Beine
-            add(bm, "cube", 1, scale=(.1, .12, .36), loc=(s * .32, 0, .5))    # Arme
+    # --- Der Roboter (mit beweglichen Beinen und Armen) ---
+    def part(name, mats, fn, parent, loc):
+        ob = bpy.data.objects.new(name, new_mesh(name, mats, fn))
+        ob.parent = parent
+        ob.location = loc
+        coll.objects.link(ob)
+        bev = ob.modifiers.new("Abrunden", 'BEVEL')
+        bev.width = .035
+        bev.segments = 3
+        bev.limit_method = 'ANGLE'
+        return ob
 
-    robo_me = new_mesh("Roboter", [M["robo"], M["robo2"], M["auge"], M["koralle"]], robot)
+    def torso_fn(bm):  # Ursprung in der Hüfte (z = 0.22)
+        add(bm, "cube", 0, scale=(.5, .4, .45), loc=(0, 0, .23))          # Körper
+        add(bm, "cube", 0, scale=(.62, .5, .42), loc=(0, 0, .73))         # Kopf
+        add(bm, "cube", 2, scale=(.4, .04, .12), loc=(0, -.26, .78))      # Auge (vorne = -Y)
+        add(bm, "cone", 1, scale=(1, 1, .25), r1=.025, r2=.025, loc=(0, 0, 1.06), seg=6)  # Antenne
+        add(bm, "sphere", 3, scale=(.12, .12, .12), loc=(0, 0, 1.2), seg=10, rings=6)
+
     sx, sy = world_xy(*START)
-    rob = inst(robo_me, "KI-Roboter", (sx, sy, height(*START)), 0)
-    bev = rob.modifiers.new("Abrunden", 'BEVEL')
-    bev.width = .04
-    bev.segments = 3
-    bev.limit_method = 'ANGLE'
+    rob = bpy.data.objects.new("KI-Roboter", None)
+    rob.empty_display_size = .4
+    rob.location = (sx, sy, height(*START))
+    coll.objects.link(rob)
+    robo_mats = [M["robo"], M["robo2"], M["auge"], M["koralle"]]
+    torso = part("Roboter Körper", robo_mats, torso_fn, rob, (0, 0, .22))
+    legs, arms = [], []
+    for s, side in ((-1, "links"), (1, "rechts")):
+        legs.append(part("Bein " + side, [M["robo2"]], lambda bm: add(bm, "cube", 0, scale=(.14, .16, .22), loc=(0, 0, -.11)), rob, (s * .14, 0, .22)))
+        arms.append(part("Arm " + side, [M["robo2"]], lambda bm: add(bm, "cube", 0, scale=(.1, .12, .36), loc=(0, 0, -.18)), torso, (s * .32, 0, .46)))
 
     # kleines Licht im Auge
     ld = bpy.data.lights.new("Augenlicht", 'POINT')
     ld.energy = 15
     ld.color = (.25, .9, 1)
     lo = bpy.data.objects.new("Augenlicht", ld)
-    lo.location = (sx, sy - .6, height(*START) + 1.0)
+    lo.parent = torso
+    lo.location = (0, -.6, .78)
     coll.objects.link(lo)
 
     # --- Licht, Himmel, Kamera ---
@@ -513,6 +742,8 @@ def build():
 
     sc = bpy.context.scene
     sc.camera = cam
+    if ANIMATION:
+        animate(sc, rob, torso, legs, arms, sun, coll)
     sc.render.resolution_x, sc.render.resolution_y = 1920, 1080
     for eng in ('BLENDER_EEVEE_NEXT', 'BLENDER_EEVEE'):
         try:
@@ -526,6 +757,8 @@ def build():
         pass
 
     print("Insel fertig: %d Objekte" % len(coll.objects))
+    if ANIMATION:
+        print("Animation: %d Bilder (%.1f Sekunden)" % (sc.frame_end, sc.frame_end / sc.render.fps))
 
 
 if bpy is not None:
