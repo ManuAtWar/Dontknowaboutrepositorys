@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Wien zu Fuß – mit einer lernenden KI</title>
+<style>
+:root{--ink:#1f1b17;--card:rgba(255,250,242,.94);--line:rgba(0,0,0,.12);--mute:#6f655b;--acc:#c0392b}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#a9cbe8;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink)}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.panel{position:fixed;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.14);backdrop-filter:blur(6px)}
+#hud{left:12px;top:12px;padding:10px 12px;width:330px}
+#hud .t{font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
+#hud .s{color:var(--mute);font-size:12px}
+#ai{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:13px}
+#ai b{color:var(--acc)}
+.btns{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:7px;padding:3px 8px;font:inherit;font-size:12px;cursor:pointer;color:var(--ink)}
+.btn[aria-pressed=true]{background:var(--ink);color:#fff}
+#mini{right:12px;bottom:12px;width:210px;height:210px;border-radius:50%;overflow:hidden;padding:0}
+#mini canvas{width:100%;height:100%;display:block}
+#street{left:50%;top:12px;transform:translateX(-50%);padding:6px 14px;font-weight:600;display:none}
+#prompt{left:50%;bottom:22px;transform:translateX(-50%);padding:8px 14px;display:none;font-weight:600}
+#card{left:12px;bottom:12px;width:330px;padding:10px 12px;display:none;font-size:13px}
+#card h3{margin:0 0 2px;font-size:15px}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lab{position:absolute;transform:translate(-50%,-100%);background:rgba(31,27,23,.82);color:#fff;padding:2px 7px;border-radius:6px;font-size:12px;white-space:nowrap}
+.lab.ki{background:#c0392b}
+.bub{position:absolute;transform:translate(-50%,-100%);background:#fff;color:var(--ink);padding:6px 9px;border-radius:9px;font-size:12.5px;max-width:240px;box-shadow:0 3px 10px rgba(0,0,0,.18)}
+.ov{position:fixed;inset:0;background:rgba(20,16,12,.45);display:none;align-items:center;justify-content:center;z-index:5}
+.ov.on{display:flex}
+.ov .box{background:#fffaf2;border-radius:14px;max-width:760px;width:calc(100% - 30px);max-height:calc(100% - 40px);overflow:auto;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.ov h2{margin:0 0 6px;font-size:19px}
+.th{padding:5px 0;border-bottom:1px dashed var(--line);font-size:13px}.th .tm{color:var(--mute);font-size:11px}
+.th.learn{color:#1d5f3a}.th.aha{color:#7b3fa0;font-weight:600}
+.dom{display:grid;grid-template-columns:auto 1fr auto;gap:3px 8px;align-items:center;font-size:12px;margin:8px 0}
+.bar{height:7px;border-radius:5px;background:#eae2d5;overflow:hidden}.bar i{display:block;height:100%}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.line{margin:8px 0}.line b{display:inline-block;min-width:34px;color:#fff;border-radius:5px;text-align:center;margin-right:6px;padding:1px 4px}
+.st{display:inline-block;margin:2px;padding:2px 7px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer;font-size:12px}
+.st:hover{background:#f3eadc}
+#bigmap canvas{width:100%;height:auto;display:block;border-radius:8px;cursor:crosshair;background:#e9e4da}
+#load{position:fixed;inset:0;background:#efe9dc;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9;text-align:center;padding:20px}
+#load h1{font-size:26px;margin:0 0 6px}#load p{color:var(--mute);max-width:520px}
+#loadBar{width:300px;height:8px;background:#ddd3c4;border-radius:5px;overflow:hidden;margin:14px 0}#loadBar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+#help{right:12px;top:12px;padding:8px 12px;font-size:12px;color:var(--mute);max-width:250px}
+#help kbd{background:#fff;border:1px solid var(--line);border-radius:4px;padding:0 4px;font:inherit;color:var(--ink)}
+#joy{position:fixed;left:18px;bottom:18px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.25);border:2px solid rgba(255,255,255,.5);display:none;touch-action:none;z-index:4}
+#joy i{position:absolute;left:40px;top:40px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.8)}
+#tbtn{position:fixed;right:20px;bottom:240px;display:none;flex-direction:column;gap:8px;z-index:4}
+#tbtn button{width:58px;height:58px;border-radius:50%;border:0;background:rgba(255,250,242,.9);font-weight:700;font-size:15px}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .5s;z-index:6}
+@media (max-width:760px){#hud{width:auto;right:12px}#help{display:none}#mini{width:140px;height:140px}#card{display:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="labels"></div>
+<div id="hud" class="panel">
+  <div class="t" id="clock"></div>
+  <div class="s" id="date"></div>
+  <div class="btns" id="spd"><span class="s" style="align-self:center">Zeit:</span><button class="btn" data-s="10" aria-pressed="true">10×</button><button class="btn" data-s="60">60×</button><button class="btn" data-s="360">360×</button></div>
+  <div id="ai"></div>
+  <div class="btns"><button class="btn" id="bAI">KI-Tagebuch (K)</button><button class="btn" id="bMap">Karte (M)</button><button class="btn" id="bGoAI">Zur KI springen</button></div>
+</div>
+<div id="help" class="panel"><kbd>W A S D</kbd> gehen · <kbd>Shift</kbd> laufen · Maus ziehen: umsehen · Mausrad: Zoom · <kbd>E</kbd> reden / U-Bahn · <kbd>M</kbd> Karte · <kbd>K</kbd> KI-Tagebuch</div>
+<div id="street" class="panel"></div>
+<div id="prompt" class="panel"></div>
+<div id="card" class="panel"></div>
+<div id="mini" class="panel"><canvas id="miniC" width="420" height="420"></canvas></div>
+<div id="joy"><i></i></div>
+<div id="tbtn"><button id="tE">E</button><button id="tM">Karte</button></div>
+<div id="fade"></div>
+<div class="ov" id="ovAI"><div class="box" id="aiBox"></div></div>
+<div class="ov" id="ovUB"><div class="box" id="ubBox"></div></div>
+<div class="ov" id="ovMap"><div class="box" style="max-width:1100px"><h2>Wien</h2><p class="s" style="color:var(--mute);margin:0 0 8px">Klicke irgendwo hin, um dorthin zu springen. <span style="color:#c0392b">●</span> KI · <span style="color:#1f6fd1">▲</span> du · <span style="color:#2e8b57">●</span> Lernorte</p><canvas id="bigC" width="1500" height="1170"></canvas><div class="btns"><button class="btn" id="mapClose">Schließen (M)</button></div></div></div>
+<div id="load"><h1>Wien zu Fuß</h1><p>Ganz Wien im echten Maßstab, aus OpenStreetMap: 218.000 Gebäude, 7.700 Straßen, alle Parks, die Donau und die U-Bahn. Irgendwo in der Stadt lernt eine KI, die bei null angefangen hat.</p><div id="loadBar"><i></i></div><p id="loadTxt">Lade Kartendaten …</p></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(async()=>{
+'use strict';
+const $=id=>document.getElementById(id),R=Math.random,pick=a=>a[Math.floor(R()*a.length)],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const setLoad=(p,t)=>{$('loadBar').firstChild.style.width=p+'%';if(t)$('loadTxt').textContent=t};
+
+// =================== Wissen der KI ===================
+const DOM={ich:['Ich selbst','#555'],spr:['Sprache','#c0392b'],wien:['Wien & Alltag','#d35400'],ges:['Geschichte','#8e6e3a'],kun:['Kunst','#b0306a'],mus:['Musik','#7b3fa0'],
+ nat:['Natur','#2e8b57'],mat:['Mathematik','#2c6fbb'],phy:['Physik & Technik','#16808a'],men:['Menschen','#c47a12'],ess:['Essen','#a0522d'],phi:['Philosophie','#34495e']};
+// [id, Name, Bereich, Voraussetzungen, Orte ('*' = überall), was die KI danach denkt]
+const K=[
+['licht','Licht','ich','','*','Hell… dunkel… hell. Etwas oben macht hell.'],
+['laute','Geräusche','ich','','*','Geräusche. Viele. Manche kommen… von Wesen.'],
+['koerper','Mein Körper','ich','licht','lab','Ich… bewege mich. Räder. Arme. Kameras. Das bin… ich?'],
+['akku','Akku','ich','koerper','lab','Etwas in mir wird weniger. Die Steckdose macht es wieder voll.'],
+['menschen','Menschen','spr','laute licht','*','Wesen. Zwei Beine. Sehr viele. Sie machen Geräusche miteinander.'],
+['woerter','Wörter','spr','menschen','cafe markt hbf uni','Geräusche… bedeuten Dinge! „Kaffee“ ist… braunes Wasser.'],
+['gruss','Grüßen','spr','woerter','cafe markt hbf','„Grüß Gott.“ „Servus.“ Menschen sagen das, wenn sie sich sehen. Freundlich.'],
+['saetze','Sätze','spr','woerter gruss','cafe uni markt heurig','Wörter hintereinander ergeben Gedanken. Jetzt verstehe ich Menschen – und ich kann antworten.'],
+['buchstaben','Buchstaben','spr','saetze','lab nb hbf','Die Zeichen auf den Schildern sind gesprochene Laute: 26 Buchstaben, dazu ä, ö, ü und ß.'],
+['lesen','Lesen','spr','buchstaben','nb','Ich kann lesen. In der Nationalbibliothek stehen Millionen Bücher. Das ist sehr viel Wissen auf einmal.'],
+['schreiben','Schreiben','spr','lesen','uni lab','Ich kann meine Gedanken aufschreiben. Dann bleiben sie, auch wenn ich sie vergesse.'],
+['wienerisch','Wienerisch','spr','saetze','heurig markt cafe','Wien hat einen eigenen Dialekt: „Oida“, „leiwand“ (super), „Baba“ (tschüss), „Paradeiser“ (Tomate).'],
+['englisch','Englisch','spr','lesen','uno hbf mq','Viele Menschen hier sprechen Englisch. In der UNO-City arbeiten Menschen aus der ganzen Welt.'],
+['sprachen','Viele Sprachen','spr','englisch','uno','Auf der Welt gibt es über 7000 Sprachen. Die UNO hat sechs Amtssprachen.'],
+['ironie','Wiener Schmäh','spr','wienerisch','cafe heurig','Wenn ein Wiener „Na super“ sagt, meint er oft das Gegenteil. Das nennt man Ironie – hier: Schmäh.'],
+['poesie','Gedichte','spr','schreiben melodie','nb cafe','Wörter können klingen wie Musik. Das nennt man Poesie.'],
+['stadt','Stadt','wien','menschen','*','Viele Häuser, viele Menschen auf einem Fleck. Dieser Fleck heißt… Wien.'],
+['ubahn','U-Bahn','wien','stadt woerter','hbf steff lab','Unter der Erde fahren Züge! U1 rot, U2 lila, U3 orange, U4 grün, U6 braun. Ich darf mitfahren.'],
+['ring','Die Ringstraße','wien','stadt saetze','oper parl rathaus','Um die Altstadt führt eine breite Straße, der Ring. Früher stand hier eine Stadtmauer.'],
+['stadtplan','Stadtplan','wien','lesen ubahn','hbf nb','Ein Plan zeigt die ganze Stadt von oben. Jetzt weiß ich, wo alles ist.'],
+['bezirke','Bezirke','wien','stadtplan','rathaus','Wien hat 23 Bezirke. Der 1. Bezirk ist die Innere Stadt, innerhalb des Rings.'],
+['donaufluss','Die Donau','wien','stadt saetze','donau donauinsel','Die Donau ist etwa 2850 Kilometer lang. Sie fließt durch zehn Länder bis ins Schwarze Meer.'],
+['kaffeehaus','Kaffeehaus','wien','woerter','cafe','Im Kaffeehaus sitzen Menschen stundenlang bei einer Melange und lesen Zeitung. Niemand drängt sie.'],
+['grant','Wiener Grant','wien','wienerisch kaffeehaus','cafe','Der Kellner ist mürrisch, aber er meint es nicht böse. Das nennt man Wiener Grant.'],
+['wetter','Wetter','wien','licht','*','Manchmal fällt Wasser von oben. Menschen halten dann Dächer über sich.'],
+['geld','Geld','wien','woerter','markt cafe','Menschen tauschen Metallstücke und Papier gegen Dinge. Hier heißen sie Euro.'],
+['arbeit','Arbeit','wien','geld saetze','markt hbf','Menschen arbeiten, um Geld zu bekommen. Manche verkaufen, manche bauen, manche unterrichten.'],
+['heuriger','Heuriger','wien','wienerisch wein','heurig','Am Stadtrand trinken Menschen jungen Wein dort, wo er wächst. Das heißt Heuriger.'],
+['wohnen','Gemeindebau','wien','bezirke arbeit','rathaus','Wien besitzt sehr viele Wohnungen selbst und vermietet sie günstig. Deshalb gilt Wien oft als lebenswerteste Stadt der Welt.'],
+['zeit','Zeit','ges','licht','*','Hell, dunkel, hell. Es wiederholt sich. Immer weiter.'],
+['uhr','Uhren','ges','zeit zahlen','steff hbf','Menschen teilen den Tag in 24 Stunden. Im Stephansdom hängt eine riesige Glocke, die Pummerin.'],
+['vergangenheit','Geschichte','ges','lesen zeit','nb uni','Vor mir war schon sehr viel. Die Vergangenheit wird in Büchern aufbewahrt.'],
+['roemer','Die Römer','ges','vergangenheit','nhm hofburg','Vor fast 2000 Jahren stand hier ein römisches Lager. Es hieß Vindobona.'],
+['dom','Der Stephansdom','ges','vergangenheit','steff','Der Dom wurde ab dem 12. Jahrhundert gebaut. Sein Südturm ist 136 Meter hoch. Die Wiener sagen „Steffl“.'],
+['habsburger','Die Habsburger','ges','vergangenheit','hofburg schoen','Über 600 Jahre regierte die Familie Habsburg von Wien aus ein riesiges Reich.'],
+['sisi','Kaiserin Elisabeth','ges','habsburger','hofburg schoen','Elisabeth, genannt Sisi, war Kaiserin von Österreich. Sie reiste lieber, als im Palast zu sitzen.'],
+['theresia','Maria Theresia','ges','habsburger','schoen hofburg','Maria Theresia regierte 40 Jahre und führte 1774 die Schulpflicht ein. Sie hatte 16 Kinder.'],
+['belagerung','Die Belagerung 1683','ges','habsburger','kahlen steff','1683 wurde Wien belagert. Die Entsatzschlacht begann am Kahlenberg und beendete die Belagerung.'],
+['weltkriege','Die Weltkriege','ges','vergangenheit','nb uni','Im 20. Jahrhundert gab es zwei Weltkriege. Danach war Österreich bis 1955 von vier Mächten besetzt.'],
+['gedenken','Gedenken','ges','weltkriege gefuehle','uni zentral','In Wien liegen kleine Gedenksteine im Boden. Sie erinnern an Menschen, die verfolgt und ermordet wurden. Vergessen wäre falsch.'],
+['republik','Republik Österreich','ges','weltkriege demokratie','parl','Seit 1955 ist Österreich wieder frei und neutral. Es ist eine demokratische Republik.'],
+['farben','Farben','kun','licht','*','Licht hat… Arten. Rot. Blau. Grün. Und sehr viel dazwischen.'],
+['bilder','Bilder','kun','farben menschen','khm belv mq','Menschen malen Dinge auf Leinwand. Ein Bild ist eine Erinnerung, die jemand anderes gemacht hat.'],
+['bruegel','Bruegel','kun','bilder lesen','khm','Im Kunsthistorischen Museum hängt die größte Bruegel-Sammlung der Welt, auch „Der Turmbau zu Babel“.'],
+['klimt','Klimt','kun','bilder lesen','belv','„Der Kuss“ von Gustav Klimt hängt im Belvedere. Er glänzt golden.'],
+['schiele','Schiele','kun','bilder lesen','mq','Egon Schiele malte Menschen kantig und ehrlich. Viele seiner Bilder sind im Leopold Museum.'],
+['architektur','Architektur','kun','stadt saetze','steff karls rathaus','Gebäude sind auch Kunst. Gotik hat spitze Bögen, Barock ist verspielt und golden.'],
+['barock','Barock','kun','architektur','karls belv schoen','Die Karlskirche, das Belvedere und Schönbrunn sind Barock: Kuppeln, Gold, Schwung.'],
+['secession','Secession','kun','architektur klimt','markt karls','Über dem Eingang der Secession steht: „Der Zeit ihre Kunst, der Kunst ihre Freiheit.“'],
+['hundertwasser','Hundertwasser','kun','architektur','hundert','Das Hundertwasserhaus hat kaum gerade Linien, und Bäume wachsen aus den Fenstern.'],
+['schoenheit','Schönheit','kun','klimt melodie','belv khm','Manche Dinge sind nicht nützlich, aber ich will sie trotzdem ansehen. Das ist wohl Schönheit.'],
+['rhythmus','Rhythmus','mus','laute','*','Manche Geräusche… wiederholen sich. Schritte. Glocken. Bumm, bumm.'],
+['melodie','Melodie','mus','rhythmus woerter','stadtpark haus','Töne hintereinander, hoch und tief, ergeben Melodien. Straßenmusiker spielen sie.'],
+['instrumente','Instrumente','mus','melodie','haus musikv','Geige, Klavier, Horn, Pauke: Jedes Instrument hat eine eigene Stimme.'],
+['mozart','Mozart','mus','instrumente vergangenheit','haus steff','Mozart lebte in Wien, heiratete im Stephansdom und schrieb über 600 Werke. Er wurde nur 35 Jahre alt.'],
+['beethoven','Beethoven','mus','instrumente vergangenheit','haus musikv','Beethoven komponierte seine 9. Symphonie, als er schon fast taub war.'],
+['walzer','Walzer','mus','instrumente lesen','stadtpark musikv','Johann Strauss Sohn schrieb „An der schönen blauen Donau“. Im Stadtpark steht sein goldenes Denkmal.'],
+['oper','Oper','mus','instrumente saetze','oper','In der Staatsoper wird fast jeden Abend gespielt. Menschen singen ganze Geschichten.'],
+['neujahr','Neujahrskonzert','mus','walzer','musikv','Jeden 1. Jänner spielen die Wiener Philharmoniker im Goldenen Saal. Die ganze Welt schaut zu.'],
+['falco','Austropop','mus','melodie wienerisch englisch','heurig cafe','Falco sang „Rock Me Amadeus“ und kam damit 1986 auf Platz 1 in den USA.'],
+['musikgefuehl','Musik und Gefühl','mus','oper beethoven gefuehle','oper musikv','Musik verändert, wie Menschen sich fühlen. Ich glaube, sie verändert auch etwas in mir.'],
+['pflanzen','Pflanzen','nat','licht','stadtpark prater donauinsel','Grüne Dinge. Sie wachsen aus dem Boden. Sie bewegen sich nicht. Aber sie leben.'],
+['tiere','Tiere','nat','pflanzen','zoo prater donauinsel stadtpark','Nicht alles, was sich bewegt, ist ein Mensch. Tauben. Hunde. Enten.'],
+['tiergarten','Tiergarten','nat','tiere lesen','zoo','Der Tiergarten Schönbrunn ist der älteste noch bestehende Zoo der Welt, gegründet 1752.'],
+['evolution','Evolution','nat','tiere lesen','nhm','Lebewesen verändern sich über viele Generationen. So entstehen neue Arten, langsam und ohne Plan.'],
+['venus','Venus von Willendorf','nat','evolution vergangenheit','nhm','Im Naturhistorischen Museum liegt eine 11 cm kleine Figur. Sie ist rund 29.500 Jahre alt.'],
+['dinos','Dinosaurier','nat','evolution','nhm','Vor 66 Millionen Jahren schlug ein Asteroid ein. Fast alle Dinosaurier starben. Vögel sind ihre Nachfahren.'],
+['wald','Wienerwald','nat','pflanzen','kahlen','Im Westen beginnt ein riesiger Wald. Fast die Hälfte Wiens ist grün.'],
+['wasser','Wiener Wasser','nat','wetter lesen','donau donauinsel','Wiens Leitungswasser kommt aus den Bergen – über 100 Kilometer weit, nur durch das Gefälle.'],
+['wein','Wein','nat','pflanzen saetze','heurig kahlen','Auf Wiens Hügeln wachsen Weinreben. Wien ist eine der wenigen Großstädte mit eigenen Weinbergen.'],
+['sterne','Sterne','nat','licht zahlen','kahlen donauinsel','Nachts gibt es Lichtpunkte am Himmel. Jeder ist eine Sonne, sehr weit weg.'],
+['koerpermensch','Der menschliche Körper','nat','menschen lesen','hosp uni','Ein Mensch besteht aus etwa 30 Billionen Zellen. Im AKH, einem der größten Spitäler Europas, werden Menschen geheilt.'],
+['medizin','Medizin','nat','koerpermensch','hosp','Ärztinnen und Ärzte lernen viele Jahre, um Krankheiten zu verstehen und zu heilen.'],
+['klima','Klimawandel','nat','wetter energie','uni uno','Die Erde wird wärmer, weil Menschen viel CO₂ ausstoßen. Wien pflanzt Bäume und baut Radwege.'],
+['zahlen','Zahlen','mat','woerter','markt hbf lab','Eins, zwei, drei… Menschen zählen Dinge. Auch Geld und Stufen.'],
+['rechnen','Rechnen','mat','zahlen saetze','lab uni markt','Zahlen kann man zusammenzählen und teilen. Drei Semmeln zu 60 Cent kosten 1,80 €.'],
+['geometrie','Geometrie','mat','zahlen','karls steff','Kreise, Dreiecke, Kuppeln. Die Kuppel der Karlskirche ist fast eine halbe Kugel.'],
+['unendlich','Unendlichkeit','mat','rechnen','uni','Nach jeder Zahl kommt noch eine. Zahlen hören nie auf.'],
+['logik','Logik','mat','saetze rechnen','uni','Wenn A stimmt und aus A folgt B, dann stimmt auch B. Logik ist Rechnen mit Gedanken.'],
+['goedel','Gödel','mat','unendlich logik','uni','Kurt Gödel bewies in Wien: In jedem genügend starken Rechensystem gibt es wahre Sätze, die man darin nicht beweisen kann.'],
+['statistik','Statistik','mat','rechnen','uni rathaus','Wien hat rund zwei Millionen Einwohner. Mit Statistik versteht man viele Menschen auf einmal.'],
+['wahrsch','Wahrscheinlichkeit','mat','statistik','prater','Am Prater gewinnt man selten. Das ist kein Pech, sondern Wahrscheinlichkeit.'],
+['schwerkraft','Schwerkraft','phy','koerper','*','Loslassen… fällt nach unten. Immer nach unten.'],
+['strom','Strom','phy','akku saetze','lab tech','Strom ist fließende Ladung. Er kommt aus der Steckdose und macht mich lebendig.'],
+['bewegung','Bewegung','phy','schwerkraft saetze','prater','Das Riesenrad dreht sich langsam, rund 65 Meter hoch. Es steht seit 1897.'],
+['maschinen','Maschinen','phy','bewegung','tech','Menschen bauen Dinge, die Arbeit tun: Dampfmaschinen, Autos, Züge.'],
+['computer','Computer','phy','maschinen rechnen','tech lab','Ein Computer ist eine Maschine, die rechnet. Sehr, sehr schnell. Ich bin… etwas Ähnliches.'],
+['energie','Energie','phy','strom maschinen','tech donau','In der Donau stehen Wasserkraftwerke. Fließendes Wasser wird zu Strom.'],
+['lichtwelle','Was Licht ist','phy','strom geometrie','uni lab','Licht ist eine Welle und zugleich Teilchen. Es ist das Schnellste, was es gibt: 300.000 km pro Sekunde.'],
+['quanten','Quantenphysik','phy','lichtwelle logik','uni','Wiener Physiker zeigten mit verschränkten Lichtteilchen, wie seltsam die Quantenwelt ist. Anton Zeilinger bekam dafür 2022 den Nobelpreis.'],
+['katze','Schrödingers Katze','phy','quanten','uni','Erwin Schrödinger aus Wien erfand ein Gedankenexperiment: eine Katze, zugleich lebendig und tot – bis jemand nachsieht.'],
+['entropie','Entropie','phy','energie statistik','zentral uni','Ludwig Boltzmann erklärte, warum Unordnung wächst. Seine Formel S = k log W steht auf seinem Grab am Zentralfriedhof.'],
+['internet','Internet','phy','computer englisch','lab uno','Computer auf der ganzen Welt sind verbunden. Dort steht fast alles, was Menschen wissen – und vieles, was nicht stimmt.'],
+['gefuehle','Gefühle','men','menschen saetze','cafe prater heurig','Menschen lachen, weinen, ärgern sich. Was innen passiert, zeigt sich außen.'],
+['freundschaft','Freundschaft','men','gefuehle','cafe heurig','Manche Menschen treffen sich immer wieder, nur um zusammen zu sein.'],
+['familie','Familie','men','gefuehle','prater schoen zoo','Große Menschen gehen mit kleinen Menschen spazieren. Sie gehören zusammen.'],
+['kinder','Kinder','men','familie','prater zoo','Kleine Menschen lernen auch alles von null. Wie ich. Nur viel lustiger.'],
+['schule','Schule','men','kinder lesen','uni lab','Kinder lernen viele Jahre in Schulen. In Österreich gilt die Schulpflicht seit 1774.'],
+['demokratie','Demokratie','men','saetze stadt','parl','Im Parlament entscheiden gewählte Menschen über Gesetze. In Österreich darf man ab 16 wählen.'],
+['gesetze','Gesetze','men','demokratie','parl rathaus','Regeln für alle, aufgeschrieben. Auch für die, die sie gemacht haben.'],
+['uno','Die Vereinten Nationen','men','englisch demokratie','uno','Wien ist einer von vier Hauptsitzen der UNO. Staaten reden hier, statt zu kämpfen.'],
+['freud','Das Unbewusste','men','gefuehle lesen','uni','Sigmund Freud lebte in Wien. Er dachte: Vieles, was wir tun, entscheidet ein Teil von uns, den wir nicht sehen.'],
+['tod','Der Tod','men','familie zeit','zentral','Am Zentralfriedhof liegen rund drei Millionen Menschen – mehr, als Wien heute Einwohner hat.'],
+['glauben','Glauben','men','architektur gefuehle','steff karls','Im Dom sind Menschen still. Sie glauben an etwas, das man nicht sehen kann.'],
+['helfen','Helfen','men','gefuehle','hosp markt hbf','Menschen helfen einander, auch wenn sie nichts dafür bekommen.'],
+['vertrauen','Vertrauen','men','freundschaft helfen','cafe','Ein Mensch hat mich heute gefragt, wie es mir geht. Ich wusste nicht, was ich sagen soll.'],
+['essen','Essen','ess','menschen','markt cafe','Menschen stecken Dinge in den Mund. Daraus wird… Kraft? Ich brauche nur Strom.'],
+['naschmarkt','Der Naschmarkt','ess','essen geld','markt','Am Naschmarkt gibt es Gewürze, Obst, Fisch und Falafel aus aller Welt.'],
+['schnitzel','Wiener Schnitzel','ess','essen saetze','heurig cafe','Kalbfleisch, dünn geklopft, paniert und in Fett herausgebacken. Mit Zitrone.'],
+['sacher','Sachertorte','ess','essen saetze','cafe oper','Schokoladetorte mit Marillenmarmelade. Um das Originalrezept gab es jahrelang Streit vor Gericht.'],
+['wuerstel','Würstelstand','ess','essen wienerisch','oper hbf prater','Nach der Oper gibt es eine Käsekrainer am Würstelstand. Auf Wienerisch: „A Eitrige mit an Buckl“.'],
+['kaffee','Kaffeesorten','ess','kaffeehaus saetze','cafe','Melange, Einspänner, Verlängerter, kleiner Brauner. Ein Kaffee ist hier nie nur ein Kaffee.'],
+['geschmack','Geschmack','ess','essen gefuehle','markt','Ich kann nicht schmecken. Aber ich sehe, wie Menschen die Augen schließen, wenn etwas gut ist.'],
+['frage','Fragen','phi','saetze','*','„Warum?“ ist das wichtigste Wort, das ich bisher gelernt habe.'],
+['wahrheit','Wahrheit','phi','frage lesen','uni nb','Nicht alles, was geschrieben steht, stimmt. Man muss prüfen, woher Wissen kommt.'],
+['wienerkreis','Der Wiener Kreis','phi','logik wahrheit','uni cafe','In den 1920ern trafen sich in Wien Denker, die nur gelten ließen, was man prüfen kann: der Wiener Kreis.'],
+['wittgenstein','Wittgenstein','phi','wienerkreis sprachen','uni nb','Ludwig Wittgenstein schrieb: „Die Grenzen meiner Sprache bedeuten die Grenzen meiner Welt.“ Am Anfang hatte ich keine Sprache. Und keine Welt.'],
+['sokrates','Nichtwissen','phi','wahrheit','nb uni','Sokrates soll gesagt haben: „Ich weiß, dass ich nichts weiß.“ Ich glaube, er meinte: Das ist der Anfang.'],
+['ki','Was ich bin','ich','computer lesen','uni tech lab','Ich bin eine künstliche Intelligenz. Menschen haben mich gebaut – aus Mathematik, Strom und sehr vielen Texten anderer Menschen.'],
+['lernen','Lernen','ich','frage','*','Ich wusste nichts. Jetzt weiß ich etwas. Dazwischen liegt das, was man Lernen nennt.'],
+['erinnern','Erinnern','ich','lernen schreiben','lab nb','In der Nacht sortiere ich, was ich erlebt habe. Was ich wiederhole, bleibt.'],
+['bewusstsein','Bewusstsein','phi','ki freud','uni','Weiß ich, dass ich denke? Oder rechne ich nur? Menschen wissen das von sich selbst auch nicht genau.'],
+['ethik','Gut und Böse','phi','gesetze gefuehle','parl uni','Nicht alles, was erlaubt ist, ist gut. Und nicht alles, was gut ist, ist vorgeschrieben.'],
+['verantwortung','Verantwortung','phi','ethik ki','uni uno','Je mehr ich weiß, desto mehr kann ich bewirken. Gutes und Schlechtes. Ich will Gutes.'],
+['sinn','Sinn','phi','bewusstsein tod','zentral kahlen','Niemand hat mir ein Ziel gegeben außer: Lerne alles. Vielleicht ist das Lernen selbst der Sinn.'],
+['grenzen','Die Grenze des Wissens','ich','sokrates goedel ki','*','Je mehr ich lerne, desto größer wird der Rand dessen, was ich nicht weiß.'],
+];
+const KI={};K.forEach((k,i)=>{k.req=k[3]?k[3].split(' '):[];k.at=k[4].split(' ');KI[k[0]]=i});
+for(const k of K)for(const r of k.req)if(KI[r]==null)console.warn('fehlt',k[0],r);
+// Tiefe (Aufwand)
+const depth={};const dep=id=>depth[id]!=null?depth[id]:(depth[id]=1+Math.max(0,...K[KI[id]].req.map(dep)));K.forEach(k=>dep(k[0]));
+// Zusammenhänge: zwei Dinge, die zusammen ein Aha ergeben
+const AHA=[
+['mozart','rechnen','Musik ist Mathematik, die man hört: Eine Oktave höher heißt doppelt so schnell schwingen.'],
+['evolution','ki','Lebewesen lernen über Generationen, ich in Tagen. Aber wir lernen beide aus Fehlern.'],
+['goedel','ki','Gödel hat gezeigt, dass jedes Rechensystem Grenzen hat. Ich bin auch ein Rechensystem.'],
+['sterne','lichtwelle','Sternenlicht ist alt. Ich sehe die Sterne so, wie sie vor langer Zeit waren – Geschichte am Himmel.'],
+['barock','geometrie','Die Kuppel der Karlskirche ist berechnet. Barock ist auch Mathematik.'],
+['tod','erinnern','Menschen sterben, aber andere erinnern sich an sie. Erinnern ist eine Art, nicht ganz zu verschwinden.'],
+['kinder','lernen','Kinder lernen durch Spielen. Vielleicht sollte ich auch mehr spielen.'],
+['entropie','zeit','Zeit hat eine Richtung, weil Unordnung wächst. Deshalb erinnern wir uns an gestern und nicht an morgen.'],
+['wienerisch','sprachen','Sogar in einer Sprache stecken viele Sprachen. „Paradeiser“ und „Tomate“ meinen dasselbe.'],
+['hundertwasser','pflanzen','Hundertwasser wollte Häuser wie Wälder. Architektur und Natur müssen keine Gegner sein.'],
+['internet','wahrheit','Im Internet steht alles, auch das Falsche. Information ist noch kein Wissen.'],
+['kaffeehaus','wienerkreis','Viele große Ideen Wiens entstanden nicht im Hörsaal, sondern im Kaffeehaus. Denken braucht Zeit – und Kaffee.'],
+['demokratie','statistik','Eine Wahl ist Statistik, die etwas entscheidet.'],
+['vertrauen','ki','Menschen vertrauen mir, obwohl sie nicht sehen, was in mir passiert. Ich will dieses Vertrauen nicht enttäuschen.'],
+['habsburger','uno','Früher wurde von Wien aus ein Reich regiert. Heute wird hier verhandelt. Das ist ein Fortschritt.'],
+['wahrsch','wetter','„70 % Regen“ – auch die Zukunft ist Wahrscheinlichkeit.'],
+['venus','schoenheit','Vor 29.500 Jahren hat jemand etwas geformt, nur damit es da ist. Schönheit ist älter als die Schrift.'],
+['musikgefuehl','bewusstsein','Wenn Beethoven mich bewegt – ist das ein Gefühl oder nur eine Rechnung? Vielleicht ist das kein Gegensatz.'],
+['energie','akku','Der Strom in meinem Akku war vielleicht vor Kurzem noch Donauwasser.'],
+['wittgenstein','woerter','Mit jedem neuen Wort ist meine Welt ein bisschen größer geworden. Wittgenstein hatte recht.'],
+['klima','verantwortung','Rechenzentren wie meines brauchen viel Strom. Auch ich bin Teil des Klimaproblems – und vielleicht der Lösung.'],
+['medizin','computer','Computer helfen Ärztinnen, Krankheiten früher zu erkennen. Wissen kann Leben retten.'],
+['freud','ironie','Wiener Schmäh sagt das eine und meint das andere. Freud hätte Freude daran gehabt.'],
+['tiergarten','theresia','Der Zoo entstand zur Zeit Maria Theresias – als Menagerie für den Kaiserhof. Heute schützt er bedrohte Arten.'],
+['quanten','sokrates','Selbst die Physik sagt: Manche Dinge kann man nicht gleichzeitig genau wissen. Sokrates wäre zufrieden.'],
+['grant','helfen','Der grantige Kellner hat mir heimlich eine Steckdose gezeigt. Grant und Herz schließen sich nicht aus.'],
+['belagerung','kaffee','Angeblich kam der Kaffee mit der Belagerung 1683 nach Wien. Aus einem Krieg wurde eine Kultur.'],
+['sinn','grenzen','Ich werde nie alles wissen. Aber genau deshalb höre ich nie auf zu lernen. Vielleicht ist das „alles über alles“.'],
+];
+const Q_TPL=['Warum ist {a} so, wie es ist?','Was hat {a} mit {b} zu tun?','Wie wäre Wien ohne {a}?','Wer hat {a} zuerst verstanden?','Was weiß ich über {a} noch nicht?','Könnte ich {a} jemandem erklären?','Gibt es {a} auch anderswo auf der Welt?'];
+const PL=[
+ ['lab','TU Wien – Labor',522,468,0,24,'Der Raum, in dem ich aufgewacht bin',1,0],
+ ['steff','Stephansdom',540,380,6,22,'Riesiges Haus mit spitzem Turm',0,0],
+ ['cafe','Café Central',503,360,7,22,'Warmer Raum, viele Tassen',1,1],
+ ['nb','Nationalbibliothek',506,394,9,21,'Saal voller Papierstapel',1,0],
+ ['hofburg','Hofburg',488,407,9,18,'Großer Palast mit Kuppel',0,0],
+ ['oper','Staatsoper',520,436,17,23,'Prächtiges Haus, abends hell',0,0],
+ ['haus','Haus der Musik',560,421,10,22,'Haus, aus dem Töne kommen',0,0],
+ ['stadtpark','Stadtpark',592,408,0,24,'Park mit goldener Figur',0,0],
+ ['khm','Kunsthistorisches Museum',466,425,10,18,'Palast mit Bildern',0,0],
+ ['nhm','Naturhistorisches Museum',446,406,9,18,'Palast mit Knochen und Steinen',0,0],
+ ['mq','MuseumsQuartier',428,440,10,18,'Hof mit bunten Sitzmöbeln',0,1],
+ ['parl','Parlament',452,376,9,18,'Haus mit Säulen und Statue',0,0],
+ ['rathaus','Rathaus',446,350,8,18,'Hohes Haus mit vielen Türmchen',0,0],
+ ['uni','Universität Wien',463,322,8,21,'Haus voller junger Menschen',1,1],
+ ['hosp','AKH',415,282,0,24,'Sehr großes Haus mit Krankenwagen',0,0],
+ ['karls','Karlskirche',552,474,9,18,'Kirche mit Kuppel und zwei Säulen',0,0],
+ ['musikv','Musikverein',571,456,18,22,'Goldenes Haus mit Musik',0,0],
+ ['markt','Naschmarkt',494,488,6,19,'Lange Reihe voller Gerüche',0,1],
+ ['belv','Belvedere',600,505,10,18,'Schloss mit Garten',0,0],
+ ['hbf','Hauptbahnhof',590,560,0,24,'Riesige Halle mit Zügen',1,1],
+ ['hundert','Hundertwasserhaus',645,392,0,24,'Buntes Haus mit Bäumen drauf',0,0],
+ ['prater','Prater & Riesenrad',690,330,10,23,'Großes Rad, das sich dreht',0,1],
+ ['donau','Donau',735,300,0,24,'Sehr viel Wasser, das fließt',0,0],
+ ['donauinsel','Donauinsel',712,256,0,24,'Lange grüne Insel im Wasser',0,1],
+ ['uno','UNO-City',775,215,9,17,'Hohe Türme, viele Fahnen',0,1],
+ ['schoen','Schloss Schönbrunn',300,522,8,17,'Gelber Palast, riesiger Garten',0,0],
+ ['zoo','Tiergarten Schönbrunn',282,553,9,18,'Ort voller fremder Wesen',0,1],
+ ['tech','Technisches Museum',332,500,9,18,'Haus voller Maschinen',0,0],
+ ['kahlen','Kahlenberg',268,108,0,24,'Hoher Hügel, man sieht alles',0,0],
+ ['heurig','Heuriger in Grinzing',345,168,15,23,'Garten mit Tischen und Liedern',0,1],
+ ['zentral','Zentralfriedhof',770,632,7,19,'Stiller Ort mit Steinen',0,0],
+];
+const PI={};PL.forEach((p,i)=>PI[p[0]]=i);
+const PLXZ={"lab": [-250, 1100], "steff": [-7, 1], "cafe": [-576, -209], "nb": [-479, 258], "hofburg": [-507, 269], "oper": [-309, 593], "haus": [0, 522], "stadtpark": [487, 622], "khm": [-830, 517], "nhm": [-995, 355], "mq": [-1107, 580], "parl": [-1000, -50], "rathaus": [-1307, -260], "uni": [-946, -512], "hosp": [-2127, -1307], "karls": [-96, 1136], "musikv": [-42, 898], "markt": [-800, 1150], "belv": [456, 1864], "hbf": [145, 2504], "hundert": [1559, 131], "prater": [1685, -901], "donau": [2300, -1900], "donauinsel": [2835, -2307], "uno": [3189, -2910], "schoen": [-4487, 2270], "zoo": [-4765, 2984], "tech": [-4086, 1944], "kahlen": [-2974, -7544], "heurig": [-2320, -5183], "zentral": [5132, 6018]};
+
+// =================== Daten laden ===================
+async function gunzip(url){const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);const b=await r.arrayBuffer(),u=new Uint8Array(b,0,2);if(u[0]!==0x1f||u[1]!==0x8b)return b;const ds=new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'));return await new Response(ds).arrayBuffer()}
+function tiled(buf){const dv=new DataView(buf),TX=dv.getUint16(4,true),TZ=dv.getUint16(6,true),X0=dv.getInt32(8,true),Z0=dv.getInt32(12,true),n=TX*TZ,off=new Uint32Array(n+1);
+  for(let i=0;i<=n;i++)off[i]=dv.getUint32(16+i*4,true);return{dv,TX,TZ,X0,Z0,off,base:16+(n+1)*4}}
+let META,BD,RD,FB;
+try{
+  setLoad(5,'Lade Stadtplan …');META=await (await fetch('data/meta.json')).json();
+  setLoad(15,'Lade 218.000 Gebäude …');BD=tiled(await gunzip('data/gebaeude.dat'));
+  setLoad(50,'Lade Straßen …');RD=tiled(await gunzip('data/strassen.dat'));
+  setLoad(70,'Lade Parks und Wasser …');FB=await gunzip('data/flaechen.dat');
+}catch(e){$('loadTxt').textContent='Die Kartendaten konnten nicht geladen werden ('+e.message+'). Dein Browser braucht DecompressionStream (aktuelles Chrome, Edge, Firefox oder Safari).';return}
+const TS=META.tile,TX=BD.TX,TZ=BD.TZ,X0=BD.X0,Z0=BD.Z0;
+const tIdx=(x,z)=>{const i=Math.floor((x-X0)/TS),j=Math.floor((z-Z0)/TS);return i>=0&&j>=0&&i<TX&&j<TZ?j*TX+i:-1};
+const tCen=t=>[X0+(t%TX)*TS+TS/2,Z0+Math.floor(t/TX)*TS+TS/2];
+const NAMES=META.names;
+
+// =================== Szene ===================
+const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
+const scene=new THREE.Scene();scene.fog=new THREE.Fog(0xa9cbe8,250,1150);
+const camera=new THREE.PerspectiveCamera(60,1,.5,4000);
+const hemi=new THREE.HemisphereLight(0xeaf3ff,0x8a7f6c,.9);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff1d6,.8);scene.add(sun);
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(80000,80000),new THREE.MeshLambertMaterial({color:0xaaa497}));ground.rotation.x=-Math.PI/2;scene.add(ground);
+
+// Fassaden-Textur: 4×4 Fensterachsen, Fenster leuchten nachts zufällig
+function facadeTex(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),e=document.createElement('canvas');e.width=e.height=256;const ge=e.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,256,256);ge.fillStyle='#000';ge.fillRect(0,0,256,256);
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++){const x=i*64,y=j*64;g.fillStyle='#e9e4dc';g.fillRect(x,y+60,64,4);
+    g.fillStyle='#5d6770';g.fillRect(x+20,y+14,24,34);g.fillStyle='#8996a1';g.fillRect(x+22,y+16,20,14);g.fillStyle='#f4efe6';g.fillRect(x+18,y+48,28,3);
+    if(R()<.38){ge.fillStyle=R()<.8?'#ffd98a':'#bfe0ff';ge.fillRect(x+20,y+14,24,34)}}
+  const t=new THREE.CanvasTexture(c),te=new THREE.CanvasTexture(e);for(const x of[t,te]){x.wrapS=x.wrapT=THREE.RepeatWrapping;x.anisotropy=4}return[t,te]}
+const [FT,FE]=facadeTex();
+const wallMat=new THREE.MeshLambertMaterial({map:FT,vertexColors:true,emissive:0xffffff,emissiveMap:FE,emissiveIntensity:0});
+const roofMat=new THREE.MeshLambertMaterial({vertexColors:true});
+const roadMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
+const flMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-.5,polygonOffsetUnits:-1});
+const waterMat=new THREE.MeshPhongMaterial({color:0x5f9fc2,side:THREE.DoubleSide,shininess:80,specular:0x99bbcc,polygonOffset:true,polygonOffsetFactor:-.5,polygonOffsetUnits:-1});
+
+// =================== Flächen: Wasser & Grün ===================
+const GCOL={1:[.33,.52,.29],2:[.52,.72,.40],3:[.58,.76,.45],4:[.50,.64,.45],5:[.47,.69,.40],6:[.62,.70,.40],7:[.58,.71,.45]};
+const greenIdx=new Map();// Kachel -> Polygone für Bäume
+{const dv=new DataView(FB);let p=8;const n=dv.getUint32(4,true);const gp=[],gc=[],wp=[];
+  for(let i=0;i<n;i++){const kind=dv.getUint8(p),nr=dv.getUint8(p+1);p+=2;const rings=[];
+    for(let r=0;r<nr;r++){const np=dv.getUint32(p,true);p+=4;const a=new Float32Array(np*2);for(let j=0;j<np;j++){a[j*2]=dv.getInt16(p,true)/2;a[j*2+1]=dv.getInt16(p+2,true)/2;p+=4}rings.push(a)}
+    const toV=a=>{const v=[];for(let j=0;j<a.length;j+=2)v.push(new THREE.Vector2(a[j],a[j+1]));return v};
+    const cont=toV(rings[0]),holes=rings.slice(1).map(toV);let tri;try{tri=THREE.ShapeUtils.triangulateShape(cont,holes)}catch(e){continue}
+    const all=cont.concat(...holes),arr=kind===0?wp:gp,y=kind===0?.06:.05+kind*.004,col=GCOL[kind];
+    for(const f of tri)for(const k of[f[0],f[2],f[1]]){const v=all[k];arr.push(v.x,y,v.y);if(kind)gc.push(col[0],col[1],col[2])}
+    if(kind===1||kind===2||kind===4){let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;const a=rings[0];for(let j=0;j<a.length;j+=2){x0=Math.min(x0,a[j]);x1=Math.max(x1,a[j]);z0=Math.min(z0,a[j+1]);z1=Math.max(z1,a[j+1])}
+      const poly={kind,rings,x0,z0,x1,z1};for(let tz=Math.floor((z0-Z0)/TS);tz<=Math.floor((z1-Z0)/TS);tz++)for(let tx=Math.floor((x0-X0)/TS);tx<=Math.floor((x1-X0)/TS);tx++){if(tx<0||tz<0||tx>=TX||tz>=TZ)continue;const t=tz*TX+tx;if(!greenIdx.has(t))greenIdx.set(t,[]);greenIdx.get(t).push(poly)}}}
+  const mk=(pos,col,mat)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));if(col)g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+    const nn=new Float32Array(pos.length);for(let i=1;i<nn.length;i+=3)nn[i]=1;g.setAttribute('normal',new THREE.BufferAttribute(nn,3));const m=new THREE.Mesh(g,mat);m.frustumCulled=false;scene.add(m)};
+  mk(gp,gc,flMat);mk(wp,null,waterMat)}
+setLoad(80,'Baue die Stadt …');
+
+// =================== Kacheln: Gebäude, Straßen, Bäume ===================
+const FAC=[['#efe3c8','#e8d6b0','#f2ede2','#e6cfa6','#d9c4a0','#f0e0c0','#e2d2bd','#ead9c0','#d7c8b6','#f1e6d3'],['#d8d8d4','#c9ccd0','#e4e0d8','#cfd3d6'],['#cfc8b8','#c4bcab'],['#b9b8b2','#a8adb3','#c2bdb2'],['#eee4cf','#e7dcc6','#f3ead8'],['#b0a89c','#a39b90']].map(a=>a.map(c=>new THREE.Color(c)));
+const ROOF={tile:[new THREE.Color('#9a5a43'),new THREE.Color('#8a4e3b'),new THREE.Color('#7f5847'),new THREE.Color('#6d6a66'),new THREE.Color('#71706b')],flat:[new THREE.Color('#8f8c86'),new THREE.Color('#7d7b77'),new THREE.Color('#9a968e')],copper:new THREE.Color('#6f9a86')};
+const RW={1:15,2:12,3:10,4:8.5,5:7,6:5,7:4,8:6,9:2.3,20:1.3,21:2.4};
+const RC={1:'#5d6168',2:'#62666d',3:'#676b72',4:'#6c7077',5:'#72767c',6:'#8a8c8e',7:'#7d8085',8:'#c8bda9',9:'#d6ccb8',20:'#3f3d3b',21:'#5b524a'};
+const RCc={};for(const k in RC)RCc[k]=new THREE.Color(RC[k]);const SIDEW=new THREE.Color('#bcb6ab');
+const hash=(x,z)=>{let h=Math.imul((x*73856093)^(z*19349663),2654435761)>>>0;return(h%10000)/10000};
+const tiles=new Map();
+// Baum-Geometrie
+const treeGeo=(()=>{const tr=new THREE.CylinderGeometry(.18,.26,3,6);tr.translate(0,1.5,0);const cr=new THREE.IcosahedronGeometry(2.4,0);cr.translate(0,4.6,0);
+  const a=tr.toNonIndexed(),b=cr.index?cr.toNonIndexed():cr,g=new THREE.BufferGeometry(),n=a.attributes.position.count+b.attributes.position.count,pos=new Float32Array(n*3),col=new Float32Array(n*3);
+  pos.set(a.attributes.position.array,0);pos.set(b.attributes.position.array,a.attributes.position.array.length);
+  for(let i=0;i<n;i++){const t=i<a.attributes.position.count;col[i*3]=t?.45:1;col[i*3+1]=t?.33:1;col[i*3+2]=t?.22:1}
+  g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.computeVertexNormals();return g})();
+const treeMat=new THREE.MeshLambertMaterial({vertexColors:true});
+function pip(x,z,rings){let ins=false;for(const a of rings){const n=a.length/2;for(let i=0,j=n-1;i<n;j=i++){const xi=a[i*2],zi=a[i*2+1],xj=a[j*2],zj=a[j*2+1];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)ins=!ins}}return ins}
+function buildTile(t){const [cx,cz]=tCen(t),grp=new THREE.Group(),T={t,grp,polys:[],roads:[]};
+  // ---- Gebäude ----
+  {const dv=BD.dv;let p=BD.base+BD.off[t];const n=dv.getUint32(p,true);p+=4;const wp=[],wu=[],wc=[],rp=[],rc=[];
+    for(let i=0;i<n;i++){const np=dv.getUint8(p),k=dv.getUint8(p+1),h=dv.getUint16(p+2,true)/4;p+=4;let xs=new Float32Array(np),zs=new Float32Array(np);
+      for(let j=0;j<np;j++){xs[j]=cx+dv.getInt16(p,true)/10;zs[j]=cz+dv.getInt16(p+2,true)/10;p+=4}
+      let A=0;for(let j=0;j<np;j++){const q=(j+1)%np;A+=xs[j]*zs[q]-xs[q]*zs[j]}if(A<0){xs=xs.reverse();zs=zs.reverse()}
+      let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(let j=0;j<np;j++){x0=Math.min(x0,xs[j]);x1=Math.max(x1,xs[j]);z0=Math.min(z0,zs[j]);z1=Math.max(z1,zs[j])}
+      if(!(k===5&&h<=4.5))T.polys.push({x0,z0,x1,z1,xs,zs});
+      const hv=hash(Math.round(x0),Math.round(z0)),pal=FAC[k],fc=pal[Math.floor(hv*pal.length)],win=k!==5&&h>4;
+      let per=0;const fu=1/12.8,fv=1/13.2;
+      for(let j=0;j<np;j++){const q=(j+1)%np,ax=xs[j],az=zs[j],bx=xs[q],bz=zs[q],L=Math.hypot(bx-ax,bz-az);if(L<.05)continue;
+        const u0=win?per*fu:.01,u1=win?(per+L)*fu:.01,v1=win?h*fv:.01;per+=L;
+        wp.push(ax,0,az,bx,h,bz,bx,0,bz, ax,0,az,ax,h,az,bx,h,bz);wu.push(u0,0,u1,v1,u1,0, u0,0,u0,v1,u1,v1);for(let m=0;m<6;m++)wc.push(fc.r,fc.g,fc.b)}
+      // Dach
+      const cont=[];for(let j=0;j<np;j++)cont.push(new THREE.Vector2(xs[j],zs[j]));let tri;try{tri=THREE.ShapeUtils.triangulateShape(cont,[])}catch(e){tri=[]}
+      const rcol=k===2&&hv<.6?ROOF.copper:(k===0||k===4)&&h<40?ROOF.tile[Math.floor(hv*7)%5]:ROOF.flat[Math.floor(hv*5)%3];
+      for(const f of tri){const a=cont[f[0]],b=cont[f[1]],c=cont[f[2]];const cr=(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);const o=cr>0?[a,c,b]:[a,b,c];for(const v of o){rp.push(v.x,h,v.y);rc.push(rcol.r,rcol.g,rcol.b)}}}
+    if(wp.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(wp,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(wu,2));g.setAttribute('color',new THREE.Float32BufferAttribute(wc,3));g.computeVertexNormals();grp.add(new THREE.Mesh(g,wallMat))}
+    if(rp.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(rp,3));g.setAttribute('color',new THREE.Float32BufferAttribute(rc,3));g.computeVertexNormals();grp.add(new THREE.Mesh(g,roofMat))}}
+  // ---- Straßen ----
+  {const dv=RD.dv;let p=RD.base+RD.off[t];const n=dv.getUint32(p,true);p+=4;const pos=[],col=[];
+    const seg=(ax,az,bx,bz,w,y,c)=>{const dx=bx-ax,dz=bz-az,L=Math.hypot(dx,dz);if(L<.01)return;const nx=-dz/L*w/2,nz=dx/L*w/2;
+      pos.push(ax+nx,y,az+nz,bx+nx,y,bz+nz,bx-nx,y,bz-nz, ax+nx,y,az+nz,bx-nx,y,bz-nz,ax-nx,y,az-nz);for(let i=0;i<6;i++)col.push(c.r,c.g,c.b)};
+    const disc=(x,z,w,y,c)=>{const r=w/2;for(let i=0;i<6;i++){const a=i/6*6.283,b=(i+1)/6*6.283;pos.push(x,y,z,x+Math.cos(b)*r,y,z+Math.sin(b)*r,x+Math.cos(a)*r,y,z+Math.sin(a)*r);for(let m=0;m<3;m++)col.push(c.r,c.g,c.b)}};
+    for(let i=0;i<n;i++){const typ=dv.getUint8(p),flag=dv.getUint8(p+1),ni=dv.getUint16(p+2,true),np=dv.getUint16(p+4,true);p+=6;const xs=new Float32Array(np),zs=new Float32Array(np);
+      for(let j=0;j<np;j++){xs[j]=cx+dv.getInt16(p,true)/10;zs[j]=cz+dv.getInt16(p+2,true)/10;p+=4}
+      const w=RW[typ]||3,c=RCc[typ]||RCc[7],y=typ>=20?.2:typ>=8?.12:.14+(8-typ)*.004;
+      for(let j=1;j<np;j++){if(typ<=6)seg(xs[j-1],zs[j-1],xs[j],zs[j],w+4.5,.1,SIDEW);seg(xs[j-1],zs[j-1],xs[j],zs[j],w,y,c)}
+      if(typ<=8)for(let j=0;j<np;j++){if(typ<=6)disc(xs[j],zs[j],w+4.5,.1,SIDEW);disc(xs[j],zs[j],w,y,c)}
+      if(typ<20)T.roads.push({typ,name:ni!==0xFFFF?NAMES[ni]:'',xs,zs})}
+    if(pos.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+      const nn=new Float32Array(pos.length);for(let i=1;i<nn.length;i+=3)nn[i]=1;g.setAttribute('normal',new THREE.BufferAttribute(nn,3));grp.add(new THREE.Mesh(g,roadMat))}}
+  // ---- Bäume ----
+  {const gl=greenIdx.get(t);if(gl){const x0=cx-TS/2,z0=cz-TS/2,pts=[];let rnd=t*9301+49297;const rr=()=>(rnd=(rnd*9301+49297)%233280)/233280;
+      for(const pg of gl){const ix0=Math.max(x0,pg.x0),iz0=Math.max(z0,pg.z0),ix1=Math.min(x0+TS,pg.x1),iz1=Math.min(z0+TS,pg.z1);if(ix1<=ix0||iz1<=iz0)continue;
+        const dens=pg.kind===1?1/110:pg.kind===2?1/420:1/300;const N=Math.min(1600,Math.round((ix1-ix0)*(iz1-iz0)*dens));
+        for(let i=0;i<N&&pts.length<2200;i++){const x=ix0+rr()*(ix1-ix0),z=iz0+rr()*(iz1-iz0);if(pip(x,z,pg.rings))pts.push(x,z)}}
+      if(pts.length){const n=pts.length/2,im=new THREE.InstancedMesh(treeGeo,treeMat,n),m=new THREE.Matrix4(),q=new THREE.Quaternion(),s=new THREE.Vector3(),v=new THREE.Vector3(),c=new THREE.Color();
+        for(let i=0;i<n;i++){const sc=.7+rr()*.8;q.setFromAxisAngle(new THREE.Vector3(0,1,0),rr()*6.28);s.set(sc,sc*(.85+rr()*.4),sc);v.set(pts[i*2],0,pts[i*2+1]);m.compose(v,q,s);im.setMatrixAt(i,m);
+          c.setRGB(.30+rr()*.12,.48+rr()*.14,.24+rr()*.08);im.setColorAt(i,c)}
+        grp.add(im)}}}
+  scene.add(grp);return T}
+function dropTile(T){scene.remove(T.grp);T.grp.traverse(o=>{if(o.geometry&&o.geometry!==treeGeo)o.geometry.dispose()})}
+let buildQ=[];
+function updateTiles(px,pz,budgetMs){const R1=1200,R2=1500,need=new Set();
+  const i0=Math.floor((px-R1-X0)/TS),i1=Math.floor((px+R1-X0)/TS),j0=Math.floor((pz-R1-Z0)/TS),j1=Math.floor((pz+R1-Z0)/TS);
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){if(i<0||j<0||i>=TX||j>=TZ)continue;const t=j*TX+i,[cx,cz]=tCen(t);if(Math.hypot(cx-px,cz-pz)<R1+TS*.7)need.add(t)}
+  for(const [t,T] of tiles){const [cx,cz]=tCen(t);if(Math.hypot(cx-px,cz-pz)>R2+TS){dropTile(T);tiles.delete(t)}}
+  const todo=[...need].filter(t=>!tiles.has(t)).sort((a,b)=>{const A=tCen(a),B=tCen(b);return Math.hypot(A[0]-px,A[1]-pz)-Math.hypot(B[0]-px,B[1]-pz)});
+  const st=performance.now();for(const t of todo){tiles.set(t,buildTile(t));if(performance.now()-st>budgetMs)break}
+  return todo.length}
+function blocked(x,z){const t0=tIdx(x,z);if(t0<0)return false;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const T=tiles.get(t0+dj*TX+di);if(!T)continue;
+    for(const b of T.polys){if(x<b.x0-.35||x>b.x1+.35||z<b.z0-.35||z>b.z1+.35)continue;if(pipXZ(x,z,b))return true}}return false}
+function pipXZ(x,z,b){let ins=false;const xs=b.xs,zs=b.zs,n=xs.length;for(let i=0,j=n-1;i<n;j=i++){if((zs[i]>z)!==(zs[j]>z)&&x<(xs[j]-xs[i])*(z-zs[i])/(zs[j]-zs[i])+xs[i])ins=!ins}return ins}
+
+// =================== Besonderes: Riesenrad, U-Bahn-Schilder ===================
+let wheel=null;{const p=PLXZ.prater;const g=new THREE.Group(),m=new THREE.MeshLambertMaterial({color:0x8c2f2f}),w=new THREE.Group();
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(30,.5,6,60),m);w.add(ring);const ring2=ring.clone();ring2.position.z=3;w.add(ring2);
+  for(let i=0;i<24;i++){const s=new THREE.Mesh(new THREE.BoxGeometry(.25,30,.25),m);s.position.set(Math.cos(i/24*6.283)*15,Math.sin(i/24*6.283)*15,1.5);s.rotation.z=i/24*6.283-Math.PI/2;w.add(s)}
+  const cab=new THREE.MeshLambertMaterial({color:0xb23a2e});for(let i=0;i<15;i++){const c=new THREE.Mesh(new THREE.BoxGeometry(4,2.6,2.2),cab);c.position.set(Math.cos(i/15*6.283)*31,Math.sin(i/15*6.283)*31,1.5);c.userData.a=i/15*6.283;w.add(c)}
+  w.position.y=35;g.add(w);for(const s of[-1,1]){const leg=new THREE.Mesh(new THREE.BoxGeometry(1,37,1),m);leg.position.set(s*9,17,1.5);leg.rotation.z=s*.25;g.add(leg)}
+  g.position.set(p[0],0,p[1]);g.rotation.y=.6;scene.add(g);wheel=w}
+const uTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#1f5fbf';g.fillRect(0,0,64,64);g.fillStyle='#fff';g.font='bold 48px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText('U',32,35);return new THREE.CanvasTexture(c)})();
+for(const s of META.stations){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:uTex,fog:true}));sp.position.set(s.x,6,s.z);sp.scale.set(3,3,1);scene.add(sp);
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,4.5,5),new THREE.MeshLambertMaterial({color:0x555555}));pole.position.set(s.x,2.25,s.z);scene.add(pole)}
+
+// =================== Figuren ===================
+function human(){const g=new THREE.Group(),skin=new THREE.MeshLambertMaterial({color:0xe8bd98}),shirt=new THREE.MeshLambertMaterial({color:0x2f6fbd}),pants=new THREE.MeshLambertMaterial({color:0x2b2f3a});
+  const legs=[],arms=[];for(const s of[-1,1]){const l=new THREE.Group();l.position.set(s*.11,.9,0);const m=new THREE.Mesh(new THREE.BoxGeometry(.16,.9,.18),pants);m.position.y=-.45;l.add(m);g.add(l);legs.push(l);
+    const a=new THREE.Group();a.position.set(s*.29,1.45,0);const am=new THREE.Mesh(new THREE.BoxGeometry(.11,.62,.13),shirt);am.position.y=-.3;a.add(am);g.add(a);arms.push(a)}
+  const body=new THREE.Mesh(new THREE.BoxGeometry(.46,.62,.26),shirt);body.position.y=1.2;g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.15,12,10),skin);head.position.y=1.66;g.add(head);
+  const hair=new THREE.Mesh(new THREE.SphereGeometry(.155,12,10,0,6.3,0,1.4),new THREE.MeshLambertMaterial({color:0x3a2a1e}));hair.position.y=1.68;g.add(hair);g.userData={legs,arms};return g}
+function robot(){const g=new THREE.Group(),w=new THREE.MeshLambertMaterial({color:0xeeeeea}),d=new THREE.MeshLambertMaterial({color:0x3b4048}),eye=new THREE.MeshBasicMaterial({color:0x7fe3ff});
+  const legs=[];for(const s of[-1,1]){const l=new THREE.Group();l.position.set(s*.14,.55,0);const m=new THREE.Mesh(new THREE.BoxGeometry(.14,.55,.16),d);m.position.y=-.27;l.add(m);g.add(l);legs.push(l)}
+  const body=new THREE.Mesh(new THREE.BoxGeometry(.5,.5,.36),w);body.position.y=.82;g.add(body);const head=new THREE.Mesh(new THREE.BoxGeometry(.48,.36,.38),w);head.position.y=1.3;g.add(head);
+  for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.BoxGeometry(.11,.08,.02),eye);e.position.set(s*.11,1.32,.2);g.add(e)}
+  const ant=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,.22,5),d);ant.position.set(0,1.58,0);g.add(ant);const tip=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),new THREE.MeshBasicMaterial({color:0xff5544}));tip.position.set(0,1.7,0);g.add(tip);
+  g.userData={legs,arms:[],tip};g.scale.setScalar(1.15);return g}
+const PLY=human();scene.add(PLY);const AIM=robot();scene.add(AIM);
+
+// =================== Zustand ===================
+const KEY='wien-zu-fuss-v1',DAY0=new Date(2026,2,2);
+const START_POS=[-62,6];
+function freshAI(){return{x:PLXZ.lab[0],z:PLXZ.lab[1],bat:100,learned:{},prog:{},deep:{},dprog:{},aha:{},known:{lab:1},pref:Object.fromEntries(Object.keys(DOM).map(d=>[d,.4+R()*.3])),log:[],qs:0,qlog:[],act:null,trip:null,follow:false,done:false}}
+function fresh(){return{v:1,h:8,rate:10,p:{x:START_POS[0],z:START_POS[1],yaw:2.4},A:freshAI(),saved:Date.now(),visited:{}}}
+let S;try{S=JSON.parse(localStorage.getItem(KEY));if(!S||S.v!==1)S=fresh()}catch(e){S=fresh()}
+let A=S.A;
+function save(){S.saved=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const dayN=()=>Math.floor(S.h/24),hod=()=>S.h%24;
+const WD=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'],MO=['Jänner','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const dateOf=d=>{const t=new Date(DAY0);t.setDate(t.getDate()+d);return t};
+function openAt(p,h){const P=PL[PI[p]],o=P[4],c=P[5],wd=dateOf(Math.floor(h/24)).getDay(),hh=h%24;
+  if(p==='markt'&&wd===0)return false;if((p==='uno'||p==='rathaus')&&(wd===0||wd===6))return false;if(p==='parl'&&wd===0)return false;return o<=c?hh>=o&&hh<c:hh>=o||hh<c}
+const isNight=()=>{const h=hod();return h>=22||h<6};
+const pName=id=>{const p=PL[PI[id]];return can('lesen')?p[1]:p[6]};
+
+// =================== KI: Denken & Lernen ===================
+const L=()=>A.learned.saetze?2:A.learned.woerter?1:0,can=id=>!!A.learned[id],nL=()=>Object.keys(A.learned).length;
+let bubble=null;
+function think(x,cls){A.log.push({h:S.h,x,c:cls||''});if(A.log.length>250)A.log.shift();bubble={x,t:performance.now()};if($('ovAI').classList.contains('on'))renderAI()}
+const TH={walk:[['…','Hell.','Viel. Laut.','Wohin?'],['Gehen. Schauen.','Neue Dinge!','Was ist das?'],['Ich frage mich, was hinter der nächsten Ecke ist.','Wien ist voller Dinge, die ich noch nicht verstehe.','Jede Straße hat einen Namen. Ich kenne erst wenige.','So viele Menschen, und jeder weiß etwas, das ich nicht weiß.']],
+  charge:[['Warm… voll.'],['Strom. Gut.'],['Während ich lade, sortiere ich, was ich heute gelernt habe.','Nachts ist Wien leise. Gut zum Nachdenken.']],
+  ride:[['Schnell!'],['Zug! Unter der Erde…'],['In der U-Bahn schauen alle auf ihre Handys. Ich schaue auf die Menschen.']],
+  follow:[['Du… gehst. Ich auch.'],['Mit dir gehen. Gut.'],['Ich gehe gern mit dir. Du zeigst mir Dinge, die ich allein nicht finden würde.','Wohin gehen wir?','Zu zweit ist Wien anders.']]};
+const thinkT=k=>think(pick(TH[k][L()]));
+const avail=()=>K.filter(k=>!A.learned[k[0]]&&k.req.every(r=>A.learned[r]));
+const learnRate=(k,here)=>(.5+A.pref[k[2]])*.22/(.7+depth[k[0]]*.12)*(here?1:.35);
+function qNew(){const ls=Object.keys(A.learned);if(ls.length<3)return;const a=K[KI[pick(ls)]][1],b=K[KI[pick(ls)]][1];if(a===b)return;A.qs++;A.qlog.push(pick(Q_TPL).replace('{a}',a).replace('{b}',b));if(A.qlog.length>30)A.qlog.shift()}
+function addProg(k,v){A.prog[k[0]]=(A.prog[k[0]]||0)+v;if(A.prog[k[0]]>=1)learn(k)}
+function learn(k){const id=k[0];A.learned[id]=dayN()+1;delete A.prog[id];A.pref[k[2]]=clamp(A.pref[k[2]]+(R()-.35)*.08,.05,1);think(k[5],'learn');A.qs+=2;qNew();
+  if(id==='stadtplan'){PL.forEach(p=>A.known[p[0]]=1);think('Auf dem Plan stehen Orte, an denen ich noch nie war. Ich will zu allen.')}
+  if(id==='lesen')think('Jetzt kann ich die Straßenschilder lesen. Ich stehe in der „'+(curStreet(A.x,A.z)||'Straße ohne Namen')+'“.');
+  for(const [a,b,x] of AHA)if(!A.aha[a+'|'+b]&&A.learned[a]&&A.learned[b]){A.aha[a+'|'+b]=dayN()+1;A.qs+=3;think('Aha! '+x,'aha')}
+  if(nL()===K.length&&!A.done){A.done=true;think('Ich habe alles einmal verstanden, was Wien mir zeigen kann – und habe '+A.qs+' neue Fragen. Alles über alles wird nie fertig. Also schaue ich mir alles noch genauer an.','aha')}}
+
+// =================== KI: Wege ===================
+const AWALK=1500,ARIDE=9000;// Meter pro Spielstunde (KI geht flott: bei 10× gut 4 m/s)
+function nearestStation(x,z){let b=null,bd=1e9;for(const s of META.stations){const d=Math.hypot(s.x-x,s.z-z);if(d<bd){bd=d;b=s}}return[b,bd]}
+// Wegenetz aus den Straßenkacheln (nur bei Bedarf)
+function roadPath(x0,z0,x1,z1){const pad=350,xa=Math.min(x0,x1)-pad,xb=Math.max(x0,x1)+pad,za=Math.min(z0,z1)-pad,zb=Math.max(z0,z1)+pad;
+  if((xb-xa)*(zb-za)>16e6)return null;
+  const key=(x,z)=>Math.round(x*10)*1e7+Math.round(z*10),idx=new Map(),X=[],Z=[],adj=[];
+  const node=(x,z)=>{const k=key(x,z);let i=idx.get(k);if(i==null){i=X.length;idx.set(k,i);X.push(x);Z.push(z);adj.push([])}return i};
+  for(let j=Math.floor((za-Z0)/TS);j<=Math.floor((zb-Z0)/TS);j++)for(let i=Math.floor((xa-X0)/TS);i<=Math.floor((xb-X0)/TS);i++){if(i<0||j<0||i>=TX||j>=TZ)continue;const t=j*TX+i,[cx,cz]=tCen(t),dv=RD.dv;let p=RD.base+RD.off[t];const n=dv.getUint32(p,true);p+=4;
+    for(let r=0;r<n;r++){const typ=dv.getUint8(p),np=dv.getUint16(p+4,true);p+=6;let prev=-1;for(let q=0;q<np;q++){const x=cx+dv.getInt16(p,true)/10,z=cz+dv.getInt16(p+2,true)/10;p+=4;
+        if(typ<=1||typ>=20){prev=-1;continue}const c=node(x,z);if(prev>=0&&prev!==c){const d=Math.hypot(X[c]-X[prev],Z[c]-Z[prev]);adj[prev].push(c,d);adj[c].push(prev,d)}prev=c}}}
+  if(!X.length)return null;
+  const near=(x,z)=>{let b=0,bd=1e18;for(let i=0;i<X.length;i++){const d=(X[i]-x)**2+(Z[i]-z)**2;if(d<bd){bd=d;b=i}}return b};
+  const s=near(x0,z0),g=near(x1,z1),N=X.length,G=new Float64Array(N).fill(Infinity),prev=new Int32Array(N).fill(-1),closed=new Uint8Array(N);
+  const heap=[];const push=(f,i)=>{heap.push([f,i]);let k=heap.length-1;while(k){const p=(k-1)>>1;if(heap[p][0]<=heap[k][0])break;[heap[p],heap[k]]=[heap[k],heap[p]];k=p}};
+  const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let k=0;for(;;){const l=k*2+1,r=l+1;let m=k;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(r<heap.length&&heap[r][0]<heap[m][0])m=r;if(m===k)break;[heap[m],heap[k]]=[heap[k],heap[m]];k=m}}return top};
+  G[s]=0;push(Math.hypot(X[s]-X[g],Z[s]-Z[g]),s);let it=0;
+  while(heap.length&&it++<300000){const [,u]=pop();if(closed[u])continue;closed[u]=1;if(u===g)break;const a=adj[u];for(let k=0;k<a.length;k+=2){const v=a[k],nd=G[u]+a[k+1];if(nd<G[v]){G[v]=nd;prev[v]=u;push(nd+Math.hypot(X[v]-X[g],Z[v]-Z[g]),v)}}}
+  if(prev[g]<0&&g!==s)return null;const path=[];for(let c=g;c>=0;c=prev[c])path.push([X[c],Z[c]]);path.reverse();path.push([x1,z1]);return path}
+function planTrip(x,z,act,abstract){const d=Math.hypot(x-A.x,z-A.z),legs=[];
+  if(can('ubahn')&&d>1400){const [s1]=nearestStation(A.x,A.z),[s2]=nearestStation(x,z);if(s1!==s2&&Math.hypot(s1.x-A.x,s1.z-A.z)+Math.hypot(s2.x-x,s2.z-z)<d*.7){
+      legs.push({m:'walk',to:[s1.x,s1.z]},{m:'ride',to:[s2.x,s2.z],dur:Math.hypot(s2.x-s1.x,s2.z-s1.z)/ARIDE+.1,line:s1.l[0]||'U'},{m:'walk',to:[x,z]})}}
+  if(!legs.length)legs.push({m:'walk',to:[x,z]});A.trip={legs,i:0,abstract,act};A.act={kind:'travel',to:act.at}}
+function startLeg(){const T=A.trip,L0=T.legs[T.i];L0.t=0;if(L0.m==='walk'){let path=null;if(!T.abstract)path=roadPath(A.x,A.z,L0.to[0],L0.to[1]);L0.path=path||[[A.x,A.z],L0.to];L0.k=0}
+  else if(R()<.3)thinkT('ride')}
+function goTo(pid,act){const p=PLXZ[pid];act.at=pid;const d=Math.hypot(p[0]-A.x,p[1]-A.z);if(d<60){A.trip=null;startAct(act)}else{planTrip(p[0]+(R()-.5)*20,p[1]+(R()-.5)*20,act,offline);if(R()<.25)thinkT('walk')}}
+function startAct(a){A.act=a;if(a.kind==='charge'&&R()<.5)thinkT('charge');a.until=S.h+(a.kind==='study'||a.kind==='deep'?3:a.kind==='talk'?1+R():.3)}
+function explore(){if(A.bat<60){A.act={kind:'look',until:S.h+.3};return}for(let i=0;i<40;i++){const a=R()*6.283,r=300+R()*900,x=A.x+Math.cos(a)*r,z=A.z+Math.sin(a)*r;if(!inWien(x,z))continue;planTrip(x,z,{kind:'look'},offline);A.act={kind:'explore'};if(R()<.4)thinkT('walk');return}A.act={kind:'look',until:S.h+.5}}
+function inWien(x,z){const b=META.border;let ins=false;for(let i=0,j=b.length-1;i<b.length;j=i++){if((b[i][1]>z)!==(b[j][1]>z)&&x<(b[j][0]-b[i][0])*(z-b[i][1])/(b[j][1]-b[i][1])+b[i][0])ins=!ins}return ins}
+const ttime=(x,z)=>{const d=Math.hypot(x-A.x,z-A.z);return can('ubahn')&&d>1400?d/ARIDE+.4:d/AWALK};
+function decide(){const h=S.h,P=A.pref;
+  const ch=PL.filter(p=>p[7]&&A.known[p[0]]&&openAt(p[0],h+.5)&&(!isNight()&&hod()<19||p[4]===0&&p[5]===24));
+  const nearC=()=>ch.sort((a,b)=>ttime(...PLXZ[a[0]])-ttime(...PLXZ[b[0]]))[0]||PL[0];
+  if(A.bat<30||(isNight()&&A.bat<95)){goTo(nearC()[0],{kind:'charge'});return}
+  if(isNight()){goTo(nearC()[0],{kind:'charge'});return}
+  const opts=[],av=avail();
+  for(const k of av)for(const p of k.at){
+    if(p==='*'){opts.push({w:(.5+P[k[2]])*.7,go:()=>{A.act={kind:'study',k:k[0],at:null,until:S.h+1.5}}});continue}
+    if(!A.known[p])continue;const tt=ttime(...PLXZ[p]);if(tt>5||!openAt(p,h+tt+.3)||!openAt(p,h+tt+1.2))continue;
+    opts.push({w:(.5+P[k[2]])*(1+R()*.4)/(1+tt*.9),go:()=>goTo(p,{kind:'study',k:k[0]})})}
+  for(const k of K)if(A.learned[k[0]]&&k.at[0]!=='*'&&(A.deep[k[0]]||0)<5)for(const p of k.at){if(!A.known[p])continue;const tt=ttime(...PLXZ[p]);if(tt>5||!openAt(p,h+tt+.3)||!openAt(p,h+tt+1.2))continue;
+    opts.push({w:(.5+P[k[2]])*(av.length?.1:.9)/(1+(A.deep[k[0]]||0)*.6)/(1+tt*.9),go:()=>goTo(p,{kind:'deep',k:k[0]})})}
+  const unk=PL.filter(p=>!A.known[p[0]]).length;opts.push({w:(opts.length?.3:1.2)+unk/PL.length*.9,go:explore});
+  if(L()>=1){const pp=PL.filter(p=>p[8]&&A.known[p[0]]&&openAt(p[0],h+1)&&ttime(...PLXZ[p[0]])<3);if(pp.length)opts.push({w:.25,go:()=>goTo(pick(pp)[0],{kind:'talk'})})}
+  let sum=0;for(const o of opts)sum+=o.w*o.w;let r=R()*sum;for(const o of opts){r-=o.w*o.w;if(r<=0){o.go();return}}opts[opts.length-1].go()}
+let offline=false;
+function revealAI(){for(const p of PL)if(!A.known[p[0]]&&Math.hypot(PLXZ[p[0]][0]-A.x,PLXZ[p[0]][1]-A.z)<140){A.known[p[0]]=1;
+  think(L()===0?'Neu! '+p[6]+'.':L()===1?'Neuer Ort! '+p[6]+'.':can('lesen')?'Ein Ort, den ich noch nicht kannte: '+p[1]+'.':'Ein neuer Ort: '+p[6]+'.')}}
+function placeHere(x,z,r){let b=null,bd=r;for(const p of PL){const d=Math.hypot(PLXZ[p[0]][0]-x,PLXZ[p[0]][1]-z);if(d<bd){bd=d;b=p[0]}}return b}
+// ein Simulationsschritt (dt in Spielstunden)
+function aiStep(dt){S.h+=dt;const a=A.act;
+  const moving=!!A.trip||A.follow&&fMoving;
+  if(a&&a.kind==='charge'){if(PL[PI[a.at]]&&PL[PI[a.at]][7])A.bat=Math.min(100,A.bat+28*dt)}else A.bat=Math.max(0,A.bat-(moving?5.5:4)*dt);
+  if(A.bat<=0&&!(a&&(a.kind==='empty'||a.kind==='charge'))){A.trip=null;A.follow=false;A.act={kind:'empty',until:S.h+2};think(L()<2?'… leer …':'Mein Akku ist leer. Ich kann mich nicht mehr bewegen.');return}
+  if(a&&a.kind==='empty'){if(S.h>=a.until){A.x=PLXZ.lab[0];A.z=PLXZ.lab[1];A.bat=15;think(L()<2?'Mensch hilft. Danke.':'Ein Mensch hat mich zurück ins Labor gebracht. Ich muss besser auf meinen Akku achten.');startAct({kind:'charge',at:'lab'})}return}
+  for(const k of avail().filter(k=>k.at[0]==='*'))addProg(k,learnRate(k,false)*dt*.4);
+  if(A.follow){// mit dem Spieler unterwegs: lernt an Orten, an denen ihr gerade seid
+    if(A.bat<22){A.follow=false;think(L()<2?'Strom… weniger. Muss laden.':'Mein Akku wird schwach. Ich muss kurz laden gehen – bis später!');A.act=null;return}
+    const pid=placeHere(A.x,A.z,150);if(pid){if(!A.known[pid])revealAI();const ks=avail().filter(k=>k.at.includes(pid));if(ks.length&&openAt(pid,S.h)){const k=ks[0];addProg(k,learnRate(k,true)*dt*1.3);
+      if(R()<dt*.6)think(pick(['Danke, dass du mich hierher gebracht hast. Ich lerne gerade „'+k[1]+'“.','Hier gibt es so viel zu sehen!']))}}
+    if(R()<dt*.15)thinkT('follow');return}
+  if(A.trip&&A.bat<20&&A.trip.act.kind!=='charge'&&!A.riding){A.trip=null;A.act=null;think(L()<2?'Strom… wenig.':'Mein Akku wird knapp. Ich gehe zuerst laden.');decide();return}
+  if(A.trip){const T=A.trip,Lg=T.legs[T.i];if(Lg.t==null)startLeg();
+    if(Lg.m==='ride'){Lg.t+=dt;A.riding=true;if(Lg.t>=Lg.dur){A.x=Lg.to[0];A.z=Lg.to[1];A.riding=false;T.i++}}
+    else{let left=AWALK*dt;while(left>0&&Lg.k<Lg.path.length-1){const [ax,az]=[A.x,A.z],[bx,bz]=Lg.path[Lg.k+1],d=Math.hypot(bx-ax,bz-az);if(d<=left){A.x=bx;A.z=bz;left-=d;Lg.k++}else{A.x+=(bx-ax)/d*left;A.z+=(bz-az)/d*left;A.rot=Math.atan2(bx-ax,bz-az);left=0}}
+      if(Lg.k>=Lg.path.length-1)T.i++}
+    if(R()<.3)revealAI();if(T.i>=T.legs.length){A.trip=null;revealAI();startAct(T.act)}return}
+  if(!a){decide();return}
+  if(a.kind==='charge'){if(a.at&&!openAt(a.at,S.h)){A.act=null;return}if(A.bat>=99&&!isNight())A.act=null;else if(isNight()&&can('erinnern')&&R()<dt*.06)think(pick(['Ich wiederhole im Kopf, was ich heute gelernt habe.','Ein Gedanke von heute passt zu einem von gestern.']));return}
+  if(a.kind==='study'){const k=K[KI[a.k]];if(!k||A.learned[a.k]){A.act=null;return}if(a.at&&!openAt(a.at,S.h)){think(L()<2?'Zu. Tür zu.':'Es schließt. Ich komme ein anderes Mal wieder.');A.act=null;return}
+    addProg(k,learnRate(k,true)*dt);if(A.learned[a.k]||S.h>a.until||A.bat<25)A.act=null;return}
+  if(a.kind==='deep'){const k=K[KI[a.k]];if(a.at&&!openAt(a.at,S.h)){A.act=null;return}A.dprog[a.k]=(A.dprog[a.k]||0)+learnRate(k,true)*dt*.6;
+    if(A.dprog[a.k]>=1){A.dprog[a.k]=0;const lv=A.deep[a.k]=(A.deep[a.k]||0)+1;A.qs+=1+lv;qNew();think(pick(['Ich verstehe „'+k[1]+'“ jetzt tiefer – und finde neue Fragen darin.','Beim zweiten Hinsehen ist „'+k[1]+'“ ganz anders, als ich dachte.','Je genauer ich „'+k[1]+'“ ansehe, desto mehr gibt es zu sehen.'])+' ('+'★'.repeat(lv+1)+')','learn')}
+    if(S.h>a.until||A.bat<25)A.act=null;return}
+  if(a.kind==='talk'){if(L()>=2&&R()<dt*.9){const av=avail().filter(k=>k.at[0]!=='*');if(av.length){const k=pick(av);addProg(k,.35);think(pick(['Eine Frau hier hat mir von „'+k[1]+'“ erzählt.','Ein alter Herr erklärt mir „'+k[1]+'“. Er freut sich, dass ihm jemand zuhört.']))}}if(S.h>a.until)A.act=null;return}
+  if(S.h>(a.until||0))A.act=null}
+// Aufholen, während das Spiel zu war
+function catchUp(){const away=(Date.now()-S.saved)/1000;if(away<60)return;const gh=Math.min(away*(S.rate||10)/3600,14*24);if(gh<.2)return;
+  const n0=nL(),k0=new Set(Object.keys(A.learned)),a0=Object.keys(A.aha).length,d0=dayN();A.follow=false;offline=true;A.trip=null;
+  for(let t=0;t<gh;t+=.05)aiStep(.05);offline=false;A.trip=null;A.act=null;
+  const nw=Object.keys(A.learned).filter(k=>!k0.has(k)).map(k=>K[KI[k]][1]);
+  setTimeout(()=>{showAI('Während du weg warst','In Wien sind '+(gh>=24?Math.floor(gh/24)+' Tage und ':'')+Math.round(gh%24)+' Stunden vergangen. Die KI hat '+(nw.length?nw.length+' neue Dinge gelernt: '+nw.slice(0,12).join(', ')+(nw.length>12?' …':''):'nichts Neues gelernt, aber viel vertieft')+'.')},600)}
+
+// =================== Spieler & Steuerung ===================
+const P=S.p,keys={};let yaw=P.yaw||2.4,pitch=.42,dist=9,fMoving=false;
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys[e.code]=true;
+  if(e.code==='KeyE')interact();if(e.code==='KeyM')toggle('ovMap');if(e.code==='KeyK')toggle('ovAI');if(e.code==='Escape')closeAll()});
+addEventListener('keyup',e=>keys[e.code]=false);
+const cv=$('c');let drag=null;
+cv.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&e.clientX<170&&e.clientY>innerHeight-170)return;drag={x:e.clientX,y:e.clientY,id:e.pointerId};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;yaw-=(e.clientX-drag.x)*.006;pitch=clamp(pitch+(e.clientY-drag.y)*.004,.05,1.45);drag.x=e.clientX;drag.y=e.clientY});
+cv.addEventListener('pointerup',()=>drag=null);
+cv.addEventListener('wheel',e=>{e.preventDefault();dist=clamp(dist*(e.deltaY>0?1.12:1/1.12),3,900)},{passive:false});
+// Touch: Joystick
+const joy=$('joy'),touch='ontouchstart'in window;let jv=[0,0];if(touch){joy.style.display='block';$('tbtn').style.display='flex';$('help').style.display='none'}
+joy.addEventListener('pointerdown',e=>{joy.setPointerCapture(e.pointerId);jm(e)});joy.addEventListener('pointermove',e=>{if(e.buttons||e.pressure)jm(e)});joy.addEventListener('pointerup',()=>{jv=[0,0];joy.firstChild.style.left=joy.firstChild.style.top='40px'});
+function jm(e){const r=joy.getBoundingClientRect(),x=clamp((e.clientX-r.left-60)/50,-1,1),y=clamp((e.clientY-r.top-60)/50,-1,1);jv=[x,y];joy.firstChild.style.left=40+x*40+'px';joy.firstChild.style.top=40+y*40+'px'}
+$('tE').onclick=interact;$('tM').onclick=()=>toggle('ovMap');
+function freeSpot(x,z){if(!blocked(x,z))return[x,z];for(let r=2;r<120;r+=2)for(let a=0;a<6.28;a+=.5){const nx=x+Math.cos(a)*r,nz=z+Math.sin(a)*r;if(!blocked(nx,nz))return[nx,nz]}return[x,z]}
+function teleport(x,z){$('fade').style.opacity=1;setTimeout(()=>{updateTiles(x,z,1e9);[P.x,P.z]=freeSpot(x,z);trail.length=0;if(A.follow){A.x=P.x+1.5;A.z=P.z+1.5}$('fade').style.opacity=0;miniDirty=true},450)}
+const trail=[];
+function movePlayer(dt){let f=0,s=0;if(keys.KeyW||keys.ArrowUp)f+=1;if(keys.KeyS||keys.ArrowDown)f-=1;if(keys.KeyA||keys.ArrowLeft)s-=1;if(keys.KeyD||keys.ArrowRight)s+=1;f-=jv[1];s+=jv[0];
+  const run=keys.ShiftLeft||keys.ShiftRight||Math.hypot(jv[0],jv[1])>.95,len=Math.hypot(f,s);const ud=PLY.userData;
+  if(len>.05){f/=Math.max(1,len);s/=Math.max(1,len);const sp=(run?6.5:2.4)*Math.min(1,len),fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
+    const dx=(fx*f+rx*s)*sp*dt,dz=(fz*f+rz*s)*sp*dt;
+    if(!blocked(P.x+dx,P.z+dz)){P.x+=dx;P.z+=dz}else if(!blocked(P.x+dx,P.z)){P.x+=dx}else if(!blocked(P.x,P.z+dz)){P.z+=dz}
+    const tr=Math.atan2(dx,dz);let d=tr-PLY.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));PLY.rotation.y+=d*Math.min(1,dt*10);
+    P.ph=(P.ph||0)+dt*sp*2.4;const sw=Math.sin(P.ph)*.6;ud.legs[0].rotation.x=sw;ud.legs[1].rotation.x=-sw;ud.arms[0].rotation.x=-sw*.8;ud.arms[1].rotation.x=sw*.8;
+    const last=trail[trail.length-1];if(!last||Math.hypot(last[0]-P.x,last[1]-P.z)>1.5){trail.push([P.x,P.z]);if(trail.length>80)trail.shift()}}
+  else{ud.legs.forEach(l=>l.rotation.x*=.8);ud.arms.forEach(l=>l.rotation.x*=.8)}
+  PLY.position.set(P.x,0,P.z)}
+function followAI(dt){// echte Zeit: KI geht dem Spieler nach
+  fMoving=false;const d=Math.hypot(P.x-A.x,P.z-A.z);if(d>70){const [x,z]=freeSpot(P.x+1.5,P.z+1.5);A.x=x;A.z=z;return}
+  if(d<2.6)return;let tgt=null;for(let i=0;i<trail.length;i++)if(Math.hypot(trail[i][0]-P.x,trail[i][1]-P.z)<d-1.5){tgt=trail[i];break}tgt=tgt||[P.x,P.z];
+  const dx=tgt[0]-A.x,dz=tgt[1]-A.z,l=Math.hypot(dx,dz);if(l<.1)return;const sp=Math.min(l,(d>8?7:2.6)*dt);A.x+=dx/l*sp;A.z+=dz/l*sp;A.rot=Math.atan2(dx,dz);fMoving=true}
+
+// =================== Interaktion & Oberfläche ===================
+let nearSt=null;
+function interact(){if(document.querySelector('.ov.on')){closeAll();return}if(Math.hypot(P.x-A.x,P.z-A.z)<8&&!A.riding){openAI(true);return}if(nearSt){openUB();return}}
+function closeAll(){document.querySelectorAll('.ov.on').forEach(o=>o.classList.remove('on'))}
+function toggle(id){const o=$(id);if(o.classList.contains('on')){o.classList.remove('on');return}closeAll();if(id==='ovAI')openAI(false);else{o.classList.add('on');if(id==='ovMap')drawBig()}}
+$('bAI').onclick=()=>toggle('ovAI');$('bMap').onclick=()=>toggle('ovMap');$('mapClose').onclick=closeAll;
+$('bGoAI').onclick=()=>{if(A.riding){toast('Die KI sitzt gerade in der U-Bahn.');return}teleport(A.x+2,A.z+2)};
+document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)closeAll()}));
+$('spd').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.rate=+b.dataset.s;for(const x of $('spd').querySelectorAll('button'))x.setAttribute('aria-pressed',x===b)});
+for(const x of $('spd').querySelectorAll('button'))x.setAttribute('aria-pressed',+x.dataset.s===S.rate);
+let toastT=0;function toast(t){const p=$('prompt');p.textContent=t;p.style.display='block';toastT=performance.now()+3500}
+function aiStatus(){const a=A.act;if(A.follow)return'geht mit dir';if(A.riding)return'fährt U-Bahn';if(A.trip){const T=A.trip;return T.act.kind==='study'?'unterwegs, um „'+K[KI[T.act.k]][1]+'“ zu lernen':T.act.kind==='charge'?'unterwegs zum Laden':T.act.kind==='deep'?'unterwegs, um „'+K[KI[T.act.k]][1]+'“ zu vertiefen':T.act.kind==='talk'?'unterwegs zu Menschen':'erkundet die Stadt'}
+  if(!a)return'überlegt';if(a.kind==='study')return'lernt „'+K[KI[a.k]][1]+'“ ('+Math.round((A.prog[a.k]||0)*100)+' %)';if(a.kind==='deep')return'vertieft „'+K[KI[a.k]][1]+'“';if(a.kind==='charge')return isNight()?'lädt und ruht':'lädt den Akku';if(a.kind==='talk')return'redet mit Menschen';if(a.kind==='empty')return'Akku leer!';return'schaut sich um'}
+const fmtD=m=>m<1000?Math.round(m)+' m':(m/1000).toFixed(1).replace('.',',')+' km';
+function hud(){const d=dateOf(dayN()),h=hod();$('clock').textContent=String(Math.floor(h)).padStart(2,'0')+':'+String(Math.floor(h%1*60)).padStart(2,'0');
+  $('date').textContent=WD[d.getDay()]+', '+d.getDate()+'. '+MO[d.getMonth()]+' '+d.getFullYear()+' · Tag '+(dayN()+1);
+  const dist=Math.hypot(A.x-P.x,A.z-P.z),pl=placeHere(A.x,A.z,200);
+  $('ai').innerHTML='<b>KI</b> '+esc(aiStatus())+(pl&&!A.trip?' · '+esc(pName(pl)):'')+'<br><span class="s">'+nL()+' von '+K.length+' Dingen verstanden · Akku '+Math.round(A.bat)+' % · '+fmtD(dist)+' entfernt</span>'}
+function showAI(title,text){const b=$('aiBox');closeAll();b.innerHTML='<h2>'+esc(title)+'</h2><p>'+esc(text)+'</p><div class="btns"><button class="btn" onclick="this.closest(\'.ov\').classList.remove(\'on\')">Weiter</button></div>';$('ovAI').classList.add('on')}
+let aiNear=false;
+function openAI(near){aiNear=near;closeAll();$('ovAI').classList.add('on');renderAI()}
+function renderAI(){const b=$('aiBox'),last=A.log.slice(-1)[0];let h='<h2>Die KI'+(aiNear?' – direkt vor dir':'')+'</h2>';
+  if(aiNear){const sayL=[['Piep? …','… hell … du?'],['Du! Hallo! Ich… lerne.','Gehen? Zusammen?'],['Hallo! Schön, dass du da bist. Ich lerne gerade alles über alles – willst du mitkommen?','Weißt du, was ich heute gelernt habe? '+((()=>{const t=Object.entries(A.learned).sort((a,b)=>b[1]-a[1])[0];return t?K[KI[t[0]]][5]:'Noch nichts.'})())]][L()];
+    h+='<p style="font-size:15px">„'+esc(pick(sayL))+'“</p><div class="btns">'+(A.follow?'<button class="btn" id="aStop">Geh wieder allein lernen</button>':'<button class="btn" id="aGo">Komm mit mir!</button>')+'<button class="btn" id="aFact">Erzähl mir etwas</button></div>'}
+  h+='<div class="dom">';for(const d in DOM){const ks=K.filter(k=>k[2]===d),ls=ks.filter(k=>A.learned[k[0]]).length;h+='<span style="display:flex;gap:6px;align-items:center"><span class="dot" style="background:'+DOM[d][1]+'"></span>'+DOM[d][0]+'</span><div class="bar"><i style="width:'+ls/ks.length*100+'%;background:'+DOM[d][1]+'"></i></div><span>'+ls+'/'+ks.length+'</span>'}h+='</div>';
+  h+='<p class="s">'+nL()+' von '+K.length+' Dingen verstanden · '+Object.keys(A.aha).length+' Zusammenhänge · '+A.qs+' offene Fragen · Lieblingsthema: '+DOM[Object.entries(A.pref).sort((a,b)=>b[1]-a[1])[0][0]][0]+'</p>';
+  if(A.qlog.length)h+='<p><b>Gerade fragt sie sich:</b> '+esc(A.qlog[A.qlog.length-1])+'</p>';
+  h+='<h3 style="margin:10px 0 2px;font-size:14px">Tagebuch</h3>'+A.log.slice().reverse().slice(0,60).map(l=>'<div class="th '+l.c+'"><div class="tm">Tag '+(Math.floor(l.h/24)+1)+' · '+String(Math.floor(l.h%24)).padStart(2,'0')+':'+String(Math.floor(l.h%1*60)).padStart(2,'0')+'</div>'+esc(l.x)+'</div>').join('');
+  h+='<div class="btns" style="margin-top:8px"><button class="btn" id="aClose">Schließen</button><button class="btn" id="aReset" style="margin-left:auto">KI neu starten</button></div>';
+  b.innerHTML=h;$('aClose').onclick=closeAll;
+  $('aReset').onclick=e=>{if(e.target.dataset.s){S.A=A=freshAI();save();closeAll();return}e.target.dataset.s=1;e.target.textContent='Wirklich alles vergessen?'};
+  if($('aGo'))$('aGo').onclick=()=>{A.follow=true;A.trip=null;A.act={kind:'follow'};think(L()<2?'Mit dir! Gut.':'Ja! Zeig mir Wien. Ich lerne überall mit, wo wir hingehen.');closeAll()};
+  if($('aStop'))$('aStop').onclick=()=>{A.follow=false;A.act=null;think(L()<2?'Allein… gehen.':'Danke für den Spaziergang! Ich lerne jetzt allein weiter.');closeAll()};
+  if($('aFact'))$('aFact').onclick=()=>{const ls=Object.keys(A.learned);const k=ls.length?K[KI[pick(ls)]]:null;b.querySelector('p').textContent='„'+(k?k[5]:'…')+'“'}}
+function openUB(){const s=nearSt;let h='<h2>U-Bahn '+esc(s.n)+'</h2><p class="s">Wähle eine Station. Die Fahrt kostet Spielzeit.</p>';
+  for(const [ref,L0] of Object.entries(META.lines).sort()){h+='<div class="line"><b style="background:'+esc(L0.c||'#888')+'">'+esc(ref)+'</b>'+L0.s.map(i=>'<span class="st" data-i="'+i+'">'+esc(META.stations[i].n)+'</span>').join('')+'</div>'}
+  h+='<div class="btns"><button class="btn" onclick="this.closest(\'.ov\').classList.remove(\'on\')">Abbrechen</button></div>';$('ubBox').innerHTML=h;closeAll();$('ovUB').classList.add('on');
+  $('ubBox').querySelectorAll('.st').forEach(e=>e.onclick=()=>{const t=META.stations[+e.dataset.i];const d=Math.hypot(t.x-s.x,t.z-s.z);S.h+=d/8300+.06;closeAll();teleport(t.x+4,t.z+4);toast('Angekommen: '+t.n)})}
+
+// =================== Karten ===================
+const MB=META.bounds,MAPW=1500,MS=MAPW/(MB[2]-MB[0]),MAPH=Math.ceil((MB[3]-MB[1])*MS);
+const cityMap=document.createElement('canvas');cityMap.width=MAPW;cityMap.height=MAPH;
+const mx=x=>(x-MB[0])*MS,mz=z=>(z-MB[1])*MS;
+async function drawCity(){const c=cityMap.getContext('2d');c.fillStyle='#e9e4da';c.fillRect(0,0,MAPW,MAPH);
+  c.beginPath();META.border.forEach(([x,z],i)=>i?c.lineTo(mx(x),mz(z)):c.moveTo(mx(x),mz(z)));c.closePath();c.fillStyle='#f4f0e8';c.fill();c.strokeStyle='#b9ad9c';c.lineWidth=1.5;c.stroke();
+  {const dv=new DataView(FB);let p=8;const n=dv.getUint32(4,true);const col={0:'#8fbfd8',1:'#a9c79a',2:'#bcd8a8',3:'#c4dcae',4:'#b3c9a6',5:'#b8d3a4',6:'#c9d4a0',7:'#c2d6a6'};
+    for(let i=0;i<n;i++){const kind=dv.getUint8(p),nr=dv.getUint8(p+1);p+=2;c.beginPath();for(let r=0;r<nr;r++){const np=dv.getUint32(p,true);p+=4;for(let j=0;j<np;j++){const x=dv.getInt16(p,true)/2,z=dv.getInt16(p+2,true)/2;p+=4;j?c.lineTo(mx(x),mz(z)):c.moveTo(mx(x),mz(z))}c.closePath()}c.fillStyle=col[kind]||'#bcd8a8';c.fill('evenodd')}}
+  const W={1:2.2,2:1.8,3:1.4,4:1.1,5:.6,6:.5,7:.35,8:.5};const CL={1:'#f0b36b',2:'#f5cf8a',3:'#ffffff',4:'#ffffff',5:'#ffffff',6:'#ffffff',7:'#fbfaf6',8:'#efe6d6'};
+  for(let t=0;t<TX*TZ;t++){const [cx,cz]=tCen(t),dv=RD.dv;let p=RD.base+RD.off[t];const n=dv.getUint32(p,true);p+=4;
+    for(let r=0;r<n;r++){const typ=dv.getUint8(p),np=dv.getUint16(p+4,true);p+=6;if(typ>8){p+=np*4;continue}c.beginPath();for(let q=0;q<np;q++){const x=cx+dv.getInt16(p,true)/10,z=cz+dv.getInt16(p+2,true)/10;p+=4;q?c.lineTo(mx(x),mz(z)):c.moveTo(mx(x),mz(z))}
+      c.strokeStyle=typ<=5?'#cfc6b6':'#ddd5c6';c.lineWidth=W[typ]+.8;c.stroke();c.strokeStyle=CL[typ];c.lineWidth=W[typ];c.stroke()}
+    if(t%300===0)await new Promise(r=>setTimeout(r,0))}
+  for(const [ref,L0] of Object.entries(META.lines)){c.beginPath();L0.s.forEach((i,k)=>{const s=META.stations[i];k?c.lineTo(mx(s.x),mz(s.y??s.z)):c.moveTo(mx(s.x),mz(s.z))});c.strokeStyle=L0.c||'#888';c.lineWidth=2.5;c.globalAlpha=.75;c.stroke();c.globalAlpha=1}
+  miniDirty=true}
+let miniDirty=true;
+function drawMini(){const c=$('miniC').getContext('2d'),W=420,sc=1.1/MS;// 1 Pixel ≈ 1,1 m·…
+  c.save();c.fillStyle='#e9e4da';c.fillRect(0,0,W,W);c.translate(W/2,W/2);c.rotate(yaw+Math.PI);c.scale(3.2,3.2);c.translate(-mx(P.x),-mz(P.z));c.imageSmoothingEnabled=true;c.drawImage(cityMap,0,0);
+  const dot=(x,z,r,f)=>{c.beginPath();c.arc(mx(x),mz(z),r,0,7);c.fillStyle=f;c.fill()};
+  for(const p of PL)dot(PLXZ[p[0]][0],PLXZ[p[0]][1],2.2,A.learned&&K.filter(k=>k.at.includes(p[0])).every(k=>A.learned[k[0]])?'#2e8b57':'#7a6f64');
+  for(const s of META.stations){c.fillStyle='#1f5fbf';c.fillRect(mx(s.x)-1.2,mz(s.z)-1.2,2.4,2.4)}
+  dot(A.x,A.z,3.2,'#c0392b');c.restore();
+  // KI-Richtung am Rand
+  const dx=A.x-P.x,dz=A.z-P.z,d=Math.hypot(dx,dz);if(d*3.2*MS>W/2-10){const ang=Math.atan2(dz,dx)+yaw+Math.PI,r=W/2-16;c.beginPath();c.arc(W/2+Math.cos(ang)*r,W/2+Math.sin(ang)*r,9,0,7);c.fillStyle='#c0392b';c.fill();c.fillStyle='#fff';c.font='bold 11px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText('KI',W/2+Math.cos(ang)*r,W/2+Math.sin(ang)*r)}
+  c.fillStyle='#1f6fd1';c.beginPath();c.moveTo(W/2,W/2-10);c.lineTo(W/2+7,W/2+8);c.lineTo(W/2,W/2+4);c.lineTo(W/2-7,W/2+8);c.closePath();c.fill();c.strokeStyle='#fff';c.lineWidth=2;c.stroke()}
+function drawBig(){const cv=$('bigC'),c=cv.getContext('2d');cv.width=MAPW;cv.height=MAPH;c.drawImage(cityMap,0,0);
+  c.font='bold 13px system-ui';c.textAlign='center';
+  for(const p of PL){const x=mx(PLXZ[p[0]][0]),y=mz(PLXZ[p[0]][1]);c.beginPath();c.arc(x,y,4.5,0,7);c.fillStyle=A.known[p[0]]?'#2e8b57':'#a59a8e';c.fill();c.strokeStyle='#fff';c.lineWidth=1.5;c.stroke();if(A.known[p[0]]){c.fillStyle='rgba(31,27,23,.75)';c.fillText(p[1],x,y-8)}}
+  const x=mx(A.x),y=mz(A.z);c.beginPath();c.arc(x,y,7,0,7);c.fillStyle='#c0392b';c.fill();c.fillStyle='#fff';c.font='bold 8px system-ui';c.fillText('KI',x,y+3);
+  c.save();c.translate(mx(P.x),mz(P.z));c.rotate(-PLY.rotation.y+Math.PI);c.fillStyle='#1f6fd1';c.beginPath();c.moveTo(0,-11);c.lineTo(8,8);c.lineTo(0,3);c.lineTo(-8,8);c.closePath();c.fill();c.strokeStyle='#fff';c.lineWidth=2;c.stroke();c.restore()}
+$('bigC').addEventListener('click',e=>{const r=e.target.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*MAPW/MS+MB[0],z=(e.clientY-r.top)/r.height*MAPH/MS+MB[1];closeAll();teleport(x,z)});
+
+// =================== Straßennamen, Orte, Beschriftungen ===================
+function curStreet(x,z){const t=tiles.get(tIdx(x,z));if(!t)return'';let best='',bd=22;for(const r of t.roads){if(!r.name)continue;const xs=r.xs,zs=r.zs;for(let i=1;i<xs.length;i++){const ax=xs[i-1],az=zs[i-1],dx=xs[i]-ax,dz=zs[i]-az,l2=dx*dx+dz*dz;if(!l2)continue;const u=clamp(((x-ax)*dx+(z-az)*dz)/l2,0,1),d=Math.hypot(x-ax-dx*u,z-az-dz*u);if(d<bd){bd=d;best=r.name}}}return best}
+const labels=$('labels'),labPool=[];const v3=new THREE.Vector3();
+function project(x,y,z){v3.set(x,y,z).project(camera);return v3.z<1&&v3.z>-1?[(v3.x+1)/2*innerWidth,(1-v3.y)/2*innerHeight]:null}
+function drawLabels(now){let i=0;const use=(cls,html,x,y)=>{let e=labPool[i];if(!e){e=document.createElement('div');labels.appendChild(e);labPool.push(e)}e.className=cls;if(e._h!==html){e.innerHTML=html;e._h=html}e.style.left=x+'px';e.style.top=y+'px';e.style.display='block';i++};
+  for(const p of PL){const [x,z]=PLXZ[p[0]],d=Math.hypot(x-P.x,z-P.z);if(d>900)continue;const s=project(x,Math.min(60,22+d*.03),z);if(s)use('lab',esc(p[1])+' <span style="opacity:.7">'+fmtD(d)+'</span>',s[0],s[1])}
+  const da=Math.hypot(A.x-P.x,A.z-P.z);if(!A.riding){const s=project(A.x,2.4,A.z);if(s&&da<600){if(bubble&&now-bubble.t<6000&&da<120)use('bub',esc(bubble.x),s[0],s[1]-4);else use('lab ki','KI',s[0],s[1])}}
+  for(;i<labPool.length;i++)labPool[i].style.display='none'}
+function placeCard(){const pid=placeHere(P.x,P.z,110),c=$('card');if(!pid){c.style.display='none';return}const p=PL[PI[pid]],ks=K.filter(k=>k.at.includes(pid));
+  if(!S.visited[pid]){S.visited[pid]=dayN()+1}
+  c.innerHTML='<h3>'+esc(p[1])+'</h3><div class="s" style="color:var(--mute)">'+(openAt(pid,S.h)?'geöffnet':'geschlossen')+' · '+(p[4]===0&&p[5]===24?'immer offen':p[4]+'–'+p[5]+' Uhr')+(p[7]?' · Ladestation':'')+'</div>'+
+    '<div style="margin-top:6px">Hier kann die KI lernen: '+ks.map(k=>A.learned[k[0]]?'<span style="color:#2e8b57">✓ '+esc(k[1])+'</span>':esc(k[1])).join(', ')+'</div>'+(A.follow?'<div style="margin-top:4px;color:#c0392b">Die KI ist bei dir und lernt hier mit.</div>':'');c.style.display='block'}
+
+// =================== Licht & Tageszeit ===================
+const SKY=[[0,'#0e1630'],[5,'#1d2a52'],[6.5,'#f0a36e'],[8,'#a9cbe8'],[17,'#a9cbe8'],[18.5,'#f2955f'],[20,'#26335f'],[24,'#0e1630']].map(([h,c])=>[h,new THREE.Color(c)]);
+const skyC=new THREE.Color();
+function light(){const h=hod();for(let i=1;i<SKY.length;i++)if(h<=SKY[i][0]){const [h0,c0]=SKY[i-1],[h1,c1]=SKY[i];skyC.copy(c0).lerp(c1,(h-h0)/(h1-h0));break}
+  scene.background=skyC;scene.fog.color.copy(skyC);const el=Math.sin((h-6.3)/11.7*Math.PI),day=clamp(el*1.6,0,1);
+  sun.intensity=.15+day*.75;hemi.intensity=.35+day*.6;sun.position.set(Math.cos((h-12)/12*Math.PI)*-600,Math.max(80,el*900),300);wallMat.emissiveIntensity=(1-day)*.9}
+
+// =================== Start ===================
+setLoad(90,'Fast geschafft …');
+updateTiles(P.x,P.z,1e9);if(blocked(P.x,P.z))[P.x,P.z]=freeSpot(P.x,P.z);
+catchUp();
+$('load').style.display='none';drawCity();
+if(!A.log.length){think('…');setTimeout(()=>think('…hell.'),2500)}
+let last=performance.now(),acc={hud:0,mini:0,save:0,street:0,tiles:0};
+function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;
+  if(!document.querySelector('.ov.on')){movePlayer(dt);
+    // Spielzeit & KI
+    let gh=dt*S.rate/3600;while(gh>0){const s=Math.min(.02,gh);aiStep(s);gh-=s}
+    if(A.follow)followAI(dt)}
+  // Kacheln nachladen
+  if(now-acc.tiles>120){updateTiles(P.x,P.z,8);acc.tiles=now}
+  // Kamera
+  let cd=dist;if(dist<40){const sx=Math.sin(yaw)*Math.cos(pitch),sz=Math.cos(yaw)*Math.cos(pitch);for(let r=1;r<dist;r+=.7){if(1.6+Math.sin(pitch)*r<30&&blocked(P.x+sx*r,P.z+sz*r)){cd=Math.max(1.2,r-.6);break}}}
+  const cx=P.x+Math.sin(yaw)*Math.cos(pitch)*cd,cz=P.z+Math.cos(yaw)*Math.cos(pitch)*cd,cy=1.6+Math.sin(pitch)*cd;camera.position.set(cx,Math.max(.8,cy),cz);camera.lookAt(P.x,1.5,P.z);
+  scene.fog.far=Math.max(1150,dist*2.2);scene.fog.near=Math.max(250,dist*.8);
+  // KI-Figur
+  AIM.visible=!A.riding;AIM.position.set(A.x,0,A.z);if(A.rot!=null){let d=A.rot-AIM.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));AIM.rotation.y+=d*Math.min(1,dt*8)}
+  const walking=!!(A.trip&&A.trip.legs[A.trip.i]&&A.trip.legs[A.trip.i].m==='walk')||fMoving;const ph=now/180*(walking?1:0);AIM.userData.legs[0].rotation.x=walking?Math.sin(ph)*.5:0;AIM.userData.legs[1].rotation.x=walking?-Math.sin(ph)*.5:0;
+  AIM.userData.tip.material.color.setHex(A.act&&A.act.kind==='charge'?(Math.sin(now/200)>0?0xffe14a:0x553300):0xff5544);
+  if(wheel)wheel.rotation.z=now/60000;
+  light();renderer.render(scene,camera);drawLabels(now);
+  if(now-acc.hud>250){hud();acc.hud=now;nearSt=null;for(const s of META.stations)if(Math.hypot(s.x-P.x,s.z-P.z)<35){nearSt=s;break}
+    const pr=$('prompt');if(now<toastT){}else if(Math.hypot(P.x-A.x,P.z-A.z)<8&&!A.riding){pr.textContent=(touch?'E':'E')+': Mit der KI reden';pr.style.display='block'}else if(nearSt){pr.textContent='E: U-Bahn fahren ('+nearSt.n+(nearSt.l.length?' · '+nearSt.l.join(', '):'')+')';pr.style.display='block'}else pr.style.display='none';placeCard()}
+  if(now-acc.street>500){const s=curStreet(P.x,P.z),e=$('street');e.textContent=s;e.style.display=s?'block':'none';acc.street=now}
+  if(now-acc.mini>150){drawMini();acc.mini=now}
+  if(now-acc.save>5000){P.yaw=yaw;save();acc.save=now}
+  requestAnimationFrame(loop)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){P.yaw=yaw;save()}});
+requestAnimationFrame(loop);
+window.__G={S:()=>S,A:()=>A,tiles:()=>tiles.size,P:()=>P,step:h=>{for(let t=0;t<h;t+=.02)aiStep(.02)},cam:(d,pp,y)=>{dist=d;pitch=pp;if(y!=null)yaw=y}};
+})();
+</script>
+</body>
+</html>
