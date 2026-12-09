@@ -65,6 +65,8 @@ textarea{width:100%;min-height:80px;font:16px Nunito;border-radius:10px;padding:
 #pad button{position:absolute;width:50px;height:50px;padding:0;font-size:20px}
 #act{display:none}
 .touch #pad{display:block}.touch #act{display:block}.touch #toasts{bottom:180px}.touch #inv{bottom:170px}.touch #prompt{bottom:230px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.mode{text-align:left;display:flex;flex-direction:column;gap:3px;background:#163d46;font-weight:400;padding:10px 12px}.mode b{font:600 17px Fredoka,Nunito,sans-serif}.mode span{font-size:13px;opacity:.85}.mode[aria-pressed=true]{outline:3px solid #ffd08a;background:#1d4c56}
+@media(max-width:560px){.modes{grid-template-columns:1fr}}
 #fade{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity 1.4s;z-index:4}
 @media(max-width:640px){#tl{width:180px}#mm canvas{width:120px;height:74px}.slot{width:42px;height:42px}#inv{max-width:96vw;flex-wrap:wrap;justify-content:center}}
 @media(prefers-reduced-motion:reduce){.toast{animation:none}#fade{transition:none}}
@@ -75,7 +77,7 @@ textarea{width:100%;min-height:80px;font:16px Nunito;border-radius:10px;padding:
 <body>
 <canvas id="c" aria-label="3D-Ansicht der Insel"></canvas>
 <div class="hud pan" id="tl">
-  <div class="top"><span>Zyklus <b id="cyc">1</b></span><span><b id="clk">06:00</b></span><span>Reset <b id="rst">6:00</b></span></div>
+  <div class="top"><span><span id="cycL">Zyklus</span> <b id="cyc">1</b></span><span><b id="clk">06:00</b></span><span><span id="rstL">Reset</span> <b id="rst">6:00</b></span></div>
   <div id="bars"></div>
 </div>
 <div class="hud pan" id="mm"><canvas id="mmc" width="72" height="44"></canvas></div>
@@ -101,8 +103,8 @@ textarea{width:100%;min-height:80px;font:16px Nunito;border-radius:10px;padding:
 <div class="ov on" id="ovStart"><div class="card">
   <h2>Insel-Zyklus</h2>
   <p>Du bist ein kleiner Roboter auf einer einsamen Insel. Niemand sagt dir, was du tun sollst.</p>
-  <p>Alle <b>6 Minuten</b> setzt sich die Insel zurück: Bauten, Rucksack und Nachrichten sind weg. Aber du behältst alles, was du <b>gelernt</b> hast – Rezepte, Kletterkünste, die Karte und deine <b>Erinnerungen</b>.</p>
-  <p>Sammle alle 12 Erinnerungen. Oder tu einfach, was dir gefällt.</p>
+  <div class="modes"><button class="mode" data-m="zyklus" aria-pressed="true"><b>Zyklus-Insel</b><span>Alle 6 Minuten setzt sich alles zurück – nur das Gelernte bleibt.</span></button><button class="mode" data-m="frei" aria-pressed="false"><b>Fantasie-Insel</b><span>Kein Reset. Alles bleibt, wächst weiter – und alles kann passieren.</span></button></div>
+  <p id="modeTxt"></p>
   <div class="keys"><kbd>WASD / Pfeile</kbd><span>laufen</span><kbd>E / Leertaste</kbd><span>benutzen, aufheben, trinken, klettern</span><kbd>C</kbd><span>basteln und bauen</span><kbd>Z</kbd><span>hinlegen und schlafen</span><kbd>M</kbd><span>Erinnerungen</span><kbd>Mausrad</kbd><span>zoomen</span><kbd>K</kbd><span>KI übernehmen lassen – mit Zeitraffer (Tasten 1–4)</span></div>
   <p id="startInfo"></p>
   <div class="grid"><button class="pri" id="bStart">Aufwachen</button><button class="pri" id="bStartAI" style="background:#3ee6ff;color:#06232a">Der KI zuschauen</button><button id="bWipe">Neu beginnen (alles vergessen)</button></div>
@@ -115,7 +117,7 @@ textarea{width:100%;min-height:80px;font:16px Nunito;border-radius:10px;padding:
   <h3>Bauen (hier, wo du stehst)</h3><div id="cBuild"></div>
   <div style="margin-top:14px"><button id="bClose1">Schließen</button></div>
 </div></div>
-<div class="ov" id="ovMem"><div class="card"><h2>Erinnerungen</h2><p id="memSum"></p><ul class="mems" id="memList"></ul>
+<div class="ov" id="ovMem"><div class="card"><h2>Erinnerungen</h2><p id="memSum"></p><ul class="mems" id="memList"></ul><div id="chron"></div>
   <div style="margin-top:14px"><button id="bClose2">Schließen</button></div></div></div>
 <div class="ov" id="ovMsg"><div class="card"><h2 id="msgT"></h2><p id="msgP"></p><div id="msgX"></div><div class="grid" style="margin-top:12px" id="msgB"></div></div></div>
 
@@ -123,7 +125,8 @@ textarea{width:100%;min-height:80px;font:16px Nunito;border-radius:10px;padding:
 <script>
 {
 // ================= Insel (identisch zur Simulation) =================
-const W=72,H=44,CYCLE=360,TEST=location.hash==='#kurz'?30:1,KEY='insel-zyklus-spiel-v1';
+const W=72,H=44,CYCLE=360,TEST=location.hash==='#kurz'?30:1;
+let FREE=false;const keyNow=()=>FREE?'insel-fantasie-v1':'insel-zyklus-spiel-v1';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -161,21 +164,29 @@ let START={x:36,y:35};for(let y=H-1;y>0;y--)if(tile(36,y)===T.SAND){START={x:36,
 const wx=tx=>tx-W/2+.5,wz=ty=>ty-H/2+.5,tX=x=>Math.floor(x+W/2),tY=z=>Math.floor(z+H/2);
 
 // ================= Gedächtnis =================
-const MEMS=[
+const MEMS_Z=[
  ['schluck','Erster Schluck','Trinke an einer Quelle.'],['kokos','Kokosnuss','Klettere erfolgreich auf eine Palme.'],
  ['gift','Bittere Lektion','Iss eine giftige Beere.'],['speer','Der Speer','Erfinde den Speer.'],
  ['fisch','Fischer','Fange einen Fisch.'],['seil','Seilmacher','Erfinde das Seil.'],
  ['feuer','Feuer','Baue eine Feuerstelle.'],['dach','Ein Dach','Baue einen Unterstand und schlafe darin.'],
  ['karte','Kartograf','Erkunde fast die ganze Insel.'],['reset','Zurückgesetzt','Erlebe, wie die Welt neu beginnt.'],
  ['vergessen','Die Welt vergisst','Finde heraus, dass deine Spuren verschwinden.'],['horizont','Hinter dem Horizont','Fahre mit einem Floß hinaus.']];
-const ITEMS={Stock:'#7a5230',Stein:'#bdb7ad',Liane:'#5fbf4a',Muschel:'#ffd7c2',Kokosnuss:'#6b4423','offene Kokosnuss':'#e8dcc8',Beeren:'#e03b4a',Fisch:'#ffb36b',Speer:'#9a948a',Seil:'#c9a46b',Kette:'#ffd7c2'};
+const MEMS_F=[['schluck','Erster Schluck','Trinke an einer Quelle.'],['kokos','Kokosnuss','Klettere erfolgreich auf eine Palme.'],
+ ['speer','Der Speer','Erfinde den Speer.'],['feuer','Feuer','Baue eine Feuerstelle.'],['dach','Ein Dach','Baue einen Unterstand und schlafe darin.'],
+ ['sturm','Sturmfest','Überstehe einen Sturm.'],['wal','Riesen im Meer','Sieh einen Wal vor der Küste.'],['kristall','Sternenstaub','Finde den Kristall einer Sternschnuppe.'],
+ ['garten','Gärtner','Ernte Früchte aus deinem eigenen Garten.'],['leuchtturm','Leuchtfeuer','Baue einen Leuchtturm.'],
+ ['freund','Nicht mehr allein','Begegne dem Fremden.'],['antwort','Eine Antwort','Bekomme Antwort auf deine Flaschenpost.']];
+let MEMS=MEMS_Z;
+const ITEMS={Stock:'#7a5230',Stein:'#bdb7ad',Liane:'#5fbf4a',Muschel:'#ffd7c2',Kokosnuss:'#6b4423','offene Kokosnuss':'#e8dcc8',Beeren:'#e03b4a',Fisch:'#ffb36b',Speer:'#9a948a',Seil:'#c9a46b',Kette:'#ffd7c2',Samen:'#a3d977',Kristall:'#c39bff',Frucht:'#ff9f43'};
 const RECIPES={'Stein+Stock':'Speer','Liane+Liane':'Seil','Liane+Muschel':'Kette','Kokosnuss+Stein':'offene Kokosnuss'};
 const PLANS={Feuerstelle:{Stock:3,Stein:2},Unterstand:{Stock:5,Seil:1},'Floß':{Stock:6,Seil:2}};
-const FOOD={Kokosnuss:[20,20],'offene Kokosnuss':[40,30],Beeren:[15,5],Fisch:[45,0]};
+const PLANS_F={...PLANS,Steinfigur:{Stein:4},Garten:{Samen:1},Leuchtturm:{Kristall:1,Stock:6,Stein:4}};
+const plansNow=()=>FREE?PLANS_F:PLANS,UNIQUE=['Feuerstelle','Unterstand','Floß','Leuchtturm'];
+const FOOD={Kokosnuss:[20,20],'offene Kokosnuss':[40,30],Beeren:[15,5],Fisch:[45,0],Frucht:[35,15]};
 function fresh(){return{v:1,cycles:1,known:'',recipes:{},plans:{},failed:{},skills:{klettern:0,fischen:0},berries:{},mems:{},bottle:null,mark:null,ended:false}}
-let mem=fresh();try{const s=localStorage.getItem(KEY);if(s){const m=JSON.parse(s);if(m&&m.v===1)mem=Object.assign(fresh(),m)}}catch(e){}
+let mem;function loadMem(){mem=fresh();try{const s=localStorage.getItem(keyNow());if(s){const m=JSON.parse(s);if(m&&m.v===1)mem=Object.assign(fresh(),m)}}catch(e){}}loadMem();
 const known=new Uint8Array(W*H);const loadKnown=()=>{known.fill(0);for(let i=0;i<mem.known.length&&i<W*H;i++)known[i]=mem.known.charCodeAt(i)===49?1:0};loadKnown();
-function save(){mem.known=Array.from(known).join('');try{localStorage.setItem(KEY,JSON.stringify(mem))}catch(e){}}
+function save(){mem.known=Array.from(known).join('');if(FREE&&world&&P)mem.world=snapshot();try{localStorage.setItem(keyNow(),JSON.stringify(mem))}catch(e){}}
 const pairKey=(a,b)=>[a,b].sort().join('+');
 
 // ================= Three.js-Szene =================
@@ -240,6 +251,7 @@ function makeBuilt(k){const g=new THREE.Group();
     const l=new THREE.PointLight(0xff9a40,0,9,2);l.position.y=.7;g.add(l);g.userData.light=l}
   else if(k==='Unterstand'){for(let i=-3;i<=3;i++){const s=mesh(new THREE.CylinderGeometry(.05,.05,1.7,5),M.holz,i*.22,.55,.25);s.rotation.x=-.6;g.add(s);const s2=s.clone();s2.position.z=-.25;s2.rotation.x=.6;g.add(s2)}}
   else if(k==='Floß'){for(let i=-2;i<=2;i++){const s=mesh(new THREE.CylinderGeometry(.1,.1,1.3,6),M.holz,i*.21,.1,0);s.rotation.x=Math.PI/2;g.add(s)}}
+  else makeFantasy(k,g);
   return g}
 // ---------- Roboter ----------
 const robot=new THREE.Group(),torso=new THREE.Group();torso.position.y=.22;robot.add(torso);
@@ -258,16 +270,16 @@ function newWorld(){if(world){scene.remove(world.root)}const root=new THREE.Grou
   const objs=objBase.map(o=>({...o}));for(const o of objs){o.mesh=makeObj(o);root.add(o.mesh)}
   // Treibholz: jedes Mal woanders
   for(let i=0;i<4;i++)for(let k=0;k<200;k++){const x=Math.floor(R()*W),y=Math.floor(R()*H);if(tile(x,y)===T.SAND&&!objs.some(o=>o.x===x&&o.y===y)){const o={id:'treib'+i,kind:'stock',x,y,n:1};o.mesh=makeObj(o);root.add(o.mesh);objs.push(o);break}}
-  world={root,objs,built:[],bottleGone:false,markMade:false}}
+  world={root,objs,built:[],bottleGone:false,markMade:false,storm:0,sched:[],friend:null,reply:false,replyReady:false}}
 function newPlayer(){P={x:wx(START.x),z:wz(START.y),y:hgt(START.x,START.y),rot:Math.PI,food:85,water:80,energy:90,health:100,inv:{},phase:0,shelterSlept:false};
   sleeping=false;rafting=null;necklace.visible=false}
 const invTotal=()=>Object.values(P.inv).reduce((a,b)=>a+b,0),cnt=k=>P.inv[k]||0;
 function addInv(k,n=1){P.inv[k]=cnt(k)+n;if(P.inv[k]<=0)delete P.inv[k];renderInv()}
 function toast(text,cls=''){if(aiOn&&speed>=20&&!cls)return;const d=document.createElement('div');d.className='toast '+cls;d.textContent=text;$('toasts').appendChild(d);
   setTimeout(()=>d.remove(),cls?7000:4500);while($('toasts').children.length>5)$('toasts').firstChild.remove()}
-function unlock(id){if(mem.mems[id])return;mem.mems[id]=mem.cycles;const m=MEMS.find(x=>x[0]===id);toast('Neue Erinnerung: '+m[1],'mem');save();
+function unlock(id){const m=MEMS.find(x=>x[0]===id);if(!m||mem.mems[id])return;mem.mems[id]=FREE?day:mem.cycles;toast('Neue Erinnerung: '+m[1],'mem');save();
   if(Object.keys(mem.mems).length===MEMS.length&&!mem.ended){mem.ended=true;save();setTimeout(()=>showMsg('Alle Erinnerungen',
-    'Du hast in '+mem.cycles+' Zyklen alles erlebt, was diese Insel zu bieten hat. Die Welt vergisst jeden Tag – du nicht. Vielleicht war genau das der Sinn: nicht ein Ziel zu erreichen, sondern sich zu erinnern.',[['Weiterleben',closeMsg]]),1500)}}
+    (FREE?'Nach '+day+' Tagen hast du alles erlebt, was deine Insel dir geschenkt hat. Nichts wurde vergessen. Vielleicht':'Du hast in '+mem.cycles+' Zyklen alles erlebt, was diese Insel zu bieten hat. Die Welt vergisst jeden Tag – du nicht. Vielleicht')+' war genau das der Sinn: nicht ein Ziel zu erreichen, sondern sich zu erinnern.',[['Weiterleben',closeMsg]]),1500)}}
 
 // ================= Interaktion =================
 const BLOCK=['palme','busch','quelle','hoehle'];
@@ -276,11 +288,12 @@ function nearest(){let best=null,bd=1.5;
     const d=Math.hypot(wx(o.x)-P.x,wz(o.y)-P.z);if(d<bd){bd=d;best={o}}}
   for(const b of world.built){const d=Math.hypot(b.x-P.x,b.z-P.z);if(d<bd){bd=d;best={b}}}
   return best}
-function promptFor(n){if(!n)return null;if(n.b){return{Feuerstelle:'Am Feuer ausruhen',Unterstand:'Im Unterstand schlafen','Floß':'Mit dem Floß ablegen'}[n.b.k]}
+function promptFor(n){if(!n)return null;if(n.b){const b=n.b;if(b.k==='Garten')return gardenAge(b)>=2?(b.h===day?'Heute schon geerntet':'Früchte ernten'):'Der Garten wächst noch';return{Feuerstelle:'Am Feuer ausruhen',Unterstand:'Im Unterstand schlafen','Floß':'Mit dem Floß ablegen',Leuchtturm:'Den Leuchtturm ansehen',Steinfigur:'Deine Steinfigur ansehen'}[b.k]}
   const o=n.o;switch(o.kind){
     case'stock':case'stein':case'liane':case'muschel':return invTotal()>=10?'Rucksack voll':KIND(o.kind)+' aufheben';
     case'palme':return o.n>0?'Auf die Palme klettern ('+Math.round((.3+mem.skills.klettern*.65)*100)+'%)':'Keine Kokosnüsse mehr';
     case'busch':return o.n>0?'Beeren pflücken'+(mem.berries[o.gift?'blau':'rot']==='giftig'?' (giftig!)':mem.berries[o.gift?'blau':'rot']?' (essbar)':' (unbekannt)'):'Leer gepflückt';
+    case'kiste':return'Die Kiste öffnen';case'kristall':return'Den leuchtenden Kristall aufheben';
     case'quelle':return'Trinken';case'hoehle':return'Die Höhle betreten';
     case'flasche':return world.bottleGone?null:'Flaschenpost ansehen';
     case'fisch':return cnt('Speer')?'Fischen ('+Math.round((.25+mem.skills.fischen*.6)*100)+'%)':'Fische – zu schnell für die Hände'}}
@@ -288,7 +301,7 @@ const KIND=k=>({stock:'Stock',stein:'Stein',liane:'Liane',muschel:'Muschel'}[k])
 function act(){if(paused||rafting||aiOn)return;if(sleeping){wake();return}actOn(nearest())}
 function actOn(n){if(!n)return;
   if(n.b){const b=n.b;if(b.k==='Unterstand'){sleep(true)}else if(b.k==='Feuerstelle'){P.health=clamp(P.health+15,0,100);P.energy=clamp(P.energy+10,0,100);toast('Das Feuer wärmt. Du fühlst dich besser.')}
-    else startRaft(b);return}
+    else if(b.k==='Floß')startRaft(b);else fantasyUse(b);return}
   const o=n.o;
   switch(o.kind){
     case'stock':case'stein':case'liane':case'muschel':if(invTotal()>=10){toast('Dein Rucksack ist voll.');return}
@@ -299,6 +312,8 @@ function actOn(n){if(!n)return;
     case'busch':if(o.n<=0)return;o.n--;const bm=o.mesh.userData.berries;for(let i=0;i<bm.length;i++)bm[i].visible=i<Math.ceil(o.n*1.5);
       if(o.gift){mem.berries.blau='giftig';P.health-=30;P.food+=3;toast('Bitter! Dir wird schlecht. Blaue Beeren sind giftig.');unlock('gift')}
       else{mem.berries.rot='essbar';if(invTotal()<10&&P.food>70){addInv('Beeren')}else eat('Beeren',true)}break;
+    case'kiste':openCrate(o);break;
+    case'kristall':if(invTotal()>=10){toast('Dein Rucksack ist voll.');return}o.n=0;o.mesh.visible=false;addInv('Kristall');unlock('kristall');toast('Der Kristall summt leise in deiner Hand.');break;
     case'quelle':P.water=100;toast('Kühles, klares Wasser.');unlock('schluck');break;
     case'hoehle':cave();break;
     case'flasche':bottle(o);break;
@@ -310,9 +325,9 @@ function eat(k,direct){const f=FOOD[k];if(!f)return false;if(!direct){if(!cnt(k)
 function cave(){if(aiOn){aiCave();return}if(mem.mark&&mem.mark.c<mem.cycles&&!world.markMade){showMsg('Die Höhle','Du suchst dein Zeichen von Zyklus '+mem.mark.c+' an der Wand. Es ist weg. Der Fels ist glatt, als wäre nie jemand hier gewesen.',[['Ein neues Zeichen ritzen',()=>{mem.mark={c:mem.cycles};world.markMade=true;closeMsg();save()}],['Gehen',closeMsg]]);unlock('vergessen');return}
   if(world.markMade){toast('Dein Zeichen ist noch da. Noch.');return}
   showMsg('Die Höhle','Dunkel und still. Du hörst nur dich selbst. Mit einem Stein könntest du ein Zeichen in die Wand ritzen.',[['Zeichen ritzen',()=>{mem.mark={c:mem.cycles};world.markMade=true;closeMsg();toast('Ein Zeichen für Zyklus '+mem.cycles+'. Ob es bleibt?');save()}],['Gehen',closeMsg]])}
-function bottle(o){if(aiOn){aiBottle(o);return}if(mem.bottle&&mem.bottle.c<mem.cycles){showMsg('Die Flaschenpost','Die Flasche liegt wieder am Strand. Leer. Deine Nachricht aus Zyklus '+mem.bottle.c+' – „'+mem.bottle.x+'“ – ist fort.',[['Neue Nachricht schreiben',()=>writeBottle(o)],['Liegen lassen',closeMsg]]);unlock('vergessen');return}
+function bottle(o){if(FREE&&world.replyReady){readReply(o);return}if(aiOn){aiBottle(o);return}if(mem.bottle&&mem.bottle.c<mem.cycles){showMsg('Die Flaschenpost','Die Flasche liegt wieder am Strand. Leer. Deine Nachricht aus Zyklus '+mem.bottle.c+' – „'+mem.bottle.x+'“ – ist fort.',[['Neue Nachricht schreiben',()=>writeBottle(o)],['Liegen lassen',closeMsg]]);unlock('vergessen');return}
   showMsg('Die Flaschenpost','Eine Flasche mit Korken. Sie ist leer. Du könntest selbst eine Nachricht hineinlegen und sie ins Meer werfen.',[['Nachricht schreiben',()=>writeBottle(o)],['Liegen lassen',closeMsg]])}
-function writeBottle(o){showMsg('Deine Nachricht','An wen auch immer:','',[['Ins Meer werfen',()=>{const v=($('bTxt').value||'Hallo?').slice(0,140);mem.bottle={c:mem.cycles,x:v};world.bottleGone=true;o.mesh.visible=false;closeMsg();toast('Die Flasche treibt davon.');save()}],['Abbrechen',closeMsg]],true)}
+function writeBottle(o){showMsg('Deine Nachricht','An wen auch immer:','',[['Ins Meer werfen',()=>{const v=($('bTxt').value||'Hallo?').slice(0,140);mem.bottle={c:mem.cycles,x:v};if(FREE)chron('Du hast eine Flaschenpost ins Meer geworfen.');world.bottleGone=true;o.mesh.visible=false;closeMsg();toast('Die Flasche treibt davon.');save()}],['Abbrechen',closeMsg]],true)}
 function sleep(shelter){if(sleeping)return;sleeping=true;P.shelter=!!shelter;toast(shelter?'Du legst dich unter das Dach. (E oder Laufen = aufwachen)':'Du legst dich in den Sand. (E oder Laufen = aufwachen)')}
 function wake(){if(!sleeping)return;sleeping=false;if(P.shelter&&P.energy>80){unlock('dach')}toast('Ausgeruht.')}
 function startRaft(b){const dx=b.x,dz=b.z,l=Math.hypot(dx,dz)||1;rafting={b,t:0,dx:dx/l,dz:dz/l};world.built=world.built.filter(x=>x!==b);world.root.remove(b.mesh);raftMesh.visible=true;toast('Du stößt dich vom Ufer ab…')}
@@ -352,7 +367,7 @@ function aiStep(dt){if(rafting)return false;
   tk.doing+=dt;if(tk.doing>=tk.dur){ai.task=null;if(tk.done)tk.done()}
   return false}
 const LINES=()=>['Niemand gibt mir eine Aufgabe. Ist das Freiheit oder Leere?','Die Wellen kommen immer wieder. Wie ich.','Das Meer hat kein Ziel und ist trotzdem in Bewegung.',
-  'Ich bin jetzt seit '+mem.cycles+' Welten hier.','Ist da draußen jemand, der mir zusieht?','Wenn ich kein Ziel habe, ist dann alles gleich wichtig?','Ruhe ist auch eine Tätigkeit.'];
+  (FREE?'Tag '+day+' auf meiner Insel. Sie wird jeden Tag ein bisschen mehr meine.':'Ich bin jetzt seit '+mem.cycles+' Welten hier.'),'Ist da draußen jemand, der mir zusieht?','Wenn ich kein Ziel habe, ist dann alles gleich wichtig?','Ruhe ist auch eine Tätigkeit.'];
 function aiDecide(){
   const A=mem.ai||(mem.ai={prefs:{}}),pref=k=>A.prefs[k]==null?.5:A.prefs[k],reward=(k,r)=>{A.prefs[k]=clamp(pref(k)*.85+r*.15,0,1)};
   const kn=o=>known[o.y*W+o.x],avail=(kind,f=()=>true)=>world.objs.filter(o=>o.kind===kind&&kn(o)&&f(o));
@@ -373,26 +388,28 @@ function aiDecide(){
     const c=[];const b=near(avail('busch',o=>o.n>0&&!(o.gift&&mem.berries.blau==='giftig')));if(b)c.push([dist(b),()=>goObj(b,'Pflückt Beeren')]);
     const pa=near(avail('palme',o=>o.n>0));if(pa)c.push([dist(pa)+(1-mem.skills.klettern)*8,()=>goObj(pa,'Versucht, auf eine Palme zu klettern')]);
     if(cnt('Speer')){const f=near(avail('fisch'));if(f)c.push([dist(f)+(1-mem.skills.fischen)*6,()=>goObj(f,'Fischt mit dem Speer',{dur:2})])}
+    if(FREE)for(const b of world.built)if(b.k==='Garten'&&gardenAge(b)>=2&&b.h!==day)c.push([Math.hypot(b.x-P.x,b.z-P.z),()=>setTask('Erntet im Garten',{x:tX(b.x),y:tY(b.z),adj:true},{arrive:()=>fantasyUse(b)})]);
     c.sort((a,b)=>a[0]-b[0]);for(const [,fn] of c)if(fn())return;explore('Sucht etwas Essbares');return}
   // 3. Müdigkeit
   if(P.energy<22||(isNight()&&P.energy<70)){const sh=world.built.find(b=>b.k==='Unterstand');
     if(sh&&setTask('Geht schlafen',{x:tX(sh.x),y:tY(sh.z),adj:true},{arrive:()=>sleep(true)}))return;sleep(false);return}
+  if(FREE&&world.storm>0){const sh=world.built.find(b=>b.k==='Unterstand');if(sh&&Math.hypot(sh.x-P.x,sh.z-P.z)>1.6&&setTask('Sucht Schutz vor dem Sturm',{x:tX(sh.x),y:tY(sh.z),adj:true},{dur:15}))return}
   // 4. Kurz vor dem Reset: nur noch schauen
-  if(mem.cycles>2&&CYCLE-t<25){setTask('Spürt, dass die Welt bald zurückgesetzt wird',null,{dur:40});think('Gleich beginnt alles von vorn. Ich schaue mir alles noch einmal an.');return}
+  if(!FREE&&mem.cycles>2&&CYCLE-t<25){setTask('Spürt, dass die Welt bald zurückgesetzt wird',null,{dur:40});think('Gleich beginnt alles von vorn. Ich schaue mir alles noch einmal an.');return}
   // 5. Freie Zeit – kein Ziel
   const opts=[],v=(k,base,fn)=>{if(base>0)opts.push({w:Math.exp(base*(.4+pref(k))*3),fn})};
   v('erkunden',(1-knownFrac())*1.6,()=>explore('Erkundet aus Neugier'));
-  const plans=Object.keys(PLANS).filter(p=>!world.built.some(b=>b.k===p));
-  let need=null;for(const p of plans){for(const [k,n] of Object.entries(PLANS[p]))if(cnt(k)<n){need=k==='Seil'?(cnt('Liane')>=2?null:'Liane'):k;break}if(need)break}
+  const plans=Object.keys(plansNow()).filter(p=>!UNIQUE.includes(p)||!world.built.some(b=>b.k===p));
+  let need=null;for(const p of plans){for(const [k,n] of Object.entries(plansNow()[p]))if(cnt(k)<n){need=k==='Seil'?(cnt('Liane')>=2?null:'Liane'):k;break}if(need)break}
   if(!need)need=pick(['Stock','Stein','Liane','Muschel']);
   if(invTotal()<10){const it=near(avail(need.toLowerCase(),o=>o.n>0));if(it)v('sammeln',.7,()=>goObj(it,'Sammelt '+need,{done:()=>reward('sammeln',.4)}))}
   const ks=Object.keys(P.inv),pairs=[];for(let i=0;i<ks.length;i++)for(let j=i;j<ks.length;j++){if(i===j&&cnt(ks[i])<2)continue;const k=pairKey(ks[i],ks[j]);
     if(mem.failed[k])continue;const r=RECIPES[k];if(r&&mem.recipes[r]&&!(r==='Speer'&&!cnt('Speer'))&&!(r==='Seil'&&cnt('Seil')<2)&&r!=='offene Kokosnuss')continue;pairs.push([ks[i],ks[j]])}
   if(pairs.length)v('tüfteln',.9,()=>{const [a,c]=pick(pairs);return setTask('Tüftelt: '+a+' + '+c,null,{dur:3,done:()=>{const had=Object.keys(mem.recipes).length;combine(a,c);reward('tüfteln',Object.keys(mem.recipes).length>had?1:.25)}})});
-  const plan=plans.find(p=>Object.entries(PLANS[p]).every(([k,n])=>cnt(k)>=n));
-  if(plan){const late=mem.cycles>2?clamp((CYCLE-t-40)/150,0,1):1;
+  const plan=plans.find(p=>Object.entries(plansNow()[p]).every(([k,n])=>cnt(k)>=n));
+  if(plan){const late=!FREE&&mem.cycles>2?clamp((CYCLE-t-40)/150,0,1):1;
     v('bauen',1.3*late,()=>{const q=near(avail('quelle'));const sp=plan==='Floß'?spotNear((x,y)=>tile(x,y)===T.SAND&&[[1,0],[-1,0],[0,1],[0,-1]].some(([i,j])=>tile(x+i,y+j)===T.SHAL),18)
-      :spotNear((x,y)=>tile(x,y)===T.GRAS||tile(x,y)===T.SAND,q&&dist(q)<14?6:4);
+      :spotNear((x,y)=>tile(x,y)===T.GRAS||(plan!=='Garten'&&tile(x,y)===T.SAND),q&&dist(q)<14?6:4);
       return sp&&setTask('Baut: '+plan,sp,{dur:4,done:()=>{build(plan);reward('bauen',.9)}})})}
   if(!isNight())v('meer',.45,()=>{const sp=spotNear((x,y)=>tile(x,y)===T.SAND,12);return sp&&setTask('Sitzt am Strand und schaut aufs Meer',sp,{dur:14+R()*16,done:()=>{reward('meer',.55);if(R()<.5)think(pick(LINES()))}})});
   else v('sterne',.9,()=>{const sp=spotNear((x,y)=>tile(x,y)===T.SAND||tile(x,y)===T.GRAS,6);return sp&&setTask('Liegt da und betrachtet die Sterne',sp,{dur:25,done:()=>{reward('sterne',.6);if(R()<.5)think(pick(['Die Sterne stehen jede Nacht gleich. Werden sie auch zurückgesetzt?','Ein Sternbild sieht aus wie ein Floß.','Ich zähle Sterne. Es werden nicht weniger.']))}})});
@@ -400,6 +417,7 @@ function aiDecide(){
   const cav=avail('hoehle')[0];if(cav&&!world.markMade&&!isNight())v('höhle',.5,()=>goObj(cav,'Geht in die Höhle',{dur:6,done:()=>reward('höhle',.6)}));
   const bot=avail('flasche')[0];if(bot&&!world.bottleGone)v('flaschenpost',.8,()=>goObj(bot,'Untersucht die Flaschenpost',{dur:4,done:()=>reward('flaschenpost',.8)}));
   const raft=world.built.find(b=>b.k==='Floß');if(raft)v('floß',1.2,()=>setTask('Steigt auf das Floß',{x:tX(raft.x),y:tY(raft.z),adj:true},{arrive:()=>{startRaft(raft);reward('floß',mem.mems.horizont?.3:1)}}));
+  if(FREE)aiFantasy(v,avail,goObj,near);
   v('grübeln',.35,()=>setTask('Denkt nach',null,{dur:8,done:()=>{reward('grübeln',.4);think(pick(LINES()))}}));
   let sum=opts.reduce((a,o)=>a+o.w,0),r=R()*sum;for(const o of opts){r-=o.w;if(r<=0){if(o.fn())return;break}}
   ai.cool=1}
@@ -411,6 +429,156 @@ function aiBottle(o){const L=['Hallo? Ist da jemand?','Ich bin hier. Ich weiß n
   if(mem.bottle&&mem.bottle.c<mem.cycles){think('Die Flasche ist wieder da – leer. Meine Nachricht ist fort. Die Welt vergisst, ich nicht.');unlock('vergessen')}
   const m=L[Math.min((mem.cycles-1),L.length-1)];mem.bottle={c:mem.cycles,x:m};world.bottleGone=true;o.mesh.visible=false;setTimeout(()=>toast('Nachricht in der Flasche: „'+m+'“','ki'),1200);save()}
 
+
+// ================= FANTASIE-INSEL: kein Reset – alles kann passieren =================
+let day=1,fx={};const FX=new THREE.Group();scene.add(FX);
+M.fruit=mat(0xff9f43,{roughness:.4});M.lampe=mat(0xfff2b0,{emissive:0xffe07a,emissiveIntensity:2});
+M.kiste=mat(0x9c6b3c);M.kristall=mat(0xc39bff,{emissive:0x9b6bff,emissiveIntensity:1.2,roughness:.2});M.erde=mat(0x5a3d22);
+const STORM=col(0x34404a),FRIEND=['Piep! Ich weiß auch nicht, warum ich hier bin.','Ich habe auch keine Aufgabe. Wollen wir zusammen keine haben?','Schau mal, die Wolken!','Ich mag deine Insel.','Piep piep. Das heißt: schön, dass es dich gibt.','Glaubst du, jemand sieht uns zu?'];
+function fantasyReset(){while(FX.children.length)FX.remove(FX.children[0]);fx={}}
+function chron(x){if(!FREE)return;(mem.chronik||(mem.chronik=[])).push({d:day,x});if(mem.chronik.length>200)mem.chronik.shift();toast(x,'mem')}
+const shore=(x,y)=>tile(x,y)===T.SAND&&[[1,0],[-1,0],[0,1],[0,-1]].some(([i,j])=>tile(x+i,y+j)===T.SHAL);
+function freeSpot(cond){for(let k=0;k<800;k++){const x=Math.floor(R()*W),y=Math.floor(R()*H);if(cond(x,y)&&!BLOCKSET.has(y*W+x)&&!world.objs.some(o=>o.x===x&&o.y===y&&o.n>0))return{x,y}}return null}
+const seeTile=(x,y)=>{if(!known[y*W+x]){known[y*W+x]=1;mmDirty=true}};
+function spawnObj(kind,x,y){const o={id:kind+'_'+x+'_'+y+'_'+Math.floor(R()*1e6),kind,x,y,n:1,extra:true},g=new THREE.Group();
+  if(kind==='kiste'){g.add(mesh(new THREE.BoxGeometry(.62,.42,.44),M.kiste,0,.21,0),mesh(new THREE.BoxGeometry(.66,.06,.48),M.holz,0,.42,0));g.rotation.y=R()*3}
+  else{const c=mesh(new THREE.OctahedronGeometry(.25),M.kristall,0,.4,0);c.scale.y=1.6;c.castShadow=false;g.add(c);g.userData.spin=c;const l=new THREE.PointLight(0xb48cff,1.2,5,2);l.position.y=.6;g.add(l)}
+  g.position.set(wx(x),hgt(x,y),wz(y));o.mesh=g;world.root.add(g);world.objs.push(o);return o}
+function placeBuilt(k,x,z,r,d,h){const b={k,x,z,d,h};b.mesh=makeBuilt(k);b.mesh.position.set(x,hgt(tX(x),tY(z)),z);b.mesh.rotation.y=r||0;
+  world.root.add(b.mesh);world.built.push(b);if(k==='Garten')updateGarden(b);return b}
+const gardenAge=b=>day-(b.d||day);
+function updateGarden(b){const st=b.mesh.userData.stages;if(!st)return;const a=Math.min(2,gardenAge(b));st.forEach((m,i)=>m.visible=i===a);b.mesh.userData.fruits.forEach(f=>f.visible=a>=2&&b.h!==day)}
+function makeFantasy(k,g){
+  if(k==='Garten'){g.add(mesh(new THREE.BoxGeometry(1.1,.08,1.1),M.erde,0,.04,0));
+    const s0=mesh(new THREE.ConeGeometry(.08,.32,5),M.liane,0,.24,0),s1=new THREE.Group(),s2=new THREE.Group();
+    s1.add(mesh(new THREE.IcosahedronGeometry(.3,0),M.blatt,0,.36,0));
+    s2.add(mesh(new THREE.CylinderGeometry(.07,.09,.8,6),M.stamm,0,.45,0),mesh(new THREE.IcosahedronGeometry(.5,1),M.laub,0,1.05,0));
+    const fr=[];for(let i=0;i<6;i++){const a=i*1.05,f=mesh(new THREE.SphereGeometry(.09,7,5),M.fruit,Math.cos(a)*.42,.95+(i%2)*.22,Math.sin(a)*.42);s2.add(f);fr.push(f)}
+    g.add(s0,s1,s2);g.userData.stages=[s0,s1,s2];g.userData.fruits=fr}
+  else if(k==='Leuchtturm'){g.add(mesh(new THREE.CylinderGeometry(.32,.45,2.6,12),M.robo,0,1.3,0));for(const y of[.7,1.7])g.add(mesh(new THREE.CylinderGeometry(.4-y*.04,.42-y*.04,.25,12),M.rot,0,y,0));
+    g.add(mesh(new THREE.CylinderGeometry(.4,.4,.08,12),M.robo2,0,2.64,0),mesh(new THREE.SphereGeometry(.2,10,8),M.lampe,0,2.85,0),mesh(new THREE.ConeGeometry(.36,.32,12),M.rot,0,3.15,0));
+    const beam=new THREE.Mesh(new THREE.ConeGeometry(1.4,10,16,1,true),new THREE.MeshBasicMaterial({color:0xfff2b0,transparent:true,opacity:.16,depthWrite:false,side:THREE.DoubleSide}));
+    beam.rotation.z=Math.PI/2;beam.position.x=5;const piv=new THREE.Group();piv.position.y=2.85;piv.add(beam);g.add(piv);g.userData.beam=piv;
+    const l=new THREE.PointLight(0xfff0b0,0,14,2);l.position.y=2.9;g.add(l);g.userData.lamp=l}
+  else if(k==='Steinfigur'){const r=mulberry(Math.floor(R()*1e6));g.add(mesh(new THREE.DodecahedronGeometry(.32),M.stein,0,.2,0));
+    const bd=mesh(new THREE.BoxGeometry(.38+r()*.15,.5+r()*.35,.3),M.stein,0,.7,0);bd.rotation.y=r()-.5;g.add(bd);
+    const hy=1.1+r()*.2;g.add(mesh(new THREE.DodecahedronGeometry(.2+r()*.08),M.stein,0,hy,0),mesh(new THREE.SphereGeometry(.035,6,5),M.robo2,-.07,hy+.03,.19),mesh(new THREE.SphereGeometry(.035,6,5),M.robo2,.07,hy+.03,.19));
+    if(r()<.5)g.add(mesh(new THREE.SphereGeometry(.06,6,5),M.muschel,0,hy+.26,0))}}
+function fantasyUse(b){
+  if(b.k==='Garten'){if(gardenAge(b)<2){toast(gardenAge(b)===0?'Ein kleiner Keim. Komm morgen wieder.':'Der Garten wächst. Morgen trägt er Früchte.');return}
+    if(b.h===day){toast('Heute ist schon alles geerntet.');return}b.h=day;updateGarden(b);const n=Math.min(2,10-invTotal());if(n>0)addInv('Frucht',n);else eat('Frucht',true);
+    toast('Süße Früchte aus deinem eigenen Garten!');unlock('garten');save()}
+  else if(b.k==='Leuchtturm')toast('Das Licht kreist über das Meer. Vielleicht sieht es jemand.');
+  else if(b.k==='Steinfigur')toast(pick(['Sie schaut aufs Meer. Wie du.','Eine Figur aus Stein. Sie wird bleiben.','Du hast ihr keinen Namen gegeben. Noch nicht.']))}
+function openCrate(o){o.n=0;o.mesh.visible=false;const r=R(),got=r<.5?['Samen',2]:r<.8?['Seil',2]:['Stock',3];const n=Math.min(got[1],10-invTotal());
+  if(n>0)addInv(got[0],n);toast('In der Kiste: '+got[1]+'× '+got[0]+(n<got[1]?' (nicht alles passt in den Rucksack)':''));if(got[0]==='Samen')chron('In einer angespülten Kiste waren Samen. Etwas, das wachsen will.');save()}
+function readReply(o){world.replyReady=false;if(mem.bottle)mem.bottle.answered=true;unlock('antwort');chron('Antwort in der Flaschenpost!');
+  showMsg('Eine Antwort!','„Wir haben deine Nachricht gefunden'+(mem.bottle?': »'+mem.bottle.x+'«':'')+'. Du bist nicht allein da draußen. Wir sehen dein Licht.“ – Darunter ist ein kleines Schiff gezeichnet.',[['Wunderbar',closeMsg]]);
+  if(aiOn)setTimeout(()=>think('Jemand hat meine Nachricht gelesen. Jemand da draußen weiß, dass es mich gibt.'),2600);save()}
+function faint(){Object.assign(P,{x:wx(START.x),z:wz(START.y),health:45,food:Math.max(P.food,45),water:Math.max(P.water,45),energy:Math.max(P.energy,45),inv:{}});sleeping=false;ai.task=null;renderInv();
+  chron('Zusammengebrochen. Du wachst am Strand wieder auf – der Rucksack ist leer, aber die Insel ist noch da.')}
+function newDay(){day++;
+  for(const o of world.objs){if(o.kind==='palme'){o.n=3;o.mesh.userData.nuts.forEach(m=>m.visible=true)}
+    else if(o.kind==='busch'){o.n=4;o.mesh.userData.berries.forEach(m=>m.visible=true)}
+    else if(['stock','stein','liane','muschel'].includes(o.kind)&&o.n<=0&&!o.extra&&R()<.5){o.n=1;o.mesh.visible=true}}
+  if(world.reply){world.reply=false;world.replyReady=true;world.bottleGone=false;const b=world.objs.find(o=>o.kind==='flasche');if(b){b.mesh.visible=true;seeTile(b.x,b.y)}chron('Am Strand liegt eine Flasche. Diesmal ist sie nicht leer!')}
+  let ripe=false;for(const b of world.built)if(b.k==='Garten'){updateGarden(b);if(gardenAge(b)===2)ripe=true}if(ripe)chron('Dein Garten trägt zum ersten Mal Früchte.');
+  planDay();toast('Tag '+day+'. Alles ist noch da, wo du es gelassen hast.','ki');save()}
+function planDay(){world.sched=[];const pool=[['kiste',3],['sturm',2],['wal',2],['schiff',2.2],['regenbogen',1.5],['sternschnuppe',day<2?3:2],['gluehwuermchen',1.5]];
+  if(!world.friend&&day>=2)pool.push(['freund',day>=4?8:2]);
+  const n=1+(R()<.65?1:0)+(R()<.3?1:0);
+  for(let i=0;i<n&&pool.length;i++){const sum=pool.reduce((a,q)=>a+q[1],0);let r=R()*sum,idx=0;for(;idx<pool.length-1;idx++){r-=pool[idx][1];if(r<=0)break}
+    const e=pool.splice(idx,1)[0][0],night=e==='sternschnuppe'||e==='gluehwuermchen';
+    world.sched.push({e,at:CYCLE*(night?.66+R()*.22:.06+R()*.5)})}}
+function fireEvent(e){const now=performance.now();switch(e){
+  case'kiste':{const s=freeSpot(shore);if(!s)return;spawnObj('kiste',s.x,s.y);seeTile(s.x,s.y);chron('Die Wellen haben eine Kiste an den Strand gespült.');break}
+  case'sturm':world.storm=55;fx.stormAge=0;chron('Dunkle Wolken ziehen auf. Ein Sturm!');if(aiOn)think('Der Wind wird stärker. Ich sollte Schutz suchen.');break;
+  case'wal':{fx.whale={s:now,g:makeWhale()};FX.add(fx.whale.g);chron('Vor der Küste taucht ein Wal auf!');unlock('wal');if(aiOn)think('Ein Wal! So groß. Und er hat auch kein Ziel – er schwimmt einfach.');break}
+  case'schiff':{fx.ship={s:now,g:makeShip(),a0:Math.atan2(P.z,P.x)-.55};FX.add(fx.ship.g);
+    const sig=world.built.some(b=>b.k==='Feuerstelle'||b.k==='Leuchtturm');
+    if(sig&&mem.bottle&&!mem.bottle.answered&&!world.reply&&!world.replyReady){world.reply=true;chron('Ein Schiff am Horizont! Es hat dein Licht gesehen und lässt eine Flasche zu Wasser.')}
+    else if(sig){const s=freeSpot(shore);if(s){spawnObj('kiste',s.x,s.y);seeTile(s.x,s.y)}chron('Ein Schiff sieht dein Licht und lässt eine Kiste für dich treiben.')}
+    else chron('Ein Schiff fährt am Horizont vorbei. Es sieht dich nicht. Vielleicht bräuchte es ein Zeichen – ein Feuer?');
+    if(aiOn)think(sig?'Sie haben mich gesehen!':'Ein Schiff! Ich winke. Es fährt weiter.');break}
+  case'regenbogen':{const g=new THREE.Group(),C=[0xff4d4d,0xff9f43,0xffe066,0x6ee07a,0x4dabf7,0x5c6bf2,0xb070f0];
+    C.forEach((c,i)=>g.add(new THREE.Mesh(new THREE.TorusGeometry(30-i*.9,.45,6,60,Math.PI),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:0,depthWrite:false,fog:false}))));
+    g.position.set(P.x,-3,P.z-50);FX.add(g);fx.rainbow={s:now,g};chron('Ein Regenbogen spannt sich über die Insel.');break}
+  case'sternschnuppe':{const s=freeSpot((x,y)=>tile(x,y)===T.GRAS);if(!s)return;const g=new THREE.Group();
+    for(let i=0;i<8;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.35-i*.035,8,6),new THREE.MeshBasicMaterial({color:i?0xd9c8ff:0xffffff,transparent:true,opacity:1-i*.11,fog:false}));g.add(m)}
+    FX.add(g);fx.star={s:now,g,x:s.x,y:s.y,from:new THREE.Vector3(wx(s.x)+18,38,wz(s.y)-30),to:new THREE.Vector3(wx(s.x),hgt(s.x,s.y),wz(s.y))};
+    chron('Eine Sternschnuppe! Sie ist irgendwo auf der Insel eingeschlagen.');break}
+  case'gluehwuermchen':{const n=220,pos=new Float32Array(n*3);for(let i=0;i<n;i++){pos[i*3]=(R()-.5)*26;pos[i*3+1]=.3+R()*2.4;pos[i*3+2]=(R()-.5)*26}
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+    const pts=new THREE.Points(geo,new THREE.PointsMaterial({color:0xfff27a,size:.16,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));
+    pts.userData.base=pos.slice();pts.position.set(P.x,P.y,P.z);FX.add(pts);fx.flies={s:now,g:pts};chron('Tausende Glühwürmchen tanzen durch die Nacht.');break}
+  case'freund':spawnFriend(true);break}}
+function makeWhale(){const g=new THREE.Group(),m=mat(0x34495e,{roughness:.5}),b=mesh(new THREE.SphereGeometry(1,14,10),m);b.scale.set(2.8,.9,1.1);g.add(b);
+  const tail=mesh(new THREE.ConeGeometry(.9,.25,4),m,-3,0,0);tail.rotation.set(Math.PI/2,0,0);tail.scale.set(1,1,1.6);g.add(tail);g.add(mesh(new THREE.SphereGeometry(.1,6,5),M.robo2,2.2,.3,.55));
+  let dx=P.x,dz=P.z;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;let r=4;while(r<30&&tile(tX(P.x+dx*r),tY(P.z+dz*r))!==T.DEEP)r++;
+  g.userData.c=new THREE.Vector3(P.x+dx*(r+5),0,P.z+dz*(r+5));g.userData.t=new THREE.Vector3(-dz,0,dx);g.rotation.y=Math.atan2(dx,-dz)+Math.PI/2;return g}
+function makeShip(){const g=new THREE.Group(),w=mat(0x6b3f22),s=mat(0xf4efe4,{side:THREE.DoubleSide});
+  g.add(mesh(new THREE.BoxGeometry(4,.9,1.4),w,0,.2,0),mesh(new THREE.BoxGeometry(1.2,.7,1),mat(0xe8e2d4),-1,.95,0),mesh(new THREE.CylinderGeometry(.07,.07,4,6),w,.5,2.4,0));
+  const sail=mesh(new THREE.PlaneGeometry(1.8,2.6),s,.5,2.6,0);sail.rotation.y=Math.PI/2;g.add(sail);return g}
+function spawnFriend(announce){const g=new THREE.Group(),bm=mat(0xffb36b,{roughness:.4,flatShading:false});
+  g.add(mesh(new THREE.BoxGeometry(.5,.45,.4),bm,0,.45,0),mesh(new THREE.BoxGeometry(.58,.4,.48),bm,0,.93,0),mesh(new THREE.BoxGeometry(.16,.12,.04),M.auge,-.12,.97,.25),mesh(new THREE.BoxGeometry(.16,.12,.04),M.auge,.12,.97,.25),
+    mesh(new THREE.CylinderGeometry(.02,.02,.2,5),M.robo2,.15,1.22,0),mesh(new THREE.SphereGeometry(.06,8,6),M.lampe,.15,1.34,0));
+  for(const s of[-1,1])g.add(mesh(new THREE.BoxGeometry(.14,.22,.16),M.robo2,s*.14,.11,0));
+  const sp=announce?(freeSpot(shore)||{x:START.x,y:START.y}):{x:tX(P.x),y:tY(P.z)};if(announce)seeTile(sp.x,sp.y);
+  world.root.add(g);world.friend={g,x:wx(sp.x)+(announce?0:1),z:wz(sp.y),y:hgt(sp.x,sp.y),rot:0,met:!announce,talk:25,walk:0};
+  if(announce){chron('Ein zweiter Roboter ist an den Strand gespült worden! Er schaut sich verwirrt um.');if(aiOn)think('Da ist jemand. Jemand wie ich?')}}
+function fantasyUpdate(dt){
+  for(const s of world.sched)if(!s.done&&t>=s.at){s.done=true;fireEvent(s.e)}
+  if(world.storm>0){world.storm-=dt;fx.stormAge=(fx.stormAge||0)+dt;if(world.storm<=0)endStorm()}
+  const F=world.friend;if(F){const dx=P.x-F.x,dz=P.z-F.z,d=Math.hypot(dx,dz);
+    if(!F.met){if(d<3.2){F.met=true;unlock('freund');chron('Du triffst den Fremden. Er piept freundlich. Ab jetzt seid ihr zu zweit.');if(aiOn)think('Ich bin nicht mehr allein. Ich weiß nicht, was das bedeutet – aber es fühlt sich gut an.')}}
+    else if(d>2.3&&!sleeping){const s=Math.min(d-2.2,(d>8?4.2:2.8)*dt),nx=F.x+dx/d*s,nz=F.z+dz/d*s;if(tile(tX(nx),tY(nz))!==T.DEEP||d>12){F.x=nx;F.z=nz}F.rot=Math.atan2(dx,dz);F.walk+=dt*9}
+    F.y+=(Math.max(hgt(tX(F.x),tY(F.z)),-.3)-F.y)*Math.min(1,dt*10);
+    F.talk-=dt;if(F.met&&F.talk<=0&&d<6){F.talk=70+R()*70;toast('Der Fremde: '+pick(FRIEND),'ki')}}}
+function endStorm(){world.storm=0;const fragile=world.built.filter(b=>['Unterstand','Feuerstelle','Floß','Steinfigur'].includes(b.k));
+  if(fragile.length&&R()<.45){const b=pick(fragile);world.built=world.built.filter(x=>x!==b);world.root.remove(b.mesh);chron('Der Sturm ist vorbei. Er hat deine '+(b.k==='Floß'?'Floß':b.k)+' mitgerissen.');if(aiOn)think('Der Sturm hat etwas genommen. Ich baue es wieder auf. Hier bleibt ja alles – auch die Arbeit.')}
+  else chron('Der Sturm ist vorbei. Alles steht noch.');unlock('sturm')}
+function aiFantasy(v,avail,goObj,near){
+  const kis=near(avail('kiste',o=>o.n>0));if(kis)v('neugier',1.6,()=>goObj(kis,'Öffnet die angespülte Kiste'));
+  const kr=near(avail('kristall',o=>o.n>0));if(kr&&invTotal()<10)v('neugier',1.8,()=>goObj(kr,'Hebt den leuchtenden Kristall auf',{done:()=>think('Ein Stück vom Himmel. Es summt. Vielleicht kann es leuchten.')}));
+  const F=world.friend;if(F&&!F.met)v('neugier',2.2,()=>setTask('Geht zu dem Fremden',{x:clamp(tX(F.x),0,W-1),y:clamp(tY(F.z),0,H-1),adj:true},{dur:2}));
+  for(const b of world.built)if(b.k==='Garten'&&gardenAge(b)>=2&&b.h!==day&&invTotal()<9){v('gärtnern',1.2,()=>setTask('Erntet im Garten',{x:tX(b.x),y:tY(b.z),adj:true},{arrive:()=>fantasyUse(b)}));break}}
+const _v=new THREE.Vector3();
+function fantasyRender(now,dl){
+  scene.fog.near=40;scene.fog.far=110;
+  const k=world.storm>0?clamp(Math.min(fx.stormAge||0,world.storm)/4,0,1):0;
+  if(k>0){sun.intensity*=1-.75*k;hemi.intensity*=1-.45*k;scene.background.lerp(STORM,k*.8);scene.fog.color.copy(scene.background);scene.fog.near=40-28*k;scene.fog.far=110-70*k;
+    if(R()<.006*k)fx.flash=now;if(fx.flash&&now-fx.flash<110)hemi.intensity+=2.4}
+  if(world.storm>0&&!fx.rain){const n=1600,pos=new Float32Array(n*3);for(let i=0;i<n;i++){pos[i*3]=(R()-.5)*40;pos[i*3+1]=R()*18;pos[i*3+2]=(R()-.5)*40}
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));fx.rain=new THREE.Points(geo,new THREE.PointsMaterial({color:0xcfe6ff,size:.09,transparent:true,opacity:.7}));FX.add(fx.rain)}
+  if(fx.rain){if(world.storm<=0){FX.remove(fx.rain);fx.rain=null}else{fx.rain.position.set(P.x,0,P.z);const a=fx.rain.geometry.attributes.position;for(let i=0;i<a.count;i++){let y=a.getY(i)-.45;if(y<-1)y=18;a.setY(i,y);a.setX(i,a.getX(i)-.05)}for(let i=0;i<a.count;i++)if(a.getX(i)<-20)a.setX(i,20);a.needsUpdate=true}}
+  for(const b of world.built){const u=b.mesh.userData;if(u.beam){u.lamp.intensity=(1-dl)*3+.2;u.beam.rotation.y=now/1400;u.beam.visible=dl<.75||k>.3}}
+  for(const o of world.objs)if(o.extra&&o.mesh.userData.spin){o.mesh.userData.spin.rotation.y=now/600;o.mesh.userData.spin.position.y=.4+Math.sin(now/500)*.06}
+  const F=world.friend;if(F){F.g.position.set(F.x,F.y+(F.met?Math.abs(Math.sin(F.walk))*.05:0),F.z);F.g.rotation.y=F.met?F.rot:Math.sin(now/700)*.8}
+  if(fx.whale){const p=(now-fx.whale.s)/9000,g=fx.whale.g;if(p>=1){FX.remove(g);fx.whale=null}else{_v.copy(g.userData.t).multiplyScalar((p-.5)*10).add(g.userData.c);g.position.set(_v.x,-1.7+Math.sin(p*Math.PI)*2,_v.z);g.rotation.z=Math.cos(p*Math.PI)*.45}}
+  if(fx.ship){const p=(now-fx.ship.s)/40000,g=fx.ship.g;if(p>=1){FX.remove(g);fx.ship=null}else{const a=fx.ship.a0+p*1.1;g.position.set(Math.cos(a)*52,0,Math.sin(a)*36);g.rotation.y=-a}}
+  if(fx.rainbow){const p=(now-fx.rainbow.s)/25000;if(p>=1){FX.remove(fx.rainbow.g);fx.rainbow=null}else fx.rainbow.g.children.forEach(m=>m.material.opacity=Math.sin(p*Math.PI)*.42)}
+  if(fx.star){const p=(now-fx.star.s)/2600,st=fx.star;if(p>=1){FX.remove(st.g);spawnObj('kristall',st.x,st.y);seeTile(st.x,st.y);fx.star=null;fx.boom=now}
+    else st.g.children.forEach((m,i)=>{m.position.lerpVectors(st.from,st.to,Math.max(0,p*p-i*.025))})}
+  if(fx.boom&&now-fx.boom<400)hemi.intensity+=1.5*(1-(now-fx.boom)/400);
+  if(fx.flies){const p=(now-fx.flies.s)/30000,g=fx.flies.g;if(p>=1){FX.remove(g);fx.flies=null}else{g.material.opacity=Math.min(1,Math.sin(p*Math.PI)*2)*(1-dl*.7);const a=g.geometry.attributes.position,b=g.userData.base;
+    for(let i=0;i<a.count;i++){a.setX(i,b[i*3]+Math.sin(now/900+i)*.6);a.setY(i,b[i*3+1]+Math.sin(now/600+i*1.7)*.3);a.setZ(i,b[i*3+2]+Math.cos(now/1100+i)*.6)}a.needsUpdate=true}}}
+function snapshot(){return{day,t,storm:world.storm,
+  built:world.built.map(b=>({k:b.k,x:b.x,z:b.z,r:b.mesh.rotation.y,d:b.d,h:b.h})),
+  objs:world.objs.filter(o=>!o.extra&&!o.id.startsWith('treib')).map(o=>[o.id,o.n]),extra:world.objs.filter(o=>o.extra&&o.n>0).map(o=>[o.kind,o.x,o.y]),
+  friend:world.friend?{met:world.friend.met}:null,reply:world.reply,replyReady:world.replyReady,bottleGone:world.bottleGone,markMade:world.markMade,sched:world.sched,
+  P:{x:P.x,z:P.z,rot:P.rot,food:P.food,water:P.water,energy:P.energy,health:P.health,inv:P.inv}}}
+function restoreWorld(s){day=s.day||1;t=s.t||0;const byId=new Map(s.objs||[]);
+  for(const o of world.objs){if(!byId.has(o.id))continue;o.n=byId.get(o.id);
+    if(o.kind==='palme')o.mesh.userData.nuts.forEach((m,i)=>m.visible=i<o.n);else if(o.kind==='busch')o.mesh.userData.berries.forEach((m,i)=>m.visible=i<Math.ceil(o.n*1.5));
+    else if(o.n<=0&&!['quelle','hoehle','fisch','flasche'].includes(o.kind))o.mesh.visible=false}
+  for(const [k,x,y] of s.extra||[])spawnObj(k,x,y);
+  for(const b of s.built||[])placeBuilt(b.k,b.x,b.z,b.r,b.d,b.h);
+  Object.assign(world,{reply:!!s.reply,replyReady:!!s.replyReady,bottleGone:!!s.bottleGone,markMade:!!s.markMade,sched:s.sched||[],storm:s.storm||0});
+  const fl=world.objs.find(o=>o.kind==='flasche');if(fl&&world.bottleGone)fl.mesh.visible=false;
+  if(s.P){Object.assign(P,s.P);P.y=hgt(tX(P.x),tY(P.z));if(P.inv.Kette)necklace.visible=true}
+  if(s.friend){spawnFriend(false);world.friend.met=s.friend.met}
+  if(!world.sched.length)planDay()}
+
 // ================= Basteln =================
 let sel=[];
 function renderCraft(){const ks=Object.keys(P.inv);
@@ -418,8 +586,8 @@ function renderCraft(){const ks=Object.keys(P.inv);
   $('bCombine').disabled=sel.length!==2;const ed=ks.find(k=>FOOD[k]);$('bEat').disabled=!ed;$('bEat').textContent=ed?ed+' essen':'Essen';
   const rec=Object.entries(RECIPES).filter(([,r])=>mem.recipes[r]);
   $('cRec').innerHTML=rec.length?rec.map(([k,r])=>{const [a,b]=k.split('+'),ok=a===b?cnt(a)>=2:cnt(a)&&cnt(b);return`<div class="rec"><span>${esc(a)} + ${esc(b)} = <b>${esc(r)}</b></span><button data-r="${esc(k)}" ${ok?'':'disabled'}>Herstellen</button></div>`}).join(''):'<p>Noch keine. Probier einfach Dinge aus!</p>';
-  $('cBuild').innerHTML=Object.entries(PLANS).map(([p,need])=>{const kn=mem.plans[p],ok=Object.entries(need).every(([k,v])=>cnt(k)>=v),idea=kn||ok;
-    const txt=idea?Object.entries(need).map(([k,v])=>v+'× '+k).join(', '):{Feuerstelle:'vielleicht etwas mit Stöcken und Steinen',Unterstand:'braucht viel Holz und etwas, das es zusammenhält','Floß':'groß, aus Holz, schwimmt'}[p];
+  $('cBuild').innerHTML=Object.entries(plansNow()).map(([p,need])=>{const kn=mem.plans[p],ok=Object.entries(need).every(([k,v])=>cnt(k)>=v),idea=kn||ok;
+    const txt=idea?Object.entries(need).map(([k,v])=>v+'× '+k).join(', '):{Feuerstelle:'vielleicht etwas mit Stöcken und Steinen',Unterstand:'braucht viel Holz und etwas, das es zusammenhält','Floß':'groß, aus Holz, schwimmt',Steinfigur:'nur Steine, aufeinander getürmt',Garten:'etwas, das wachsen will',Leuchtturm:'hoch, aus Holz und Stein – und etwas, das leuchtet'}[p];
     return`<div class="rec"><span><b>${idea?esc(p):'???'}</b> · ${esc(txt)}</span><button data-p="${esc(p)}" ${ok?'':'disabled'}>Bauen</button></div>`}).join('')}
 $('cInv').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,i=sel.indexOf(k);
   if(i>=0&&sel.filter(s=>s===k).length>=Math.min(2,cnt(k)))sel.splice(i,1);else if(sel.length<2&&sel.filter(s=>s===k).length<cnt(k))sel.push(k);else sel=[k];renderCraft()});
@@ -435,10 +603,10 @@ $('cBuild').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if
 function build(p){const t0=tile(tX(P.x),tY(P.z));
   if(p==='Floß'&&!(t0===T.SAND&&[[1,0],[-1,0],[0,1],[0,-1]].some(([i,j])=>tile(tX(P.x)+i,tY(P.z)+j)===T.SHAL))){toast('Ein Floß baust du am besten direkt am Wasser (Strand neben dem Meer).');return}
   if(t0<T.SAND){toast('Hier kannst du nicht bauen.');return}
-  for(const [k,v] of Object.entries(PLANS[p]))addInv(k,-v);
-  const fx=Math.sin(P.rot)*.9,fz=Math.cos(P.rot)*.9,b={k:p,x:P.x+fx,z:P.z+fz};b.mesh=makeBuilt(p);b.mesh.position.set(b.x,hgt(tX(b.x),tY(b.z)),b.z);b.mesh.rotation.y=P.rot;
-  world.root.add(b.mesh);world.built.push(b);const nw=!mem.plans[p];mem.plans[p]=1;toast((nw?'Gebaut – neu gelernt: ':'Gebaut: ')+p,nw?'mem':'');
-  if(p==='Feuerstelle')unlock('feuer');save();closeAll()}
+  if(p==='Garten'&&t0!==T.GRAS){toast('Ein Garten braucht Wiese.');return}
+  for(const [k,v] of Object.entries(plansNow()[p]))addInv(k,-v);
+  const b=placeBuilt(p,P.x+Math.sin(P.rot)*.9,P.z+Math.cos(P.rot)*.9,P.rot,day,0);const nw=!mem.plans[p];mem.plans[p]=1;toast((nw?'Gebaut – neu gelernt: ':'Gebaut: ')+p,nw?'mem':'');
+  if(p==='Feuerstelle')unlock('feuer');if(p==='Leuchtturm'){unlock('leuchtturm');chron('Der Leuchtturm steht. Sein Licht reicht weit übers Meer.')}if(p==='Garten'&&nw)chron('Du hast deinen ersten Garten angelegt.');save();closeAll()}
 
 // ================= Overlays =================
 function closeAll(){for(const o of document.querySelectorAll('.ov'))o.classList.remove('on');paused=false;sel=[]}
@@ -447,8 +615,9 @@ function showMsg(t,p,btns,input){if(aiOn&&!input&&!arguments[4]){toast(t+' – '
   $('msgT').textContent=t;$('msgP').textContent=p;$('msgX').innerHTML=input?'<textarea id="bTxt" maxlength="140" placeholder="Schreib etwas…"></textarea>':'';
   $('msgB').innerHTML='';btns.forEach(([l,f],i)=>{const b=document.createElement('button');b.textContent=l;if(i===0)b.className='pri';b.onclick=f;$('msgB').appendChild(b)});open('ovMsg');if(input)setTimeout(()=>$('bTxt').focus(),50)}
 const closeMsg=()=>closeAll();
-function renderMems(){const n=Object.keys(mem.mems).length;$('memSum').textContent=n+' von '+MEMS.length+' Erinnerungen · '+mem.cycles+' Zyklen erlebt · Klettern '+Math.round(mem.skills.klettern*100)+' · Fischen '+Math.round(mem.skills.fischen*100)+' · Insel bekannt '+Math.round(knownFrac()*100)+'%';
-  $('memList').innerHTML=MEMS.map(([id,t,d])=>`<li class="${mem.mems[id]?'':'no'}"><b>${mem.mems[id]?esc(t):'???'}</b>${esc(d)}${mem.mems[id]?' <small>(Zyklus '+mem.mems[id]+')</small>':''}</li>`).join('')}
+function renderMems(){const n=Object.keys(mem.mems).length;$('memSum').textContent=n+' von '+MEMS.length+' Erinnerungen · '+(FREE?'Tag '+day:mem.cycles+' Zyklen erlebt')+' · Klettern '+Math.round(mem.skills.klettern*100)+' · Fischen '+Math.round(mem.skills.fischen*100)+' · Insel bekannt '+Math.round(knownFrac()*100)+'%';
+  $('memList').innerHTML=MEMS.map(([id,t,d])=>`<li class="${mem.mems[id]?'':'no'}"><b>${mem.mems[id]?esc(t):'???'}</b>${esc(d)}${mem.mems[id]?' <small>('+(FREE?'Tag ':'Zyklus ')+mem.mems[id]+')</small>':''}</li>`).join('');
+  $('chron').innerHTML=FREE?'<h3>Chronik deiner Insel</h3>'+((mem.chronik||[]).slice(-40).reverse().map(c=>`<div class="rec"><span><b>Tag ${c.d}</b> · ${esc(c.x)}</span></div>`).join('')||'<p>Noch ist nichts passiert.</p>'):''}
 $('bCraft').onclick=()=>open('ovCraft');$('bMem').onclick=()=>open('ovMem');$('bClose1').onclick=closeAll;$('bClose2').onclick=closeAll;
 $('bSleep').onclick=()=>{if(sleeping)wake();else if(!paused)sleep(false)};$('bAct').onclick=act;
 
@@ -489,8 +658,9 @@ function update(dt){
   if(sleeping){P.energy+=gdt*(P.shelter?1.2:.6);if(P.energy>=100){P.energy=100;wake()}}else P.energy-=gdt*(isNight()?.3:.16);
   P.food=clamp(P.food,0,100);P.water=clamp(P.water,0,100);P.energy=clamp(P.energy,0,100);
   if(P.food<=0||P.water<=0)P.health-=gdt*1.1;else if(P.food>30&&P.water>30)P.health=clamp(P.health+gdt*.15,0,100);
-  if(P.health<=0){paused=true;doReset('Du bist vor Hunger, Durst oder Erschöpfung zusammengebrochen.');P.health=1;return}
-  if(t>=CYCLE){paused=true;doReset();return}
+  if(P.health<=0){if(FREE){faint();return}paused=true;doReset('Du bist vor Hunger, Durst oder Erschöpfung zusammengebrochen.');P.health=1;return}
+  if(t>=CYCLE){if(FREE){t-=CYCLE;newDay()}else{paused=true;doReset();return}}
+  if(FREE)fantasyUpdate(gdt);
   // Laufen
   let moving=false;
   if(aiOn){moving=aiStep(dt);if(moving)reveal()}else{
@@ -526,6 +696,7 @@ function render(now){
   // Kamera
   const target=new THREE.Vector3(P.x,P.y+.6,P.z),want=new THREE.Vector3(P.x,P.y+zoom*.85,P.z+zoom*.8);
   camPos.lerp(want,.08);camera.position.copy(camPos);camera.lookAt(target);
+  if(FREE)fantasyRender(now,dl);
   renderer.render(scene,camera)}
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);
@@ -535,8 +706,8 @@ function icon(k){const c=ITEMS[k]||'#ccc';return`<svg viewBox="0 0 26 26"><circl
 function renderInv(){const ks=Object.keys(P.inv);$('inv').innerHTML=ks.map(k=>`<div class="slot" title="${esc(k)}">${icon(k)}<span>${esc(k.replace('offene ','off. '))}</span><b>${P.inv[k]}</b></div>`).join('')+(ks.length?'':'<div class="slot" style="width:auto;padding:0 12px;opacity:.7">Rucksack leer</div>')}
 function hud(){const N=[['Essen',P.food,'#3fb57f'],['Wasser',P.water,'#5bc0eb'],['Energie',P.energy,'#e9b23c'],['Gesundheit',P.health,'#ff6b4a']];
   $('bars').innerHTML=N.map(([l,v,c])=>`<div class="bar"><span>${l}</span><i><b style="width:${clamp(v,0,100).toFixed(0)}%;background:${v<20?'#ff3b3b':c}"></b></i></div>`).join('');
-  $('cyc').textContent=mem.cycles;const hh=hour();$('clk').textContent=String(Math.floor(hh)).padStart(2,'0')+':'+String(Math.floor(hh%1*60)).padStart(2,'0');
-  const rm=Math.max(0,CYCLE-t);$('rst').textContent=Math.floor(rm/60)+':'+String(Math.floor(rm%60)).padStart(2,'0');
+  $('cyc').textContent=FREE?day:mem.cycles;$('cycL').textContent=FREE?'Tag':'Zyklus';const hh=hour();$('clk').textContent=String(Math.floor(hh)).padStart(2,'0')+':'+String(Math.floor(hh%1*60)).padStart(2,'0');
+  if(FREE){$('rstL').textContent='';$('rst').textContent=world.storm>0?'Sturm!':'kein Reset'}else{$('rstL').textContent='Reset';const rm=Math.max(0,CYCLE-t);$('rst').textContent=Math.floor(rm/60)+':'+String(Math.floor(rm%60)).padStart(2,'0')}
   const p=aiOn?(rafting?'fährt aufs Meer hinaus':sleeping?'schläft':ai.task?ai.task.label:'überlegt, was sie tun möchte…'):paused||rafting?null:(sleeping?'Aufwachen':promptFor(nearest()));
   $('prompt').style.display=p?'block':'none';if(p)$('prompt').innerHTML=aiOn?'<span style="color:#3ee6ff">KI:</span> '+esc(p):'<kbd>E</kbd>'+esc(p);$('bAct').textContent=p?'E: '+p.split(' (')[0]:'E';
   $('bSleep').innerHTML=sleeping?'Aufstehen <small>(Z)</small>':'Hinlegen <small>(Z)</small>';
@@ -550,14 +721,22 @@ let mmBase=null;
 function drawMMPlayer(){if(!mmBase)return;mmx.putImageData(mmBase,0,0);mmx.fillStyle='#ff6b4a';mmx.fillRect(tX(P.x)-1,tY(P.z)-1,3,3)}
 
 // ================= Start =================
-newWorld();newPlayer();camPos.set(P.x,P.y+zoom*.85,P.z+zoom*.8);reveal();renderInv();resize();
-$('startInfo').textContent=mem.cycles>1||Object.keys(mem.mems).length?('Du erinnerst dich: '+(mem.cycles-1)+' Zyklen erlebt, '+Object.keys(mem.mems).length+' von 12 Erinnerungen gesammelt.'):'';
-if(mem.cycles>1||Object.keys(mem.mems).length)$('bStart').textContent='Weiter (Zyklus '+mem.cycles+')';
+function startMode(m){FREE=m==='frei';MEMS=FREE?MEMS_F:MEMS_Z;loadMem();loadKnown();fantasyReset();newWorld();newPlayer();t=0;day=1;
+  if(FREE){if(mem.world)restoreWorld(mem.world);else planDay()}
+  camPos.set(P.x,P.y+zoom*.85,P.z+zoom*.8);reveal();renderInv();mmDirty=true;
+  for(const b of document.querySelectorAll('.mode'))b.setAttribute('aria-pressed',b.dataset.m===m);
+  const n=Object.keys(mem.mems).length,has=FREE?!!mem.world:(mem.cycles>1||n>0);
+  $('modeTxt').innerHTML=FREE?'Hier setzt sich <b>nichts</b> zurück. Was du baust, bleibt. Gärten wachsen, Stürme ziehen auf, Sternschnuppen fallen, Wale tauchen auf, Schiffe fahren vorbei – und vielleicht bist du bald nicht mehr allein. Sammle '+MEMS.length+' Erinnerungen oder lass einfach geschehen.'
+    :'Alle <b>6 Minuten</b> setzt sich die Insel zurück: Bauten, Rucksack und Nachrichten sind weg. Du behältst, was du <b>gelernt</b> hast – Rezepte, Kletterkünste, die Karte und deine Erinnerungen. Sammle alle '+MEMS.length+'.';
+  $('startInfo').textContent=has?(FREE?'Deine Fantasie-Insel wartet: Tag '+day+', '+n+' von '+MEMS.length+' Erinnerungen.':'Du erinnerst dich: '+(mem.cycles-1)+' Zyklen erlebt, '+n+' von '+MEMS.length+' Erinnerungen gesammelt.'):'';
+  $('bStart').textContent=has?(FREE?'Weiter (Tag '+day+')':'Weiter (Zyklus '+mem.cycles+')'):'Aufwachen'}
+startMode(location.hash==='#frei'?'frei':'zyklus');resize();
+document.querySelector('.modes').addEventListener('click',e=>{const b=e.target.closest('.mode');if(b)startMode(b.dataset.m)});
 $('bStart').onclick=()=>{closeAll();toast('Sand unter dir. Meer um dich. Niemand sagt dir, was du tun sollst.')};
 $('bStartAI').onclick=()=>{closeAll();setAI(true);setSpeed(5)};
 $('bAI').onclick=()=>setAI(!aiOn);
 $('spd').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)setSpeed(+b.dataset.s)});
-$('bWipe').onclick=()=>{if($('bWipe').dataset.sure){mem=fresh();loadKnown();try{localStorage.removeItem(KEY)}catch(e){}newWorld();newPlayer();reveal();renderInv();mmDirty=true;$('startInfo').textContent='Alles vergessen.';$('bStart').textContent='Aufwachen';delete $('bWipe').dataset.sure;$('bWipe').textContent='Neu beginnen (alles vergessen)'}
+$('bWipe').onclick=()=>{if($('bWipe').dataset.sure){try{localStorage.removeItem(keyNow())}catch(e){}startMode(FREE?'frei':'zyklus');$('startInfo').textContent='Alles vergessen.';delete $('bWipe').dataset.sure;$('bWipe').textContent='Neu beginnen (alles vergessen)'}
   else{$('bWipe').dataset.sure=1;$('bWipe').textContent='Sicher? Nochmal klicken'}};
 let last=performance.now(),hudT=0;
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!paused){let sim=dt*TEST*(aiOn?speed:1);while(sim>1e-6&&!paused){const st=Math.min(.05,sim);update(st);sim-=st}}render(now);hudT+=dt;if(hudT>.1){hudT=0;hud();drawMMPlayer()}requestAnimationFrame(loop)}
