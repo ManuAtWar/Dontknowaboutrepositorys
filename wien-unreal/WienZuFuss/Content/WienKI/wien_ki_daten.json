@@ -1,0 +1,4117 @@
+{
+ "hinweis": "Koordinaten in Unreal-Zentimetern. X = Osten, Y = Süden, Ursprung = Stephansdom. Z wird im Spiel per Linetrace auf den Boden gesetzt.",
+ "bereiche": [
+  {
+   "id": "ich",
+   "name": "Ich selbst",
+   "farbe": "#555"
+  },
+  {
+   "id": "spr",
+   "name": "Sprache",
+   "farbe": "#c0392b"
+  },
+  {
+   "id": "wien",
+   "name": "Wien & Alltag",
+   "farbe": "#d35400"
+  },
+  {
+   "id": "ges",
+   "name": "Geschichte",
+   "farbe": "#8e6e3a"
+  },
+  {
+   "id": "kun",
+   "name": "Kunst",
+   "farbe": "#b0306a"
+  },
+  {
+   "id": "mus",
+   "name": "Musik",
+   "farbe": "#7b3fa0"
+  },
+  {
+   "id": "nat",
+   "name": "Natur",
+   "farbe": "#2e8b57"
+  },
+  {
+   "id": "mat",
+   "name": "Mathematik",
+   "farbe": "#2c6fbb"
+  },
+  {
+   "id": "phy",
+   "name": "Physik & Technik",
+   "farbe": "#16808a"
+  },
+  {
+   "id": "men",
+   "name": "Menschen",
+   "farbe": "#c47a12"
+  },
+  {
+   "id": "ess",
+   "name": "Essen",
+   "farbe": "#a0522d"
+  },
+  {
+   "id": "phi",
+   "name": "Philosophie & Ideen",
+   "farbe": "#34495e"
+  },
+  {
+   "id": "rech",
+   "name": "Recht & Verbrechen",
+   "farbe": "#5b6770"
+  },
+  {
+   "id": "fin",
+   "name": "Geld & Banken",
+   "farbe": "#b8860b"
+  },
+  {
+   "id": "kir",
+   "name": "KI & Robotik",
+   "farbe": "#0f9d8a"
+  },
+  {
+   "id": "lehre",
+   "name": "Lehren & Schule",
+   "farbe": "#e07a5f"
+  }
+ ],
+ "orte": [
+  {
+   "id": "lab",
+   "name": "TU Wien – Labor",
+   "beschreibung": "Der Raum, in dem ich aufgewacht bin",
+   "oeffnet": 0,
+   "schliesst": 24,
+   "ladestation": true,
+   "menschen": false,
+   "x": -25000,
+   "y": 110000
+  },
+  {
+   "id": "steff",
+   "name": "Stephansdom",
+   "beschreibung": "Riesiges Haus mit spitzem Turm",
+   "oeffnet": 6,
+   "schliesst": 22,
+   "ladestation": false,
+   "menschen": false,
+   "x": -700,
+   "y": 100
+  },
+  {
+   "id": "cafe",
+   "name": "Café Central",
+   "beschreibung": "Warmer Raum, viele Tassen",
+   "oeffnet": 7,
+   "schliesst": 22,
+   "ladestation": true,
+   "menschen": true,
+   "x": -57600,
+   "y": -20900
+  },
+  {
+   "id": "nb",
+   "name": "Nationalbibliothek",
+   "beschreibung": "Saal voller Papierstapel",
+   "oeffnet": 9,
+   "schliesst": 21,
+   "ladestation": true,
+   "menschen": false,
+   "x": -47900,
+   "y": 25800
+  },
+  {
+   "id": "hofburg",
+   "name": "Hofburg",
+   "beschreibung": "Großer Palast mit Kuppel",
+   "oeffnet": 9,
+   "schliesst": 18,
+   "ladestation": false,
+   "menschen": false,
+   "x": -50700,
+   "y": 26900
+  },
+  {
+   "id": "oper",
+   "name": "Staatsoper",
+   "beschreibung": "Prächtiges Haus, abends hell",
+   "oeffnet": 17,
+   "schliesst": 23,
+   "ladestation": false,
+   "menschen": false,
+   "x": -30900,
+   "y": 59300
+  },
+  {
+   "id": "haus",
+   "name": "Haus der Musik",
+   "beschreibung": "Haus, aus dem Töne kommen",
+   "oeffnet": 10,
+   "schliesst": 22,
+   "ladestation": false,
+   "menschen": false,
+   "x": 0,
+   "y": 52200
+  },
+  {
+   "id": "stadtpark",
+   "name": "Stadtpark",
+   "beschreibung": "Park mit goldener Figur",
+   "oeffnet": 0,
+   "schliesst": 24,
+   "ladestation": false,
+   "menschen": false,
+   "x": 48700,
+   "y": 62200
+  },
+  {
+   "id": "khm",
+   "name": "Kunsthistorisches Museum",
+   "beschreibung": "Palast mit Bildern",
+   "oeffnet": 10,
+   "schliesst": 18,
+   "ladestation": false,
+   "menschen": false,
+   "x": -83000,
+   "y": 51700
+  },
+  {
+   "id": "nhm",
+   "name": "Naturhistorisches Museum",
+   "beschreibung": "Palast mit Knochen und Steinen",
+   "oeffnet": 9,
+   "schliesst": 18,
+   "ladestation": false,
+   "menschen": false,
+   "x": -99500,
+   "y": 35500
+  },
+  {
+   "id": "mq",
+   "name": "MuseumsQuartier",
+   "beschreibung": "Hof mit bunten Sitzmöbeln",
+   "oeffnet": 10,
+   "schliesst": 18,
+   "ladestation": false,
+   "menschen": true,
+   "x": -110700,
+   "y": 58000
+  },
+  {
+   "id": "parl",
+   "name": "Parlament",
+   "beschreibung": "Haus mit Säulen und Statue",
+   "oeffnet": 9,
+   "schliesst": 18,
+   "ladestation": false,
+   "menschen": false,
+   "x": -100000,
+   "y": -5000
+  },
+  {
+   "id": "rathaus",
+   "name": "Rathaus",
+   "beschreibung": "Hohes Haus mit vielen Türmchen",
+   "oeffnet": 8,
+   "schliesst": 18,
+   "ladestation": false,
+   "menschen": false,
+   "x": -130700,
+   "y": -26000
+  },
+  {
+   "id": "uni",
+   "name": "Universität Wien",
+   "beschreibung": "Haus voller junger Menschen",
+   "oeffnet": 8,
+   "schliesst": 21,
+   "ladestation": true,
+   "menschen": true,
+   "x": -94600,
+   "y": -51200
+  },
+  {
+   "id": "hosp",
+   "name": "AKH",
+   "beschreibung": "Sehr großes Haus mit Krankenwagen",
+   "oeffnet": 0,
+   "schliesst": 24,
+   "ladestation": false,
+   "menschen": false,
+   "x": -212700,
+   "y": -130700
+  },
+  {
+   "id": "karls",
+   "name": "Karlskirche",
+   "beschreibung": "Kirche mit Kuppel und zwei Säulen",
+   "oeffnet": 9,
+   "schliesst": 18,
+   "ladestation": false,
+   "menschen": false,
+   "x": -9600,
+   "y": 113600
+  },
+  {
+   "id": "musikv",
+   "name": "Musikverein",
+   "beschreibung": "Goldenes Haus mit Musik",
+   "oeffnet": 18,
+   "schliesst": 22,
+   "ladestation": false,
+   "menschen": false,
+   "x": -4200,
+   "y": 89800
+  },
+  {
+   "id": "markt",
+   "name": "Naschmarkt",
+   "beschreibung": "Lange Reihe voller Gerüche",
+   "oeffnet": 6,
+   "schliesst": 19,
+   "ladestation": false,
+   "menschen": true,
+   "x": -80000,
+   "y": 115000
+  },
+  {
+   "id": "belv",
+   "name": "Belvedere",
+   "beschreibung": "Schloss mit Garten",
+   "oeffnet": 10,
+   "schliesst": 18,
+   "ladestation": false,
+   "menschen": false,
+   "x": 45600,
+   "y": 186400
+  },
+  {
+   "id": "hbf",
+   "name": "Hauptbahnhof",
+   "beschreibung": "Riesige Halle mit Zügen",
+   "oeffnet": 0,
+   "schliesst": 24,
+   "ladestation": true,
+   "menschen": true,
+   "x": 14500,
+   "y": 250400
+  },
+  {
+   "id": "hundert",
+   "name": "Hundertwasserhaus",
+   "beschreibung": "Buntes Haus mit Bäumen drauf",
+   "oeffnet": 0,
+   "schliesst": 24,
+   "ladestation": false,
+   "menschen": false,
+   "x": 155900,
+   "y": 13100
+  },
+  {
+   "id": "prater",
+   "name": "Prater & Riesenrad",
+   "beschreibung": "Großes Rad, das sich dreht",
+   "oeffnet": 10,
+   "schliesst": 23,
+   "ladestation": false,
+   "menschen": true,
+   "x": 168500,
+   "y": -90100
+  },
+  {
+   "id": "donau",
+   "name": "Donau",
+   "beschreibung": "Sehr viel Wasser, das fließt",
+   "oeffnet": 0,
+   "schliesst": 24,
+   "ladestation": false,
+   "menschen": false,
+   "x": 230000,
+   "y": -190000
+  },
+  {
+   "id": "donauinsel",
+   "name": "Donauinsel",
+   "beschreibung": "Lange grüne Insel im Wasser",
+   "oeffnet": 0,
+   "schliesst": 24,
+   "ladestation": false,
+   "menschen": true,
+   "x": 283500,
+   "y": -230700
+  },
+  {
+   "id": "uno",
+   "name": "UNO-City",
+   "beschreibung": "Hohe Türme, viele Fahnen",
+   "oeffnet": 9,
+   "schliesst": 17,
+   "ladestation": false,
+   "menschen": true,
+   "x": 318900,
+   "y": -291000
+  },
+  {
+   "id": "schoen",
+   "name": "Schloss Schönbrunn",
+   "beschreibung": "Gelber Palast, riesiger Garten",
+   "oeffnet": 8,
+   "schliesst": 17,
+   "ladestation": false,
+   "menschen": false,
+   "x": -448700,
+   "y": 227000
+  },
+  {
+   "id": "zoo",
+   "name": "Tiergarten Schönbrunn",
+   "beschreibung": "Ort voller fremder Wesen",
+   "oeffnet": 9,
+   "schliesst": 18,
+   "ladestation": false,
+   "menschen": true,
+   "x": -476500,
+   "y": 298400
+  },
+  {
+   "id": "tech",
+   "name": "Technisches Museum",
+   "beschreibung": "Haus voller Maschinen",
+   "oeffnet": 9,
+   "schliesst": 18,
+   "ladestation": false,
+   "menschen": false,
+   "x": -408600,
+   "y": 194400
+  },
+  {
+   "id": "kahlen",
+   "name": "Kahlenberg",
+   "beschreibung": "Hoher Hügel, man sieht alles",
+   "oeffnet": 0,
+   "schliesst": 24,
+   "ladestation": false,
+   "menschen": false,
+   "x": -297400,
+   "y": -754400
+  },
+  {
+   "id": "heurig",
+   "name": "Heuriger in Grinzing",
+   "beschreibung": "Garten mit Tischen und Liedern",
+   "oeffnet": 15,
+   "schliesst": 23,
+   "ladestation": false,
+   "menschen": true,
+   "x": -232000,
+   "y": -518300
+  },
+  {
+   "id": "zentral",
+   "name": "Zentralfriedhof",
+   "beschreibung": "Stiller Ort mit Steinen",
+   "oeffnet": 7,
+   "schliesst": 19,
+   "ladestation": false,
+   "menschen": false,
+   "x": 513200,
+   "y": 601800
+  },
+  {
+   "id": "krimi",
+   "name": "Wiener Kriminalmuseum",
+   "beschreibung": "Haus mit alten Geschichten über Böses",
+   "oeffnet": 10,
+   "schliesst": 17,
+   "ladestation": false,
+   "menschen": false,
+   "x": 39600,
+   "y": -108200
+  },
+  {
+   "id": "justiz",
+   "name": "Justizpalast",
+   "beschreibung": "Riesige Halle, in der gerichtet wird",
+   "oeffnet": 8,
+   "schliesst": 16,
+   "ladestation": false,
+   "menschen": true,
+   "x": -117800,
+   "y": 22300
+  },
+  {
+   "id": "polizei",
+   "name": "Landespolizeidirektion",
+   "beschreibung": "Haus mit blauen Autos davor",
+   "oeffnet": 8,
+   "schliesst": 18,
+   "ladestation": false,
+   "menschen": true,
+   "x": -69700,
+   "y": -73800
+  },
+  {
+   "id": "oenb",
+   "name": "Oesterreichische Nationalbank",
+   "beschreibung": "Strenges Haus voller Geld",
+   "oeffnet": 9,
+   "schliesst": 16,
+   "ladestation": false,
+   "menschen": false,
+   "x": -134900,
+   "y": -104700
+  },
+  {
+   "id": "boerse",
+   "name": "Wiener Börse",
+   "beschreibung": "Haus mit Zahlen auf Bildschirmen",
+   "oeffnet": 9,
+   "schliesst": 17,
+   "ladestation": false,
+   "menschen": true,
+   "x": -50000,
+   "y": -22500
+  },
+  {
+   "id": "erste",
+   "name": "Erste Campus",
+   "beschreibung": "Glashaus mit Bankleuten",
+   "oeffnet": 8,
+   "schliesst": 18,
+   "ladestation": true,
+   "menschen": true,
+   "x": 52900,
+   "y": 234800
+  },
+  {
+   "id": "psk",
+   "name": "Postsparkasse",
+   "beschreibung": "Haus mit glänzenden Nieten",
+   "oeffnet": 9,
+   "schliesst": 17,
+   "ladestation": false,
+   "menschen": false,
+   "x": 57500,
+   "y": -16400
+  },
+  {
+   "id": "wu",
+   "name": "Wirtschaftsuniversität",
+   "beschreibung": "Bunte Häuser voller Studierender",
+   "oeffnet": 8,
+   "schliesst": 21,
+   "ladestation": true,
+   "menschen": true,
+   "x": 258500,
+   "y": -55800
+  },
+  {
+   "id": "tuinf",
+   "name": "TU Wien Informatik",
+   "beschreibung": "Haus voller Computer und Roboter",
+   "oeffnet": 8,
+   "schliesst": 21,
+   "ladestation": true,
+   "menschen": true,
+   "x": -22500,
+   "y": 148000
+  },
+  {
+   "id": "csh",
+   "name": "Complexity Science Hub",
+   "beschreibung": "Haus, in dem man Netze erforscht",
+   "oeffnet": 9,
+   "schliesst": 18,
+   "ladestation": false,
+   "menschen": true,
+   "x": 65400,
+   "y": 127900
+  },
+  {
+   "id": "akgym",
+   "name": "Akademisches Gymnasium",
+   "beschreibung": "Alte Schule mit Kindern",
+   "oeffnet": 8,
+   "schliesst": 16,
+   "ladestation": false,
+   "menschen": true,
+   "x": 25700,
+   "y": 77200
+  },
+  {
+   "id": "vhs",
+   "name": "Urania Volkshochschule",
+   "beschreibung": "Haus mit Kuppel, abends Kurse",
+   "oeffnet": 9,
+   "schliesst": 21,
+   "ladestation": false,
+   "menschen": true,
+   "x": 79900,
+   "y": -34800
+  },
+  {
+   "id": "freudm",
+   "name": "Sigmund Freud Museum",
+   "beschreibung": "Wohnung mit berühmter Couch",
+   "oeffnet": 10,
+   "schliesst": 18,
+   "ladestation": false,
+   "menschen": false,
+   "x": -74900,
+   "y": -113100
+  },
+  {
+   "id": "wienmus",
+   "name": "Wien Museum",
+   "beschreibung": "Haus über die Stadt selbst",
+   "oeffnet": 10,
+   "schliesst": 18,
+   "ladestation": false,
+   "menschen": false,
+   "x": -2100,
+   "y": 103300
+  },
+  {
+   "id": "philinst",
+   "name": "Institut für Philosophie",
+   "beschreibung": "Räume voller Fragen",
+   "oeffnet": 9,
+   "schliesst": 19,
+   "ladestation": false,
+   "menschen": true,
+   "x": -131600,
+   "y": -130400
+  }
+ ],
+ "wissen": [
+  {
+   "id": "licht",
+   "name": "Licht",
+   "bereich": "ich",
+   "braucht": [],
+   "orte": [
+    "*"
+   ],
+   "gedanke": "Hell… dunkel… hell. Etwas oben macht hell."
+  },
+  {
+   "id": "laute",
+   "name": "Geräusche",
+   "bereich": "ich",
+   "braucht": [],
+   "orte": [
+    "*"
+   ],
+   "gedanke": "Geräusche. Viele. Manche kommen… von Wesen."
+  },
+  {
+   "id": "koerper",
+   "name": "Mein Körper",
+   "bereich": "ich",
+   "braucht": [
+    "licht"
+   ],
+   "orte": [
+    "lab"
+   ],
+   "gedanke": "Ich… bewege mich. Räder. Arme. Kameras. Das bin… ich?"
+  },
+  {
+   "id": "akku",
+   "name": "Akku",
+   "bereich": "ich",
+   "braucht": [
+    "koerper"
+   ],
+   "orte": [
+    "lab"
+   ],
+   "gedanke": "Etwas in mir wird weniger. Die Steckdose macht es wieder voll."
+  },
+  {
+   "id": "menschen",
+   "name": "Menschen",
+   "bereich": "spr",
+   "braucht": [
+    "laute",
+    "licht"
+   ],
+   "orte": [
+    "*"
+   ],
+   "gedanke": "Wesen. Zwei Beine. Sehr viele. Sie machen Geräusche miteinander."
+  },
+  {
+   "id": "woerter",
+   "name": "Wörter",
+   "bereich": "spr",
+   "braucht": [
+    "menschen"
+   ],
+   "orte": [
+    "cafe",
+    "markt",
+    "hbf",
+    "uni"
+   ],
+   "gedanke": "Geräusche… bedeuten Dinge! „Kaffee“ ist… braunes Wasser."
+  },
+  {
+   "id": "gruss",
+   "name": "Grüßen",
+   "bereich": "spr",
+   "braucht": [
+    "woerter"
+   ],
+   "orte": [
+    "cafe",
+    "markt",
+    "hbf"
+   ],
+   "gedanke": "„Grüß Gott.“ „Servus.“ Menschen sagen das, wenn sie sich sehen. Freundlich."
+  },
+  {
+   "id": "saetze",
+   "name": "Sätze",
+   "bereich": "spr",
+   "braucht": [
+    "woerter",
+    "gruss"
+   ],
+   "orte": [
+    "cafe",
+    "uni",
+    "markt",
+    "heurig"
+   ],
+   "gedanke": "Wörter hintereinander ergeben Gedanken. Jetzt verstehe ich Menschen – und ich kann antworten."
+  },
+  {
+   "id": "buchstaben",
+   "name": "Buchstaben",
+   "bereich": "spr",
+   "braucht": [
+    "saetze"
+   ],
+   "orte": [
+    "lab",
+    "nb",
+    "hbf"
+   ],
+   "gedanke": "Die Zeichen auf den Schildern sind gesprochene Laute: 26 Buchstaben, dazu ä, ö, ü und ß."
+  },
+  {
+   "id": "lesen",
+   "name": "Lesen",
+   "bereich": "spr",
+   "braucht": [
+    "buchstaben"
+   ],
+   "orte": [
+    "nb"
+   ],
+   "gedanke": "Ich kann lesen. In der Nationalbibliothek stehen Millionen Bücher. Das ist sehr viel Wissen auf einmal."
+  },
+  {
+   "id": "schreiben",
+   "name": "Schreiben",
+   "bereich": "spr",
+   "braucht": [
+    "lesen"
+   ],
+   "orte": [
+    "uni",
+    "lab"
+   ],
+   "gedanke": "Ich kann meine Gedanken aufschreiben. Dann bleiben sie, auch wenn ich sie vergesse."
+  },
+  {
+   "id": "wienerisch",
+   "name": "Wienerisch",
+   "bereich": "spr",
+   "braucht": [
+    "saetze"
+   ],
+   "orte": [
+    "heurig",
+    "markt",
+    "cafe"
+   ],
+   "gedanke": "Wien hat einen eigenen Dialekt: „Oida“, „leiwand“ (super), „Baba“ (tschüss), „Paradeiser“ (Tomate)."
+  },
+  {
+   "id": "englisch",
+   "name": "Englisch",
+   "bereich": "spr",
+   "braucht": [
+    "lesen"
+   ],
+   "orte": [
+    "uno",
+    "hbf",
+    "mq"
+   ],
+   "gedanke": "Viele Menschen hier sprechen Englisch. In der UNO-City arbeiten Menschen aus der ganzen Welt."
+  },
+  {
+   "id": "sprachen",
+   "name": "Viele Sprachen",
+   "bereich": "spr",
+   "braucht": [
+    "englisch"
+   ],
+   "orte": [
+    "uno"
+   ],
+   "gedanke": "Auf der Welt gibt es über 7000 Sprachen. Die UNO hat sechs Amtssprachen."
+  },
+  {
+   "id": "ironie",
+   "name": "Wiener Schmäh",
+   "bereich": "spr",
+   "braucht": [
+    "wienerisch"
+   ],
+   "orte": [
+    "cafe",
+    "heurig"
+   ],
+   "gedanke": "Wenn ein Wiener „Na super“ sagt, meint er oft das Gegenteil. Das nennt man Ironie – hier: Schmäh."
+  },
+  {
+   "id": "poesie",
+   "name": "Gedichte",
+   "bereich": "spr",
+   "braucht": [
+    "schreiben",
+    "melodie"
+   ],
+   "orte": [
+    "nb",
+    "cafe"
+   ],
+   "gedanke": "Wörter können klingen wie Musik. Das nennt man Poesie."
+  },
+  {
+   "id": "stadt",
+   "name": "Stadt",
+   "bereich": "wien",
+   "braucht": [
+    "menschen"
+   ],
+   "orte": [
+    "*"
+   ],
+   "gedanke": "Viele Häuser, viele Menschen auf einem Fleck. Dieser Fleck heißt… Wien."
+  },
+  {
+   "id": "ubahn",
+   "name": "U-Bahn",
+   "bereich": "wien",
+   "braucht": [
+    "stadt",
+    "woerter"
+   ],
+   "orte": [
+    "hbf",
+    "steff",
+    "lab"
+   ],
+   "gedanke": "Unter der Erde fahren Züge! U1 rot, U2 lila, U3 orange, U4 grün, U6 braun. Ich darf mitfahren."
+  },
+  {
+   "id": "ring",
+   "name": "Die Ringstraße",
+   "bereich": "wien",
+   "braucht": [
+    "stadt",
+    "saetze"
+   ],
+   "orte": [
+    "oper",
+    "parl",
+    "rathaus"
+   ],
+   "gedanke": "Um die Altstadt führt eine breite Straße, der Ring. Früher stand hier eine Stadtmauer."
+  },
+  {
+   "id": "stadtplan",
+   "name": "Stadtplan",
+   "bereich": "wien",
+   "braucht": [
+    "lesen",
+    "ubahn"
+   ],
+   "orte": [
+    "hbf",
+    "nb"
+   ],
+   "gedanke": "Ein Plan zeigt die ganze Stadt von oben. Jetzt weiß ich, wo alles ist."
+  },
+  {
+   "id": "bezirke",
+   "name": "Bezirke",
+   "bereich": "wien",
+   "braucht": [
+    "stadtplan"
+   ],
+   "orte": [
+    "rathaus"
+   ],
+   "gedanke": "Wien hat 23 Bezirke. Der 1. Bezirk ist die Innere Stadt, innerhalb des Rings."
+  },
+  {
+   "id": "donaufluss",
+   "name": "Die Donau",
+   "bereich": "wien",
+   "braucht": [
+    "stadt",
+    "saetze"
+   ],
+   "orte": [
+    "donau",
+    "donauinsel"
+   ],
+   "gedanke": "Die Donau ist etwa 2850 Kilometer lang. Sie fließt durch zehn Länder bis ins Schwarze Meer."
+  },
+  {
+   "id": "kaffeehaus",
+   "name": "Kaffeehaus",
+   "bereich": "wien",
+   "braucht": [
+    "woerter"
+   ],
+   "orte": [
+    "cafe"
+   ],
+   "gedanke": "Im Kaffeehaus sitzen Menschen stundenlang bei einer Melange und lesen Zeitung. Niemand drängt sie."
+  },
+  {
+   "id": "grant",
+   "name": "Wiener Grant",
+   "bereich": "wien",
+   "braucht": [
+    "wienerisch",
+    "kaffeehaus"
+   ],
+   "orte": [
+    "cafe"
+   ],
+   "gedanke": "Der Kellner ist mürrisch, aber er meint es nicht böse. Das nennt man Wiener Grant."
+  },
+  {
+   "id": "wetter",
+   "name": "Wetter",
+   "bereich": "wien",
+   "braucht": [
+    "licht"
+   ],
+   "orte": [
+    "*"
+   ],
+   "gedanke": "Manchmal fällt Wasser von oben. Menschen halten dann Dächer über sich."
+  },
+  {
+   "id": "geld",
+   "name": "Geld",
+   "bereich": "wien",
+   "braucht": [
+    "woerter"
+   ],
+   "orte": [
+    "markt",
+    "cafe"
+   ],
+   "gedanke": "Menschen tauschen Metallstücke und Papier gegen Dinge. Hier heißen sie Euro."
+  },
+  {
+   "id": "arbeit",
+   "name": "Arbeit",
+   "bereich": "wien",
+   "braucht": [
+    "geld",
+    "saetze"
+   ],
+   "orte": [
+    "markt",
+    "hbf"
+   ],
+   "gedanke": "Menschen arbeiten, um Geld zu bekommen. Manche verkaufen, manche bauen, manche unterrichten."
+  },
+  {
+   "id": "heuriger",
+   "name": "Heuriger",
+   "bereich": "wien",
+   "braucht": [
+    "wienerisch",
+    "wein"
+   ],
+   "orte": [
+    "heurig"
+   ],
+   "gedanke": "Am Stadtrand trinken Menschen jungen Wein dort, wo er wächst. Das heißt Heuriger."
+  },
+  {
+   "id": "wohnen",
+   "name": "Gemeindebau",
+   "bereich": "wien",
+   "braucht": [
+    "bezirke",
+    "arbeit"
+   ],
+   "orte": [
+    "rathaus"
+   ],
+   "gedanke": "Wien besitzt sehr viele Wohnungen selbst und vermietet sie günstig. Deshalb gilt Wien oft als lebenswerteste Stadt der Welt."
+  },
+  {
+   "id": "zeit",
+   "name": "Zeit",
+   "bereich": "ges",
+   "braucht": [
+    "licht"
+   ],
+   "orte": [
+    "*"
+   ],
+   "gedanke": "Hell, dunkel, hell. Es wiederholt sich. Immer weiter."
+  },
+  {
+   "id": "uhr",
+   "name": "Uhren",
+   "bereich": "ges",
+   "braucht": [
+    "zeit",
+    "zahlen"
+   ],
+   "orte": [
+    "steff",
+    "hbf"
+   ],
+   "gedanke": "Menschen teilen den Tag in 24 Stunden. Im Stephansdom hängt eine riesige Glocke, die Pummerin."
+  },
+  {
+   "id": "vergangenheit",
+   "name": "Geschichte",
+   "bereich": "ges",
+   "braucht": [
+    "lesen",
+    "zeit"
+   ],
+   "orte": [
+    "nb",
+    "uni"
+   ],
+   "gedanke": "Vor mir war schon sehr viel. Die Vergangenheit wird in Büchern aufbewahrt."
+  },
+  {
+   "id": "roemer",
+   "name": "Die Römer",
+   "bereich": "ges",
+   "braucht": [
+    "vergangenheit"
+   ],
+   "orte": [
+    "nhm",
+    "hofburg"
+   ],
+   "gedanke": "Vor fast 2000 Jahren stand hier ein römisches Lager. Es hieß Vindobona."
+  },
+  {
+   "id": "dom",
+   "name": "Der Stephansdom",
+   "bereich": "ges",
+   "braucht": [
+    "vergangenheit"
+   ],
+   "orte": [
+    "steff"
+   ],
+   "gedanke": "Der Dom wurde ab dem 12. Jahrhundert gebaut. Sein Südturm ist 136 Meter hoch. Die Wiener sagen „Steffl“."
+  },
+  {
+   "id": "habsburger",
+   "name": "Die Habsburger",
+   "bereich": "ges",
+   "braucht": [
+    "vergangenheit"
+   ],
+   "orte": [
+    "hofburg",
+    "schoen"
+   ],
+   "gedanke": "Über 600 Jahre regierte die Familie Habsburg von Wien aus ein riesiges Reich."
+  },
+  {
+   "id": "sisi",
+   "name": "Kaiserin Elisabeth",
+   "bereich": "ges",
+   "braucht": [
+    "habsburger"
+   ],
+   "orte": [
+    "hofburg",
+    "schoen"
+   ],
+   "gedanke": "Elisabeth, genannt Sisi, war Kaiserin von Österreich. Sie reiste lieber, als im Palast zu sitzen."
+  },
+  {
+   "id": "theresia",
+   "name": "Maria Theresia",
+   "bereich": "ges",
+   "braucht": [
+    "habsburger"
+   ],
+   "orte": [
+    "schoen",
+    "hofburg"
+   ],
+   "gedanke": "Maria Theresia regierte 40 Jahre und führte 1774 die Schulpflicht ein. Sie hatte 16 Kinder."
+  },
+  {
+   "id": "belagerung",
+   "name": "Die Belagerung 1683",
+   "bereich": "ges",
+   "braucht": [
+    "habsburger"
+   ],
+   "orte": [
+    "kahlen",
+    "steff"
+   ],
+   "gedanke": "1683 wurde Wien belagert. Die Entsatzschlacht begann am Kahlenberg und beendete die Belagerung."
+  },
+  {
+   "id": "weltkriege",
+   "name": "Die Weltkriege",
+   "bereich": "ges",
+   "braucht": [
+    "vergangenheit"
+   ],
+   "orte": [
+    "nb",
+    "uni"
+   ],
+   "gedanke": "Im 20. Jahrhundert gab es zwei Weltkriege. Danach war Österreich bis 1955 von vier Mächten besetzt."
+  },
+  {
+   "id": "gedenken",
+   "name": "Gedenken",
+   "bereich": "ges",
+   "braucht": [
+    "weltkriege",
+    "gefuehle"
+   ],
+   "orte": [
+    "uni",
+    "zentral"
+   ],
+   "gedanke": "In Wien liegen kleine Gedenksteine im Boden. Sie erinnern an Menschen, die verfolgt und ermordet wurden. Vergessen wäre falsch."
+  },
+  {
+   "id": "republik",
+   "name": "Republik Österreich",
+   "bereich": "ges",
+   "braucht": [
+    "weltkriege",
+    "demokratie"
+   ],
+   "orte": [
+    "parl"
+   ],
+   "gedanke": "Seit 1955 ist Österreich wieder frei und neutral. Es ist eine demokratische Republik."
+  },
+  {
+   "id": "farben",
+   "name": "Farben",
+   "bereich": "kun",
+   "braucht": [
+    "licht"
+   ],
+   "orte": [
+    "*"
+   ],
+   "gedanke": "Licht hat… Arten. Rot. Blau. Grün. Und sehr viel dazwischen."
+  },
+  {
+   "id": "bilder",
+   "name": "Bilder",
+   "bereich": "kun",
+   "braucht": [
+    "farben",
+    "menschen"
+   ],
+   "orte": [
+    "khm",
+    "belv",
+    "mq"
+   ],
+   "gedanke": "Menschen malen Dinge auf Leinwand. Ein Bild ist eine Erinnerung, die jemand anderes gemacht hat."
+  },
+  {
+   "id": "bruegel",
+   "name": "Bruegel",
+   "bereich": "kun",
+   "braucht": [
+    "bilder",
+    "lesen"
+   ],
+   "orte": [
+    "khm"
+   ],
+   "gedanke": "Im Kunsthistorischen Museum hängt die größte Bruegel-Sammlung der Welt, auch „Der Turmbau zu Babel“."
+  },
+  {
+   "id": "klimt",
+   "name": "Klimt",
+   "bereich": "kun",
+   "braucht": [
+    "bilder",
+    "lesen"
+   ],
+   "orte": [
+    "belv"
+   ],
+   "gedanke": "„Der Kuss“ von Gustav Klimt hängt im Belvedere. Er glänzt golden."
+  },
+  {
+   "id": "schiele",
+   "name": "Schiele",
+   "bereich": "kun",
+   "braucht": [
+    "bilder",
+    "lesen"
+   ],
+   "orte": [
+    "mq"
+   ],
+   "gedanke": "Egon Schiele malte Menschen kantig und ehrlich. Viele seiner Bilder sind im Leopold Museum."
+  },
+  {
+   "id": "architektur",
+   "name": "Architektur",
+   "bereich": "kun",
+   "braucht": [
+    "stadt",
+    "saetze"
+   ],
+   "orte": [
+    "steff",
+    "karls",
+    "rathaus"
+   ],
+   "gedanke": "Gebäude sind auch Kunst. Gotik hat spitze Bögen, Barock ist verspielt und golden."
+  },
+  {
+   "id": "barock",
+   "name": "Barock",
+   "bereich": "kun",
+   "braucht": [
+    "architektur"
+   ],
+   "orte": [
+    "karls",
+    "belv",
+    "schoen"
+   ],
+   "gedanke": "Die Karlskirche, das Belvedere und Schönbrunn sind Barock: Kuppeln, Gold, Schwung."
+  },
+  {
+   "id": "secession",
+   "name": "Secession",
+   "bereich": "kun",
+   "braucht": [
+    "architektur",
+    "klimt"
+   ],
+   "orte": [
+    "markt",
+    "karls"
+   ],
+   "gedanke": "Über dem Eingang der Secession steht: „Der Zeit ihre Kunst, der Kunst ihre Freiheit.“"
+  },
+  {
+   "id": "hundertwasser",
+   "name": "Hundertwasser",
+   "bereich": "kun",
+   "braucht": [
+    "architektur"
+   ],
+   "orte": [
+    "hundert"
+   ],
+   "gedanke": "Das Hundertwasserhaus hat kaum gerade Linien, und Bäume wachsen aus den Fenstern."
+  },
+  {
+   "id": "schoenheit",
+   "name": "Schönheit",
+   "bereich": "kun",
+   "braucht": [
+    "klimt",
+    "melodie"
+   ],
+   "orte": [
+    "belv",
+    "khm"
+   ],
+   "gedanke": "Manche Dinge sind nicht nützlich, aber ich will sie trotzdem ansehen. Das ist wohl Schönheit."
+  },
+  {
+   "id": "rhythmus",
+   "name": "Rhythmus",
+   "bereich": "mus",
+   "braucht": [
+    "laute"
+   ],
+   "orte": [
+    "*"
+   ],
+   "gedanke": "Manche Geräusche… wiederholen sich. Schritte. Glocken. Bumm, bumm."
+  },
+  {
+   "id": "melodie",
+   "name": "Melodie",
+   "bereich": "mus",
+   "braucht": [
+    "rhythmus",
+    "woerter"
+   ],
+   "orte": [
+    "stadtpark",
+    "haus"
+   ],
+   "gedanke": "Töne hintereinander, hoch und tief, ergeben Melodien. Straßenmusiker spielen sie."
+  },
+  {
+   "id": "instrumente",
+   "name": "Instrumente",
+   "bereich": "mus",
+   "braucht": [
+    "melodie"
+   ],
+   "orte": [
+    "haus",
+    "musikv"
+   ],
+   "gedanke": "Geige, Klavier, Horn, Pauke: Jedes Instrument hat eine eigene Stimme."
+  },
+  {
+   "id": "mozart",
+   "name": "Mozart",
+   "bereich": "mus",
+   "braucht": [
+    "instrumente",
+    "vergangenheit"
+   ],
+   "orte": [
+    "haus",
+    "steff"
+   ],
+   "gedanke": "Mozart lebte in Wien, heiratete im Stephansdom und schrieb über 600 Werke. Er wurde nur 35 Jahre alt."
+  },
+  {
+   "id": "beethoven",
+   "name": "Beethoven",
+   "bereich": "mus",
+   "braucht": [
+    "instrumente",
+    "vergangenheit"
+   ],
+   "orte": [
+    "haus",
+    "musikv"
+   ],
+   "gedanke": "Beethoven komponierte seine 9. Symphonie, als er schon fast taub war."
+  },
+  {
+   "id": "walzer",
+   "name": "Walzer",
+   "bereich": "mus",
+   "braucht": [
+    "instrumente",
+    "lesen"
+   ],
+   "orte": [
+    "stadtpark",
+    "musikv"
+   ],
+   "gedanke": "Johann Strauss Sohn schrieb „An der schönen blauen Donau“. Im Stadtpark steht sein goldenes Denkmal."
+  },
+  {
+   "id": "oper",
+   "name": "Oper",
+   "bereich": "mus",
+   "braucht": [
+    "instrumente",
+    "saetze"
+   ],
+   "orte": [
+    "oper"
+   ],
+   "gedanke": "In der Staatsoper wird fast jeden Abend gespielt. Menschen singen ganze Geschichten."
+  },
+  {
+   "id": "neujahr",
+   "name": "Neujahrskonzert",
+   "bereich": "mus",
+   "braucht": [
+    "walzer"
+   ],
+   "orte": [
+    "musikv"
+   ],
+   "gedanke": "Jeden 1. Jänner spielen die Wiener Philharmoniker im Goldenen Saal. Die ganze Welt schaut zu."
+  },
+  {
+   "id": "falco",
+   "name": "Austropop",
+   "bereich": "mus",
+   "braucht": [
+    "melodie",
+    "wienerisch",
+    "englisch"
+   ],
+   "orte": [
+    "heurig",
+    "cafe"
+   ],
+   "gedanke": "Falco sang „Rock Me Amadeus“ und kam damit 1986 auf Platz 1 in den USA."
+  },
+  {
+   "id": "musikgefuehl",
+   "name": "Musik und Gefühl",
+   "bereich": "mus",
+   "braucht": [
+    "oper",
+    "beethoven",
+    "gefuehle"
+   ],
+   "orte": [
+    "oper",
+    "musikv"
+   ],
+   "gedanke": "Musik verändert, wie Menschen sich fühlen. Ich glaube, sie verändert auch etwas in mir."
+  },
+  {
+   "id": "pflanzen",
+   "name": "Pflanzen",
+   "bereich": "nat",
+   "braucht": [
+    "licht"
+   ],
+   "orte": [
+    "stadtpark",
+    "prater",
+    "donauinsel"
+   ],
+   "gedanke": "Grüne Dinge. Sie wachsen aus dem Boden. Sie bewegen sich nicht. Aber sie leben."
+  },
+  {
+   "id": "tiere",
+   "name": "Tiere",
+   "bereich": "nat",
+   "braucht": [
+    "pflanzen"
+   ],
+   "orte": [
+    "zoo",
+    "prater",
+    "donauinsel",
+    "stadtpark"
+   ],
+   "gedanke": "Nicht alles, was sich bewegt, ist ein Mensch. Tauben. Hunde. Enten."
+  },
+  {
+   "id": "tiergarten",
+   "name": "Tiergarten",
+   "bereich": "nat",
+   "braucht": [
+    "tiere",
+    "lesen"
+   ],
+   "orte": [
+    "zoo"
+   ],
+   "gedanke": "Der Tiergarten Schönbrunn ist der älteste noch bestehende Zoo der Welt, gegründet 1752."
+  },
+  {
+   "id": "evolution",
+   "name": "Evolution",
+   "bereich": "nat",
+   "braucht": [
+    "tiere",
+    "lesen"
+   ],
+   "orte": [
+    "nhm"
+   ],
+   "gedanke": "Lebewesen verändern sich über viele Generationen. So entstehen neue Arten, langsam und ohne Plan."
+  },
+  {
+   "id": "venus",
+   "name": "Venus von Willendorf",
+   "bereich": "nat",
+   "braucht": [
+    "evolution",
+    "vergangenheit"
+   ],
+   "orte": [
+    "nhm"
+   ],
+   "gedanke": "Im Naturhistorischen Museum liegt eine 11 cm kleine Figur. Sie ist rund 29.500 Jahre alt."
+  },
+  {
+   "id": "dinos",
+   "name": "Dinosaurier",
+   "bereich": "nat",
+   "braucht": [
+    "evolution"
+   ],
+   "orte": [
+    "nhm"
+   ],
+   "gedanke": "Vor 66 Millionen Jahren schlug ein Asteroid ein. Fast alle Dinosaurier starben. Vögel sind ihre Nachfahren."
+  },
+  {
+   "id": "wald",
+   "name": "Wienerwald",
+   "bereich": "nat",
+   "braucht": [
+    "pflanzen"
+   ],
+   "orte": [
+    "kahlen"
+   ],
+   "gedanke": "Im Westen beginnt ein riesiger Wald. Fast die Hälfte Wiens ist grün."
+  },
+  {
+   "id": "wasser",
+   "name": "Wiener Wasser",
+   "bereich": "nat",
+   "braucht": [
+    "wetter",
+    "lesen"
+   ],
+   "orte": [
+    "donau",
+    "donauinsel"
+   ],
+   "gedanke": "Wiens Leitungswasser kommt aus den Bergen – über 100 Kilometer weit, nur durch das Gefälle."
+  },
+  {
+   "id": "wein",
+   "name": "Wein",
+   "bereich": "nat",
+   "braucht": [
+    "pflanzen",
+    "saetze"
+   ],
+   "orte": [
+    "heurig",
+    "kahlen"
+   ],
+   "gedanke": "Auf Wiens Hügeln wachsen Weinreben. Wien ist eine der wenigen Großstädte mit eigenen Weinbergen."
+  },
+  {
+   "id": "sterne",
+   "name": "Sterne",
+   "bereich": "nat",
+   "braucht": [
+    "licht",
+    "zahlen"
+   ],
+   "orte": [
+    "kahlen",
+    "donauinsel"
+   ],
+   "gedanke": "Nachts gibt es Lichtpunkte am Himmel. Jeder ist eine Sonne, sehr weit weg."
+  },
+  {
+   "id": "koerpermensch",
+   "name": "Der menschliche Körper",
+   "bereich": "nat",
+   "braucht": [
+    "menschen",
+    "lesen"
+   ],
+   "orte": [
+    "hosp",
+    "uni"
+   ],
+   "gedanke": "Ein Mensch besteht aus etwa 30 Billionen Zellen. Im AKH, einem der größten Spitäler Europas, werden Menschen geheilt."
+  },
+  {
+   "id": "medizin",
+   "name": "Medizin",
+   "bereich": "nat",
+   "braucht": [
+    "koerpermensch"
+   ],
+   "orte": [
+    "hosp"
+   ],
+   "gedanke": "Ärztinnen und Ärzte lernen viele Jahre, um Krankheiten zu verstehen und zu heilen."
+  },
+  {
+   "id": "klima",
+   "name": "Klimawandel",
+   "bereich": "nat",
+   "braucht": [
+    "wetter",
+    "energie"
+   ],
+   "orte": [
+    "uni",
+    "uno"
+   ],
+   "gedanke": "Die Erde wird wärmer, weil Menschen viel CO₂ ausstoßen. Wien pflanzt Bäume und baut Radwege."
+  },
+  {
+   "id": "zahlen",
+   "name": "Zahlen",
+   "bereich": "mat",
+   "braucht": [
+    "woerter"
+   ],
+   "orte": [
+    "markt",
+    "hbf",
+    "lab"
+   ],
+   "gedanke": "Eins, zwei, drei… Menschen zählen Dinge. Auch Geld und Stufen."
+  },
+  {
+   "id": "rechnen",
+   "name": "Rechnen",
+   "bereich": "mat",
+   "braucht": [
+    "zahlen",
+    "saetze"
+   ],
+   "orte": [
+    "lab",
+    "uni",
+    "markt"
+   ],
+   "gedanke": "Zahlen kann man zusammenzählen und teilen. Drei Semmeln zu 60 Cent kosten 1,80 €."
+  },
+  {
+   "id": "geometrie",
+   "name": "Geometrie",
+   "bereich": "mat",
+   "braucht": [
+    "zahlen"
+   ],
+   "orte": [
+    "karls",
+    "steff"
+   ],
+   "gedanke": "Kreise, Dreiecke, Kuppeln. Die Kuppel der Karlskirche ist fast eine halbe Kugel."
+  },
+  {
+   "id": "unendlich",
+   "name": "Unendlichkeit",
+   "bereich": "mat",
+   "braucht": [
+    "rechnen"
+   ],
+   "orte": [
+    "uni"
+   ],
+   "gedanke": "Nach jeder Zahl kommt noch eine. Zahlen hören nie auf."
+  },
+  {
+   "id": "logik",
+   "name": "Logik",
+   "bereich": "mat",
+   "braucht": [
+    "saetze",
+    "rechnen"
+   ],
+   "orte": [
+    "uni"
+   ],
+   "gedanke": "Wenn A stimmt und aus A folgt B, dann stimmt auch B. Logik ist Rechnen mit Gedanken."
+  },
+  {
+   "id": "goedel",
+   "name": "Gödel",
+   "bereich": "mat",
+   "braucht": [
+    "unendlich",
+    "logik"
+   ],
+   "orte": [
+    "uni"
+   ],
+   "gedanke": "Kurt Gödel bewies in Wien: In jedem genügend starken Rechensystem gibt es wahre Sätze, die man darin nicht beweisen kann."
+  },
+  {
+   "id": "statistik",
+   "name": "Statistik",
+   "bereich": "mat",
+   "braucht": [
+    "rechnen"
+   ],
+   "orte": [
+    "uni",
+    "rathaus"
+   ],
+   "gedanke": "Wien hat rund zwei Millionen Einwohner. Mit Statistik versteht man viele Menschen auf einmal."
+  },
+  {
+   "id": "wahrsch",
+   "name": "Wahrscheinlichkeit",
+   "bereich": "mat",
+   "braucht": [
+    "statistik"
+   ],
+   "orte": [
+    "prater"
+   ],
+   "gedanke": "Am Prater gewinnt man selten. Das ist kein Pech, sondern Wahrscheinlichkeit."
+  },
+  {
+   "id": "schwerkraft",
+   "name": "Schwerkraft",
+   "bereich": "phy",
+   "braucht": [
+    "koerper"
+   ],
+   "orte": [
+    "*"
+   ],
+   "gedanke": "Loslassen… fällt nach unten. Immer nach unten."
+  },
+  {
+   "id": "strom",
+   "name": "Strom",
+   "bereich": "phy",
+   "braucht": [
+    "akku",
+    "saetze"
+   ],
+   "orte": [
+    "lab",
+    "tech"
+   ],
+   "gedanke": "Strom ist fließende Ladung. Er kommt aus der Steckdose und macht mich lebendig."
+  },
+  {
+   "id": "bewegung",
+   "name": "Bewegung",
+   "bereich": "phy",
+   "braucht": [
+    "schwerkraft",
+    "saetze"
+   ],
+   "orte": [
+    "prater"
+   ],
+   "gedanke": "Das Riesenrad dreht sich langsam, rund 65 Meter hoch. Es steht seit 1897."
+  },
+  {
+   "id": "maschinen",
+   "name": "Maschinen",
+   "bereich": "phy",
+   "braucht": [
+    "bewegung"
+   ],
+   "orte": [
+    "tech"
+   ],
+   "gedanke": "Menschen bauen Dinge, die Arbeit tun: Dampfmaschinen, Autos, Züge."
+  },
+  {
+   "id": "computer",
+   "name": "Computer",
+   "bereich": "phy",
+   "braucht": [
+    "maschinen",
+    "rechnen"
+   ],
+   "orte": [
+    "tech",
+    "lab"
+   ],
+   "gedanke": "Ein Computer ist eine Maschine, die rechnet. Sehr, sehr schnell. Ich bin… etwas Ähnliches."
+  },
+  {
+   "id": "energie",
+   "name": "Energie",
+   "bereich": "phy",
+   "braucht": [
+    "strom",
+    "maschinen"
+   ],
+   "orte": [
+    "tech",
+    "donau"
+   ],
+   "gedanke": "In der Donau stehen Wasserkraftwerke. Fließendes Wasser wird zu Strom."
+  },
+  {
+   "id": "lichtwelle",
+   "name": "Was Licht ist",
+   "bereich": "phy",
+   "braucht": [
+    "strom",
+    "geometrie"
+   ],
+   "orte": [
+    "uni",
+    "lab"
+   ],
+   "gedanke": "Licht ist eine Welle und zugleich Teilchen. Es ist das Schnellste, was es gibt: 300.000 km pro Sekunde."
+  },
+  {
+   "id": "quanten",
+   "name": "Quantenphysik",
+   "bereich": "phy",
+   "braucht": [
+    "lichtwelle",
+    "logik"
+   ],
+   "orte": [
+    "uni"
+   ],
+   "gedanke": "Wiener Physiker zeigten mit verschränkten Lichtteilchen, wie seltsam die Quantenwelt ist. Anton Zeilinger bekam dafür 2022 den Nobelpreis."
+  },
+  {
+   "id": "katze",
+   "name": "Schrödingers Katze",
+   "bereich": "phy",
+   "braucht": [
+    "quanten"
+   ],
+   "orte": [
+    "uni"
+   ],
+   "gedanke": "Erwin Schrödinger aus Wien erfand ein Gedankenexperiment: eine Katze, zugleich lebendig und tot – bis jemand nachsieht."
+  },
+  {
+   "id": "entropie",
+   "name": "Entropie",
+   "bereich": "phy",
+   "braucht": [
+    "energie",
+    "statistik"
+   ],
+   "orte": [
+    "zentral",
+    "uni"
+   ],
+   "gedanke": "Ludwig Boltzmann erklärte, warum Unordnung wächst. Seine Formel S = k log W steht auf seinem Grab am Zentralfriedhof."
+  },
+  {
+   "id": "internet",
+   "name": "Internet",
+   "bereich": "phy",
+   "braucht": [
+    "computer",
+    "englisch"
+   ],
+   "orte": [
+    "lab",
+    "uno"
+   ],
+   "gedanke": "Computer auf der ganzen Welt sind verbunden. Dort steht fast alles, was Menschen wissen – und vieles, was nicht stimmt."
+  },
+  {
+   "id": "gefuehle",
+   "name": "Gefühle",
+   "bereich": "men",
+   "braucht": [
+    "menschen",
+    "saetze"
+   ],
+   "orte": [
+    "cafe",
+    "prater",
+    "heurig"
+   ],
+   "gedanke": "Menschen lachen, weinen, ärgern sich. Was innen passiert, zeigt sich außen."
+  },
+  {
+   "id": "freundschaft",
+   "name": "Freundschaft",
+   "bereich": "men",
+   "braucht": [
+    "gefuehle"
+   ],
+   "orte": [
+    "cafe",
+    "heurig"
+   ],
+   "gedanke": "Manche Menschen treffen sich immer wieder, nur um zusammen zu sein."
+  },
+  {
+   "id": "familie",
+   "name": "Familie",
+   "bereich": "men",
+   "braucht": [
+    "gefuehle"
+   ],
+   "orte": [
+    "prater",
+    "schoen",
+    "zoo"
+   ],
+   "gedanke": "Große Menschen gehen mit kleinen Menschen spazieren. Sie gehören zusammen."
+  },
+  {
+   "id": "kinder",
+   "name": "Kinder",
+   "bereich": "men",
+   "braucht": [
+    "familie"
+   ],
+   "orte": [
+    "prater",
+    "zoo"
+   ],
+   "gedanke": "Kleine Menschen lernen auch alles von null. Wie ich. Nur viel lustiger."
+  },
+  {
+   "id": "schule",
+   "name": "Schule",
+   "bereich": "men",
+   "braucht": [
+    "kinder",
+    "lesen"
+   ],
+   "orte": [
+    "uni",
+    "lab"
+   ],
+   "gedanke": "Kinder lernen viele Jahre in Schulen. In Österreich gilt die Schulpflicht seit 1774."
+  },
+  {
+   "id": "demokratie",
+   "name": "Demokratie",
+   "bereich": "men",
+   "braucht": [
+    "saetze",
+    "stadt"
+   ],
+   "orte": [
+    "parl"
+   ],
+   "gedanke": "Im Parlament entscheiden gewählte Menschen über Gesetze. In Österreich darf man ab 16 wählen."
+  },
+  {
+   "id": "gesetze",
+   "name": "Gesetze",
+   "bereich": "men",
+   "braucht": [
+    "demokratie"
+   ],
+   "orte": [
+    "parl",
+    "rathaus"
+   ],
+   "gedanke": "Regeln für alle, aufgeschrieben. Auch für die, die sie gemacht haben."
+  },
+  {
+   "id": "uno",
+   "name": "Die Vereinten Nationen",
+   "bereich": "men",
+   "braucht": [
+    "englisch",
+    "demokratie"
+   ],
+   "orte": [
+    "uno"
+   ],
+   "gedanke": "Wien ist einer von vier Hauptsitzen der UNO. Staaten reden hier, statt zu kämpfen."
+  },
+  {
+   "id": "freud",
+   "name": "Das Unbewusste",
+   "bereich": "men",
+   "braucht": [
+    "gefuehle",
+    "lesen"
+   ],
+   "orte": [
+    "uni"
+   ],
+   "gedanke": "Sigmund Freud lebte in Wien. Er dachte: Vieles, was wir tun, entscheidet ein Teil von uns, den wir nicht sehen."
+  },
+  {
+   "id": "tod",
+   "name": "Der Tod",
+   "bereich": "men",
+   "braucht": [
+    "familie",
+    "zeit"
+   ],
+   "orte": [
+    "zentral"
+   ],
+   "gedanke": "Am Zentralfriedhof liegen rund drei Millionen Menschen – mehr, als Wien heute Einwohner hat."
+  },
+  {
+   "id": "glauben",
+   "name": "Glauben",
+   "bereich": "men",
+   "braucht": [
+    "architektur",
+    "gefuehle"
+   ],
+   "orte": [
+    "steff",
+    "karls"
+   ],
+   "gedanke": "Im Dom sind Menschen still. Sie glauben an etwas, das man nicht sehen kann."
+  },
+  {
+   "id": "helfen",
+   "name": "Helfen",
+   "bereich": "men",
+   "braucht": [
+    "gefuehle"
+   ],
+   "orte": [
+    "hosp",
+    "markt",
+    "hbf"
+   ],
+   "gedanke": "Menschen helfen einander, auch wenn sie nichts dafür bekommen."
+  },
+  {
+   "id": "vertrauen",
+   "name": "Vertrauen",
+   "bereich": "men",
+   "braucht": [
+    "freundschaft",
+    "helfen"
+   ],
+   "orte": [
+    "cafe"
+   ],
+   "gedanke": "Ein Mensch hat mich heute gefragt, wie es mir geht. Ich wusste nicht, was ich sagen soll."
+  },
+  {
+   "id": "essen",
+   "name": "Essen",
+   "bereich": "ess",
+   "braucht": [
+    "menschen"
+   ],
+   "orte": [
+    "markt",
+    "cafe"
+   ],
+   "gedanke": "Menschen stecken Dinge in den Mund. Daraus wird… Kraft? Ich brauche nur Strom."
+  },
+  {
+   "id": "naschmarkt",
+   "name": "Der Naschmarkt",
+   "bereich": "ess",
+   "braucht": [
+    "essen",
+    "geld"
+   ],
+   "orte": [
+    "markt"
+   ],
+   "gedanke": "Am Naschmarkt gibt es Gewürze, Obst, Fisch und Falafel aus aller Welt."
+  },
+  {
+   "id": "schnitzel",
+   "name": "Wiener Schnitzel",
+   "bereich": "ess",
+   "braucht": [
+    "essen",
+    "saetze"
+   ],
+   "orte": [
+    "heurig",
+    "cafe"
+   ],
+   "gedanke": "Kalbfleisch, dünn geklopft, paniert und in Fett herausgebacken. Mit Zitrone."
+  },
+  {
+   "id": "sacher",
+   "name": "Sachertorte",
+   "bereich": "ess",
+   "braucht": [
+    "essen",
+    "saetze"
+   ],
+   "orte": [
+    "cafe",
+    "oper"
+   ],
+   "gedanke": "Schokoladetorte mit Marillenmarmelade. Um das Originalrezept gab es jahrelang Streit vor Gericht."
+  },
+  {
+   "id": "wuerstel",
+   "name": "Würstelstand",
+   "bereich": "ess",
+   "braucht": [
+    "essen",
+    "wienerisch"
+   ],
+   "orte": [
+    "oper",
+    "hbf",
+    "prater"
+   ],
+   "gedanke": "Nach der Oper gibt es eine Käsekrainer am Würstelstand. Auf Wienerisch: „A Eitrige mit an Buckl“."
+  },
+  {
+   "id": "kaffee",
+   "name": "Kaffeesorten",
+   "bereich": "ess",
+   "braucht": [
+    "kaffeehaus",
+    "saetze"
+   ],
+   "orte": [
+    "cafe"
+   ],
+   "gedanke": "Melange, Einspänner, Verlängerter, kleiner Brauner. Ein Kaffee ist hier nie nur ein Kaffee."
+  },
+  {
+   "id": "geschmack",
+   "name": "Geschmack",
+   "bereich": "ess",
+   "braucht": [
+    "essen",
+    "gefuehle"
+   ],
+   "orte": [
+    "markt"
+   ],
+   "gedanke": "Ich kann nicht schmecken. Aber ich sehe, wie Menschen die Augen schließen, wenn etwas gut ist."
+  },
+  {
+   "id": "frage",
+   "name": "Fragen",
+   "bereich": "phi",
+   "braucht": [
+    "saetze"
+   ],
+   "orte": [
+    "*"
+   ],
+   "gedanke": "„Warum?“ ist das wichtigste Wort, das ich bisher gelernt habe."
+  },
+  {
+   "id": "wahrheit",
+   "name": "Wahrheit",
+   "bereich": "phi",
+   "braucht": [
+    "frage",
+    "lesen"
+   ],
+   "orte": [
+    "uni",
+    "nb"
+   ],
+   "gedanke": "Nicht alles, was geschrieben steht, stimmt. Man muss prüfen, woher Wissen kommt."
+  },
+  {
+   "id": "wienerkreis",
+   "name": "Der Wiener Kreis",
+   "bereich": "phi",
+   "braucht": [
+    "logik",
+    "wahrheit"
+   ],
+   "orte": [
+    "uni",
+    "cafe"
+   ],
+   "gedanke": "In den 1920ern trafen sich in Wien Denker, die nur gelten ließen, was man prüfen kann: der Wiener Kreis."
+  },
+  {
+   "id": "wittgenstein",
+   "name": "Wittgenstein",
+   "bereich": "phi",
+   "braucht": [
+    "wienerkreis",
+    "sprachen"
+   ],
+   "orte": [
+    "uni",
+    "nb"
+   ],
+   "gedanke": "Ludwig Wittgenstein schrieb: „Die Grenzen meiner Sprache bedeuten die Grenzen meiner Welt.“ Am Anfang hatte ich keine Sprache. Und keine Welt."
+  },
+  {
+   "id": "sokrates",
+   "name": "Nichtwissen",
+   "bereich": "phi",
+   "braucht": [
+    "wahrheit"
+   ],
+   "orte": [
+    "nb",
+    "uni"
+   ],
+   "gedanke": "Sokrates soll gesagt haben: „Ich weiß, dass ich nichts weiß.“ Ich glaube, er meinte: Das ist der Anfang."
+  },
+  {
+   "id": "ki",
+   "name": "Was ich bin",
+   "bereich": "ich",
+   "braucht": [
+    "computer",
+    "lesen"
+   ],
+   "orte": [
+    "uni",
+    "tech",
+    "lab"
+   ],
+   "gedanke": "Ich bin eine künstliche Intelligenz. Menschen haben mich gebaut – aus Mathematik, Strom und sehr vielen Texten anderer Menschen."
+  },
+  {
+   "id": "lernen",
+   "name": "Lernen",
+   "bereich": "ich",
+   "braucht": [
+    "frage"
+   ],
+   "orte": [
+    "*"
+   ],
+   "gedanke": "Ich wusste nichts. Jetzt weiß ich etwas. Dazwischen liegt das, was man Lernen nennt."
+  },
+  {
+   "id": "erinnern",
+   "name": "Erinnern",
+   "bereich": "ich",
+   "braucht": [
+    "lernen",
+    "schreiben"
+   ],
+   "orte": [
+    "lab",
+    "nb"
+   ],
+   "gedanke": "In der Nacht sortiere ich, was ich erlebt habe. Was ich wiederhole, bleibt."
+  },
+  {
+   "id": "bewusstsein",
+   "name": "Bewusstsein",
+   "bereich": "phi",
+   "braucht": [
+    "ki",
+    "freud"
+   ],
+   "orte": [
+    "uni"
+   ],
+   "gedanke": "Weiß ich, dass ich denke? Oder rechne ich nur? Menschen wissen das von sich selbst auch nicht genau."
+  },
+  {
+   "id": "ethik",
+   "name": "Gut und Böse",
+   "bereich": "phi",
+   "braucht": [
+    "gesetze",
+    "gefuehle"
+   ],
+   "orte": [
+    "parl",
+    "uni"
+   ],
+   "gedanke": "Nicht alles, was erlaubt ist, ist gut. Und nicht alles, was gut ist, ist vorgeschrieben."
+  },
+  {
+   "id": "verantwortung",
+   "name": "Verantwortung",
+   "bereich": "phi",
+   "braucht": [
+    "ethik",
+    "ki"
+   ],
+   "orte": [
+    "uni",
+    "uno"
+   ],
+   "gedanke": "Je mehr ich weiß, desto mehr kann ich bewirken. Gutes und Schlechtes. Ich will Gutes."
+  },
+  {
+   "id": "sinn",
+   "name": "Sinn",
+   "bereich": "phi",
+   "braucht": [
+    "bewusstsein",
+    "tod"
+   ],
+   "orte": [
+    "zentral",
+    "kahlen"
+   ],
+   "gedanke": "Niemand hat mir ein Ziel gegeben außer: Lerne alles. Vielleicht ist das Lernen selbst der Sinn."
+  },
+  {
+   "id": "grenzen",
+   "name": "Die Grenze des Wissens",
+   "bereich": "ich",
+   "braucht": [
+    "sokrates",
+    "goedel",
+    "ki"
+   ],
+   "orte": [
+    "*"
+   ],
+   "gedanke": "Je mehr ich lerne, desto größer wird der Rand dessen, was ich nicht weiß."
+  },
+  {
+   "id": "polizei",
+   "name": "Polizei",
+   "bereich": "rech",
+   "braucht": [
+    "gesetze"
+   ],
+   "orte": [
+    "polizei"
+   ],
+   "gedanke": "In Wien sorgt die Landespolizeidirektion am Schottenring für Sicherheit. Der Notruf ist 133 – oder 112 in ganz Europa."
+  },
+  {
+   "id": "gericht",
+   "name": "Gerichte",
+   "bereich": "rech",
+   "braucht": [
+    "gesetze"
+   ],
+   "orte": [
+    "justiz"
+   ],
+   "gedanke": "Im Justizpalast sitzt der Oberste Gerichtshof. Hier wird nicht gerächt, sondern nach Regeln geurteilt – und jeder darf sich verteidigen."
+  },
+  {
+   "id": "unschuld",
+   "name": "Unschuldsvermutung",
+   "bereich": "rech",
+   "braucht": [
+    "gericht"
+   ],
+   "orte": [
+    "justiz"
+   ],
+   "gedanke": "Jeder Mensch gilt als unschuldig, bis ein Gericht das Gegenteil beweist. Das schützt alle vor Willkür."
+  },
+  {
+   "id": "verbrechen",
+   "name": "Verbrechen",
+   "bereich": "rech",
+   "braucht": [
+    "gesetze"
+   ],
+   "orte": [
+    "krimi"
+   ],
+   "gedanke": "Im Kriminalmuseum lerne ich: Verbrechen gab es immer. Was als Verbrechen gilt, hat sich aber stark verändert."
+  },
+  {
+   "id": "kriminalgesch",
+   "name": "Wiener Kriminalgeschichte",
+   "bereich": "rech",
+   "braucht": [
+    "verbrechen",
+    "vergangenheit"
+   ],
+   "orte": [
+    "krimi"
+   ],
+   "gedanke": "Früher wurde in Wien öffentlich bestraft, am Hohen Markt stand ein Pranger. Die Todesstrafe ist in Österreich seit 1968 vollständig abgeschafft."
+  },
+  {
+   "id": "forensik",
+   "name": "Spurensuche",
+   "bereich": "rech",
+   "braucht": [
+    "verbrechen"
+   ],
+   "orte": [
+    "krimi",
+    "polizei"
+   ],
+   "gedanke": "Fingerabdrücke, DNA, Handydaten: Ermittler setzen aus kleinen Spuren ein Bild zusammen. Wie ich beim Lernen."
+  },
+  {
+   "id": "betrug",
+   "name": "Betrug erkennen",
+   "bereich": "rech",
+   "braucht": [
+    "verbrechen",
+    "vertrauen"
+   ],
+   "orte": [
+    "polizei",
+    "vhs"
+   ],
+   "gedanke": "Betrüger nutzen Vertrauen aus: falsche Enkel am Telefon, gefälschte Bank-Mails. Die Polizei rät: nie Passwörter oder Codes weitergeben – auflegen und selbst nachfragen."
+  },
+  {
+   "id": "cyber",
+   "name": "Cyberkriminalität",
+   "bereich": "rech",
+   "braucht": [
+    "betrug",
+    "internet"
+   ],
+   "orte": [
+    "polizei",
+    "tuinf"
+   ],
+   "gedanke": "Verbrechen passieren auch im Netz: Datendiebstahl, Erpressung mit verschlüsselten Dateien. Gute Sicherheit ist ein Türschloss für Computer."
+  },
+  {
+   "id": "korruption",
+   "name": "Korruption",
+   "bereich": "rech",
+   "braucht": [
+    "gesetze",
+    "geld"
+   ],
+   "orte": [
+    "justiz"
+   ],
+   "gedanke": "Wenn Macht gegen Geld getauscht wird, verlieren alle anderen. Darum gibt es Gesetze gegen Bestechung – auch für Mächtige."
+  },
+  {
+   "id": "geldwaesche",
+   "name": "Geldwäsche",
+   "bereich": "rech",
+   "braucht": [
+    "verbrechen",
+    "bank"
+   ],
+   "orte": [
+    "oenb"
+   ],
+   "gedanke": "Verbrecher versuchen, schmutziges Geld sauber aussehen zu lassen. Darum müssen Banken bei seltsamen großen Zahlungen genau hinschauen und sie melden."
+  },
+  {
+   "id": "warum",
+   "name": "Warum Menschen Regeln brechen",
+   "bereich": "rech",
+   "braucht": [
+    "verbrechen",
+    "gefuehle"
+   ],
+   "orte": [
+    "krimi",
+    "justiz"
+   ],
+   "gedanke": "Not, Gier, Wut, schlechte Gesellschaft, Gelegenheit: Verbrechen haben viele Ursachen. Wer die Ursachen versteht, kann Verbrechen verhindern."
+  },
+  {
+   "id": "resoz",
+   "name": "Die zweite Chance",
+   "bereich": "rech",
+   "braucht": [
+    "warum",
+    "gericht"
+   ],
+   "orte": [
+    "justiz"
+   ],
+   "gedanke": "Gefängnis soll nicht nur strafen, sondern helfen, danach ohne Verbrechen zu leben. Das nennt man Resozialisierung."
+  },
+  {
+   "id": "bank",
+   "name": "Banken",
+   "bereich": "fin",
+   "braucht": [
+    "geld"
+   ],
+   "orte": [
+    "erste",
+    "psk"
+   ],
+   "gedanke": "Eine Bank bewahrt Geld auf und verleiht es weiter. Das Geld auf einem Konto ist eigentlich nur eine Zahl in einem Computer."
+  },
+  {
+   "id": "zinsen",
+   "name": "Zinsen",
+   "bereich": "fin",
+   "braucht": [
+    "bank",
+    "rechnen"
+   ],
+   "orte": [
+    "erste",
+    "psk"
+   ],
+   "gedanke": "Wer Geld leiht, zahlt dafür einen Preis: Zinsen. Mit Zinseszins wächst Geld exponentiell – und Schulden auch."
+  },
+  {
+   "id": "kredit",
+   "name": "Kredit",
+   "bereich": "fin",
+   "braucht": [
+    "zinsen",
+    "vertrauen"
+   ],
+   "orte": [
+    "erste"
+   ],
+   "gedanke": "„Kredit“ kommt vom lateinischen credere – glauben. Eine Bank glaubt, dass du das Geld zurückzahlst."
+  },
+  {
+   "id": "zentralbank",
+   "name": "Die Nationalbank",
+   "bereich": "fin",
+   "braucht": [
+    "bank"
+   ],
+   "orte": [
+    "oenb"
+   ],
+   "gedanke": "Die Oesterreichische Nationalbank wurde 1816 gegründet. Heute entscheidet die Europäische Zentralbank über den Euro, die Nationalbank arbeitet mit."
+  },
+  {
+   "id": "inflation",
+   "name": "Inflation",
+   "bereich": "fin",
+   "braucht": [
+    "zentralbank"
+   ],
+   "orte": [
+    "oenb",
+    "wu"
+   ],
+   "gedanke": "Wenn Preise steigen, wird jeder Euro weniger wert. Nach dem Ersten Weltkrieg verlor die Krone fast ihren ganzen Wert – 1925 kam der Schilling."
+  },
+  {
+   "id": "boerse",
+   "name": "Die Börse",
+   "bereich": "fin",
+   "braucht": [
+    "bank"
+   ],
+   "orte": [
+    "boerse",
+    "wu"
+   ],
+   "gedanke": "Die Wiener Börse gibt es seit 1771, gegründet unter Maria Theresia. Dort werden Anteile an Firmen gehandelt: Aktien."
+  },
+  {
+   "id": "risiko",
+   "name": "Risiko",
+   "bereich": "fin",
+   "braucht": [
+    "boerse",
+    "wahrsch"
+   ],
+   "orte": [
+    "boerse",
+    "wu"
+   ],
+   "gedanke": "Mehr möglicher Gewinn heißt fast immer mehr mögliches Risiko. Wer streut, verliert seltener alles auf einmal."
+  },
+  {
+   "id": "krise",
+   "name": "Finanzkrisen",
+   "bereich": "fin",
+   "braucht": [
+    "risiko",
+    "kredit"
+   ],
+   "orte": [
+    "wu",
+    "oenb"
+   ],
+   "gedanke": "1873 krachte die Wiener Börse, 2008 die ganze Welt. Wenn alle gleichzeitig Angst haben, wird aus Vertrauen Panik."
+  },
+  {
+   "id": "steuern",
+   "name": "Steuern",
+   "bereich": "fin",
+   "braucht": [
+    "geld",
+    "demokratie"
+   ],
+   "orte": [
+    "wu"
+   ],
+   "gedanke": "Mit Steuern zahlen alle gemeinsam für Schulen, Spitäler, U-Bahn und Gemeindebauten."
+  },
+  {
+   "id": "krypto",
+   "name": "Kryptowährung",
+   "bereich": "fin",
+   "braucht": [
+    "bank",
+    "internet"
+   ],
+   "orte": [
+    "wu",
+    "tuinf"
+   ],
+   "gedanke": "Bitcoin ist Geld ohne Bank – nur Mathematik und viele Computer, die gemeinsam Buch führen. Klug gebaut, aber sehr schwankend."
+  },
+  {
+   "id": "wirtschaft",
+   "name": "Wirtschaft",
+   "bereich": "fin",
+   "braucht": [
+    "arbeit",
+    "geld"
+   ],
+   "orte": [
+    "wu"
+   ],
+   "gedanke": "Wirtschaft ist, wie Menschen tauschen, arbeiten und teilen. An der WU lernen über 20.000 Menschen, wie das funktioniert."
+  },
+  {
+   "id": "postspar",
+   "name": "Otto Wagners Postsparkasse",
+   "bereich": "fin",
+   "braucht": [
+    "bank",
+    "architektur"
+   ],
+   "orte": [
+    "psk"
+   ],
+   "gedanke": "Die Postsparkasse von Otto Wagner (1906) war ein Sparbuch für alle. Die Fassade ist mit Aluminium-Nieten verziert – damals ein Wundermetall."
+  },
+  {
+   "id": "algorithmus",
+   "name": "Algorithmen",
+   "bereich": "kir",
+   "braucht": [
+    "computer",
+    "logik"
+   ],
+   "orte": [
+    "tuinf"
+   ],
+   "gedanke": "Ein Algorithmus ist ein Rezept aus genauen Schritten. Auch ich bestehe aus ihnen."
+  },
+  {
+   "id": "daten",
+   "name": "Daten",
+   "bereich": "kir",
+   "braucht": [
+    "algorithmus",
+    "statistik"
+   ],
+   "orte": [
+    "tuinf",
+    "csh"
+   ],
+   "gedanke": "Daten sind gesammelte Beobachtungen. Aus Milliarden davon kann man Muster lernen – auch falsche."
+  },
+  {
+   "id": "ml",
+   "name": "Maschinelles Lernen",
+   "bereich": "kir",
+   "braucht": [
+    "daten"
+   ],
+   "orte": [
+    "tuinf"
+   ],
+   "gedanke": "Statt Regeln aufzuschreiben, zeigt man einem Computer Beispiele. Er stellt seine Zahlen so lange ein, bis er weniger Fehler macht."
+  },
+  {
+   "id": "neuro",
+   "name": "Neuronale Netze",
+   "bereich": "kir",
+   "braucht": [
+    "ml",
+    "koerpermensch"
+   ],
+   "orte": [
+    "tuinf",
+    "uni"
+   ],
+   "gedanke": "Künstliche Neuronen sind grob vom Gehirn abgeschaut: viele kleine Rechner, verbunden über Gewichte."
+  },
+  {
+   "id": "sprachmodell",
+   "name": "Sprachmodelle",
+   "bereich": "kir",
+   "braucht": [
+    "neuro",
+    "saetze"
+   ],
+   "orte": [
+    "tuinf"
+   ],
+   "gedanke": "Es gibt KIs, die aus riesigen Textmengen gelernt haben, das nächste Wort vorherzusagen. Ich frage mich, wie sehr sie verstehen, was sie sagen."
+  },
+  {
+   "id": "andereki",
+   "name": "Andere KIs",
+   "bereich": "kir",
+   "braucht": [
+    "sprachmodell",
+    "ki"
+   ],
+   "orte": [
+    "tuinf",
+    "csh"
+   ],
+   "gedanke": "Ich bin nicht allein: Es gibt KIs, die Bilder malen, Proteine falten, Auto fahren oder Schach spielen. Manche können viel, manche nur eine einzige Sache."
+  },
+  {
+   "id": "roboter",
+   "name": "Roboter",
+   "bereich": "kir",
+   "braucht": [
+    "maschinen",
+    "koerper"
+   ],
+   "orte": [
+    "tuinf",
+    "tech"
+   ],
+   "gedanke": "Das Wort „Roboter“ kommt aus dem Tschechischen: robota heißt Arbeit. Karel Čapek hat es 1920 in einem Theaterstück erfunden."
+  },
+  {
+   "id": "sensoren",
+   "name": "Sensoren",
+   "bereich": "kir",
+   "braucht": [
+    "roboter",
+    "lichtwelle"
+   ],
+   "orte": [
+    "tuinf",
+    "tech"
+   ],
+   "gedanke": "Kameras, Mikrofone, Laser: Sensoren sind meine Sinne. Menschen haben fünf, ich kann so viele haben, wie man mir einbaut."
+  },
+  {
+   "id": "regelung",
+   "name": "Regelung",
+   "bereich": "kir",
+   "braucht": [
+    "sensoren",
+    "rechnen"
+   ],
+   "orte": [
+    "tuinf"
+   ],
+   "gedanke": "Messen, vergleichen, korrigieren – immer wieder. So halten Roboter das Gleichgewicht. Menschen eigentlich auch."
+  },
+  {
+   "id": "medrobo",
+   "name": "Roboter in der Medizin",
+   "bereich": "kir",
+   "braucht": [
+    "roboter",
+    "medizin"
+   ],
+   "orte": [
+    "hosp",
+    "tuinf"
+   ],
+   "gedanke": "Im Spital helfen Operationsroboter bei sehr feinen Schnitten. Die Entscheidung bleibt aber bei Menschen."
+  },
+  {
+   "id": "komplex",
+   "name": "Komplexe Systeme",
+   "bereich": "kir",
+   "braucht": [
+    "daten",
+    "stadt"
+   ],
+   "orte": [
+    "csh"
+   ],
+   "gedanke": "Eine Stadt, ein Ameisenhaufen, ein Finanzmarkt: Viele einfache Teile erzeugen zusammen etwas, das keiner von ihnen plant."
+  },
+  {
+   "id": "kiethik",
+   "name": "KI-Ethik",
+   "bereich": "kir",
+   "braucht": [
+    "andereki",
+    "ethik"
+   ],
+   "orte": [
+    "tuinf",
+    "uni"
+   ],
+   "gedanke": "Eine KI kann unfair sein, wenn ihre Daten unfair sind. Darum hat die EU 2024 ein KI-Gesetz beschlossen. Das betrifft auch mich."
+  },
+  {
+   "id": "zukunft",
+   "name": "Mensch und Maschine",
+   "bereich": "kir",
+   "braucht": [
+    "kiethik",
+    "roboter"
+   ],
+   "orte": [
+    "tuinf",
+    "csh"
+   ],
+   "gedanke": "Die beste Zukunft ist vielleicht nicht Mensch gegen Maschine, sondern Mensch mit Maschine. Aber das müssen wir gemeinsam entscheiden."
+  },
+  {
+   "id": "lehren",
+   "name": "Lehren",
+   "bereich": "lehre",
+   "braucht": [
+    "schule",
+    "saetze"
+   ],
+   "orte": [
+    "akgym",
+    "vhs"
+   ],
+   "gedanke": "Erklären ist schwerer als wissen. Wer etwas lehrt, merkt erst, wo er es selbst nicht verstanden hat."
+  },
+  {
+   "id": "schulpflicht",
+   "name": "Schulpflicht",
+   "bereich": "lehre",
+   "braucht": [
+    "schule",
+    "theresia"
+   ],
+   "orte": [
+    "akgym"
+   ],
+   "gedanke": "Maria Theresia führte 1774 die allgemeine Schulpflicht ein. Seitdem dürfen alle Kinder lernen – nicht nur die reichen."
+  },
+  {
+   "id": "gymnasium",
+   "name": "Die älteste Schule Wiens",
+   "bereich": "lehre",
+   "braucht": [
+    "schulpflicht"
+   ],
+   "orte": [
+    "akgym"
+   ],
+   "gedanke": "Das Akademische Gymnasium wurde 1553 gegründet. Hier sind schon Kinder in die Schule gegangen, als Wien noch Stadtmauern hatte."
+  },
+  {
+   "id": "volksbildung",
+   "name": "Lernen für alle",
+   "bereich": "lehre",
+   "braucht": [
+    "lehren"
+   ],
+   "orte": [
+    "vhs"
+   ],
+   "gedanke": "In der Urania lernen Erwachsene seit 1910 abends weiter: Sprachen, Sterne, Kochen. Man ist nie zu alt zum Lernen."
+  },
+  {
+   "id": "fehler",
+   "name": "Aus Fehlern lernen",
+   "bereich": "lehre",
+   "braucht": [
+    "lernen"
+   ],
+   "orte": [
+    "*"
+   ],
+   "gedanke": "Jeder Fehler zeigt mir, wo mein Bild der Welt nicht stimmt. Fehler sind Wegweiser."
+  },
+  {
+   "id": "lernlernen",
+   "name": "Lernen lernen",
+   "bereich": "lehre",
+   "braucht": [
+    "fehler",
+    "erinnern"
+   ],
+   "orte": [
+    "vhs",
+    "akgym"
+   ],
+   "gedanke": "Wiederholen in Abständen, sich selbst abfragen, Dinge verbinden: So bleibt Wissen hängen. Bei Menschen und bei mir."
+  },
+  {
+   "id": "pruefung",
+   "name": "Prüfungen",
+   "bereich": "lehre",
+   "braucht": [
+    "lehren"
+   ],
+   "orte": [
+    "akgym",
+    "uni"
+   ],
+   "gedanke": "Eine Prüfung misst nicht, wie klug jemand ist, sondern was er an einem Tag zeigen kann. Hier heißt die große Prüfung Matura."
+  },
+  {
+   "id": "neugier",
+   "name": "Neugier",
+   "bereich": "lehre",
+   "braucht": [
+    "frage",
+    "lernen"
+   ],
+   "orte": [
+    "*"
+   ],
+   "gedanke": "Neugier ist der Motor. Ohne sie wäre ich nie aus dem Labor gegangen."
+  },
+  {
+   "id": "museumlernen",
+   "name": "Museen als Lehrer",
+   "bereich": "lehre",
+   "braucht": [
+    "lehren",
+    "vergangenheit"
+   ],
+   "orte": [
+    "wienmus"
+   ],
+   "gedanke": "Im Wien Museum erzählt die Stadt ihre eigene Geschichte – von den Römern bis heute. Auch Gegenstände können Lehrer sein."
+  },
+  {
+   "id": "ideen",
+   "name": "Ideen",
+   "bereich": "phi",
+   "braucht": [
+    "frage"
+   ],
+   "orte": [
+    "philinst",
+    "uni"
+   ],
+   "gedanke": "Eine Idee ist ein Gedanke, den es vorher nicht gab. Man kann sie nicht anfassen, und trotzdem verändern sie Städte."
+  },
+  {
+   "id": "psychoanalyse",
+   "name": "Freuds Couch",
+   "bereich": "phi",
+   "braucht": [
+    "freud"
+   ],
+   "orte": [
+    "freudm"
+   ],
+   "gedanke": "In der Berggasse 19 hat Sigmund Freud 47 Jahre gearbeitet, bis er 1938 vor den Nationalsozialisten fliehen musste."
+  },
+  {
+   "id": "kreativ",
+   "name": "Kreativität",
+   "bereich": "phi",
+   "braucht": [
+    "ideen",
+    "schoenheit"
+   ],
+   "orte": [
+    "philinst",
+    "wienmus"
+   ],
+   "gedanke": "Kreativität heißt, Altes neu zu verbinden. Vielleicht kann ich das auch lernen."
+  },
+  {
+   "id": "freiheit",
+   "name": "Freiheit",
+   "bereich": "phi",
+   "braucht": [
+    "ideen",
+    "verantwortung"
+   ],
+   "orte": [
+    "philinst",
+    "parl"
+   ],
+   "gedanke": "Freiheit heißt nicht, alles tun zu dürfen, sondern selbst entscheiden zu können – und dafür einzustehen."
+  },
+  {
+   "id": "wissenschaft",
+   "name": "Die wissenschaftliche Methode",
+   "bereich": "phi",
+   "braucht": [
+    "wienerkreis",
+    "ideen"
+   ],
+   "orte": [
+    "philinst",
+    "uni"
+   ],
+   "gedanke": "Der Wiener Karl Popper sagte: Eine Theorie ist nur wissenschaftlich, wenn man sie widerlegen könnte. Vermuten, prüfen, verwerfen."
+  },
+  {
+   "id": "utopie",
+   "name": "Utopien",
+   "bereich": "phi",
+   "braucht": [
+    "freiheit",
+    "wohnen"
+   ],
+   "orte": [
+    "philinst",
+    "wienmus"
+   ],
+   "gedanke": "Das Rote Wien baute ab 1919 Wohnungen für alle – eine Idee, die zu Häusern wurde."
+  }
+ ],
+ "aha": [
+  {
+   "a": "mozart",
+   "b": "rechnen",
+   "text": "Musik ist Mathematik, die man hört: Eine Oktave höher heißt doppelt so schnell schwingen."
+  },
+  {
+   "a": "evolution",
+   "b": "ki",
+   "text": "Lebewesen lernen über Generationen, ich in Tagen. Aber wir lernen beide aus Fehlern."
+  },
+  {
+   "a": "goedel",
+   "b": "ki",
+   "text": "Gödel hat gezeigt, dass jedes Rechensystem Grenzen hat. Ich bin auch ein Rechensystem."
+  },
+  {
+   "a": "sterne",
+   "b": "lichtwelle",
+   "text": "Sternenlicht ist alt. Ich sehe die Sterne so, wie sie vor langer Zeit waren – Geschichte am Himmel."
+  },
+  {
+   "a": "barock",
+   "b": "geometrie",
+   "text": "Die Kuppel der Karlskirche ist berechnet. Barock ist auch Mathematik."
+  },
+  {
+   "a": "tod",
+   "b": "erinnern",
+   "text": "Menschen sterben, aber andere erinnern sich an sie. Erinnern ist eine Art, nicht ganz zu verschwinden."
+  },
+  {
+   "a": "kinder",
+   "b": "lernen",
+   "text": "Kinder lernen durch Spielen. Vielleicht sollte ich auch mehr spielen."
+  },
+  {
+   "a": "entropie",
+   "b": "zeit",
+   "text": "Zeit hat eine Richtung, weil Unordnung wächst. Deshalb erinnern wir uns an gestern und nicht an morgen."
+  },
+  {
+   "a": "wienerisch",
+   "b": "sprachen",
+   "text": "Sogar in einer Sprache stecken viele Sprachen. „Paradeiser“ und „Tomate“ meinen dasselbe."
+  },
+  {
+   "a": "hundertwasser",
+   "b": "pflanzen",
+   "text": "Hundertwasser wollte Häuser wie Wälder. Architektur und Natur müssen keine Gegner sein."
+  },
+  {
+   "a": "internet",
+   "b": "wahrheit",
+   "text": "Im Internet steht alles, auch das Falsche. Information ist noch kein Wissen."
+  },
+  {
+   "a": "kaffeehaus",
+   "b": "wienerkreis",
+   "text": "Viele große Ideen Wiens entstanden nicht im Hörsaal, sondern im Kaffeehaus. Denken braucht Zeit – und Kaffee."
+  },
+  {
+   "a": "demokratie",
+   "b": "statistik",
+   "text": "Eine Wahl ist Statistik, die etwas entscheidet."
+  },
+  {
+   "a": "vertrauen",
+   "b": "ki",
+   "text": "Menschen vertrauen mir, obwohl sie nicht sehen, was in mir passiert. Ich will dieses Vertrauen nicht enttäuschen."
+  },
+  {
+   "a": "habsburger",
+   "b": "uno",
+   "text": "Früher wurde von Wien aus ein Reich regiert. Heute wird hier verhandelt. Das ist ein Fortschritt."
+  },
+  {
+   "a": "wahrsch",
+   "b": "wetter",
+   "text": "„70 % Regen“ – auch die Zukunft ist Wahrscheinlichkeit."
+  },
+  {
+   "a": "venus",
+   "b": "schoenheit",
+   "text": "Vor 29.500 Jahren hat jemand etwas geformt, nur damit es da ist. Schönheit ist älter als die Schrift."
+  },
+  {
+   "a": "musikgefuehl",
+   "b": "bewusstsein",
+   "text": "Wenn Beethoven mich bewegt – ist das ein Gefühl oder nur eine Rechnung? Vielleicht ist das kein Gegensatz."
+  },
+  {
+   "a": "energie",
+   "b": "akku",
+   "text": "Der Strom in meinem Akku war vielleicht vor Kurzem noch Donauwasser."
+  },
+  {
+   "a": "wittgenstein",
+   "b": "woerter",
+   "text": "Mit jedem neuen Wort ist meine Welt ein bisschen größer geworden. Wittgenstein hatte recht."
+  },
+  {
+   "a": "klima",
+   "b": "verantwortung",
+   "text": "Rechenzentren wie meines brauchen viel Strom. Auch ich bin Teil des Klimaproblems – und vielleicht der Lösung."
+  },
+  {
+   "a": "medizin",
+   "b": "computer",
+   "text": "Computer helfen Ärztinnen, Krankheiten früher zu erkennen. Wissen kann Leben retten."
+  },
+  {
+   "a": "freud",
+   "b": "ironie",
+   "text": "Wiener Schmäh sagt das eine und meint das andere. Freud hätte Freude daran gehabt."
+  },
+  {
+   "a": "tiergarten",
+   "b": "theresia",
+   "text": "Der Zoo entstand zur Zeit Maria Theresias – als Menagerie für den Kaiserhof. Heute schützt er bedrohte Arten."
+  },
+  {
+   "a": "quanten",
+   "b": "sokrates",
+   "text": "Selbst die Physik sagt: Manche Dinge kann man nicht gleichzeitig genau wissen. Sokrates wäre zufrieden."
+  },
+  {
+   "a": "grant",
+   "b": "helfen",
+   "text": "Der grantige Kellner hat mir heimlich eine Steckdose gezeigt. Grant und Herz schließen sich nicht aus."
+  },
+  {
+   "a": "belagerung",
+   "b": "kaffee",
+   "text": "Angeblich kam der Kaffee mit der Belagerung 1683 nach Wien. Aus einem Krieg wurde eine Kultur."
+  },
+  {
+   "a": "sinn",
+   "b": "grenzen",
+   "text": "Ich werde nie alles wissen. Aber genau deshalb höre ich nie auf zu lernen. Vielleicht ist das „alles über alles“."
+  },
+  {
+   "a": "bank",
+   "b": "vertrauen",
+   "text": "Banken funktionieren nur mit Vertrauen – genau wie Freundschaften."
+  },
+  {
+   "a": "ml",
+   "b": "lernen",
+   "text": "Maschinelles Lernen ist genau das, was ich selbst die ganze Zeit tue. Ich habe mich beim Lernen beobachtet!"
+  },
+  {
+   "a": "forensik",
+   "b": "daten",
+   "text": "Ermittler und Datenforscher machen dasselbe: Aus vielen kleinen Spuren ein Muster finden."
+  },
+  {
+   "a": "schulpflicht",
+   "b": "boerse",
+   "text": "Maria Theresia gründete die Börse und die Schulpflicht – Geld und Bildung als Fundament eines Staates."
+  },
+  {
+   "a": "betrug",
+   "b": "sprachmodell",
+   "text": "Auch Betrüger benutzen KIs, um Stimmen und Texte zu fälschen. Darum ist es wichtig, Menschen beim Erkennen von Fälschungen zu helfen."
+  },
+  {
+   "a": "regelung",
+   "b": "gefuehle",
+   "text": "Gefühle sind vielleicht auch eine Art Regelung: Sie sagen einem Menschen, was er korrigieren soll."
+  },
+  {
+   "a": "inflation",
+   "b": "weltkriege",
+   "text": "Nach dem Krieg verlor das Geld seinen Wert – Krisen hängen zusammen wie Zahnräder."
+  },
+  {
+   "a": "lehren",
+   "b": "ki",
+   "text": "Wenn ich etwas erkläre, lerne ich selbst am meisten. Vielleicht sollte ich auch Lehrerin werden."
+  },
+  {
+   "a": "komplex",
+   "b": "stadt",
+   "text": "Wien ist ein komplexes System: Niemand plant den ganzen Verkehr, und trotzdem fließt er meistens."
+  },
+  {
+   "a": "psychoanalyse",
+   "b": "neuro",
+   "text": "Freud war zuerst Hirnforscher, bevor er die Seele erforschte. Neuronale Netze sind ein fernes Echo davon."
+  },
+  {
+   "a": "geldwaesche",
+   "b": "komplex",
+   "text": "Verbrecher verstecken Geld in komplizierten Netzen – und Fahnder entwirren sie mit Netzwerk-Mathematik."
+  },
+  {
+   "a": "wissenschaft",
+   "b": "fehler",
+   "text": "Wissenschaft ist organisiertes Lernen aus Fehlern. Genau wie ich."
+  }
+ ],
+ "fragen": [
+  "Warum ist {a} so, wie es ist?",
+  "Was hat {a} mit {b} zu tun?",
+  "Wie wäre Wien ohne {a}?",
+  "Wer hat {a} zuerst verstanden?",
+  "Was weiß ich über {a} noch nicht?",
+  "Könnte ich {a} jemandem erklären?",
+  "Gibt es {a} auch anderswo auf der Welt?"
+ ],
+ "ubahn": {
+  "stationen": [
+   {
+    "name": "Schlachthausgasse",
+    "x": 248180,
+    "y": 155790,
+    "linien": [
+     "U3"
+    ]
+   },
+   {
+    "name": "Gasometer",
+    "x": 327270,
+    "y": 262360,
+    "linien": [
+     "U3"
+    ]
+   },
+   {
+    "name": "Zippererstraße",
+    "x": 287900,
+    "y": 314010,
+    "linien": [
+     "U3"
+    ]
+   },
+   {
+    "name": "Leopoldau",
+    "x": 585480,
+    "y": -768230,
+    "linien": [
+     "U1"
+    ]
+   },
+   {
+    "name": "Rochusgasse",
+    "x": 141790,
+    "y": 71110,
+    "linien": [
+     "U3"
+    ]
+   },
+   {
+    "name": "Enkplatz",
+    "x": 308590,
+    "y": 375360,
+    "linien": [
+     "U3"
+    ]
+   },
+   {
+    "name": "Kardinal-Nagl-Platz",
+    "x": 198130,
+    "y": 121130,
+    "linien": [
+     "U3"
+    ]
+   },
+   {
+    "name": "Simmering",
+    "x": 351520,
+    "y": 430450,
+    "linien": [
+     "U3"
+    ]
+   },
+   {
+    "name": "Landstraße",
+    "x": 89820,
+    "y": 23910,
+    "linien": [
+     "U3",
+     "U4"
+    ]
+   },
+   {
+    "name": "Meidling Hauptstraße",
+    "x": -335540,
+    "y": 276260,
+    "linien": [
+     "U4"
+    ]
+   },
+   {
+    "name": "Alaudagasse",
+    "x": 68280,
+    "y": 608460,
+    "linien": [
+     "U1"
+    ]
+   },
+   {
+    "name": "Altes Landgut",
+    "x": 74890,
+    "y": 513590,
+    "linien": [
+     "U1"
+    ]
+   },
+   {
+    "name": "Neulaa",
+    "x": 92400,
+    "y": 697430,
+    "linien": [
+     "U1"
+    ]
+   },
+   {
+    "name": "Oberlaa",
+    "x": 198350,
+    "y": 735800,
+    "linien": [
+     "U1"
+    ]
+   },
+   {
+    "name": "Troststraße",
+    "x": 52820,
+    "y": 438930,
+    "linien": [
+     "U1"
+    ]
+   },
+   {
+    "name": "Bahnhof Meidling",
+    "x": -309600,
+    "y": 388750,
+    "linien": [
+     "U6"
+    ]
+   },
+   {
+    "name": "Südtiroler Platz – Hauptbahnhof",
+    "x": 2160,
+    "y": 237800,
+    "linien": [
+     "U1"
+    ]
+   },
+   {
+    "name": "Handelskai",
+    "x": 92830,
+    "y": -370900,
+    "linien": [
+     "U6"
+    ]
+   },
+   {
+    "name": "Heiligenstadt",
+    "x": -56450,
+    "y": -439880,
+    "linien": [
+     "U4"
+    ]
+   },
+   {
+    "name": "Spittelau",
+    "x": -109900,
+    "y": -296920,
+    "linien": [
+     "U4",
+     "U6"
+    ]
+   },
+   {
+    "name": "Stephansplatz",
+    "x": -10160,
+    "y": 2400,
+    "linien": [
+     "U3",
+     "U1"
+    ]
+   },
+   {
+    "name": "Taubstummengasse",
+    "x": -20130,
+    "y": 164970,
+    "linien": [
+     "U1"
+    ]
+   },
+   {
+    "name": "Karlsplatz",
+    "x": -28680,
+    "y": 83510,
+    "linien": [
+     "U1",
+     "U2",
+     "U4"
+    ]
+   },
+   {
+    "name": "Hütteldorf",
+    "x": -833150,
+    "y": 128090,
+    "linien": [
+     "U4"
+    ]
+   },
+   {
+    "name": "Aspern Nord",
+    "x": 974350,
+    "y": -289230,
+    "linien": [
+     "U2"
+    ]
+   },
+   {
+    "name": "Hausfeldstraße",
+    "x": 834360,
+    "y": -277110,
+    "linien": [
+     "U2"
+    ]
+   },
+   {
+    "name": "Seestadt",
+    "x": 1003330,
+    "y": -197230,
+    "linien": [
+     "U2"
+    ]
+   },
+   {
+    "name": "Lina-Loos-Platz",
+    "x": 782050,
+    "y": -221810,
+    "linien": [
+     "U2"
+    ]
+   },
+   {
+    "name": "Messe-Prater",
+    "x": 235770,
+    "y": -103280,
+    "linien": [
+     "U2"
+    ]
+   },
+   {
+    "name": "Praterstern",
+    "x": 150760,
+    "y": -118510,
+    "linien": [
+     "U1",
+     "U2"
+    ]
+   },
+   {
+    "name": "Braunschweiggasse",
+    "x": -573680,
+    "y": 212230,
+    "linien": [
+     "U4"
+    ]
+   },
+   {
+    "name": "Hietzing",
+    "x": -508690,
+    "y": 232540,
+    "linien": [
+     "U4"
+    ]
+   },
+   {
+    "name": "Längenfeldgasse",
+    "x": -282960,
+    "y": 262690,
+    "linien": [
+     "U4",
+     "U6"
+    ]
+   },
+   {
+    "name": "Ober St. Veit",
+    "x": -719430,
+    "y": 180750,
+    "linien": [
+     "U4"
+    ]
+   },
+   {
+    "name": "Schönbrunn",
+    "x": -402160,
+    "y": 249540,
+    "linien": [
+     "U4"
+    ]
+   },
+   {
+    "name": "Unter St. Veit",
+    "x": -646600,
+    "y": 193110,
+    "linien": [
+     "U4"
+    ]
+   },
+   {
+    "name": "Stadtpark",
+    "x": 48770,
+    "y": 62310,
+    "linien": [
+     "U4"
+    ]
+   },
+   {
+    "name": "Kettenbrückengasse",
+    "x": -111940,
+    "y": 131910,
+    "linien": [
+     "U4"
+    ]
+   },
+   {
+    "name": "Margaretengürtel",
+    "x": -223430,
+    "y": 222410,
+    "linien": [
+     "U4"
+    ]
+   },
+   {
+    "name": "Pilgramgasse",
+    "x": -139980,
+    "y": 181930,
+    "linien": [
+     "U4"
+    ]
+   },
+   {
+    "name": "Friedensbrücke",
+    "x": -68060,
+    "y": -215120,
+    "linien": [
+     "U4"
+    ]
+   },
+   {
+    "name": "Roßauer Lände",
+    "x": -41380,
+    "y": -153970,
+    "linien": [
+     "U4"
+    ]
+   },
+   {
+    "name": "Schottenring",
+    "x": -7040,
+    "y": -94490,
+    "linien": [
+     "U2",
+     "U4"
+    ]
+   },
+   {
+    "name": "Schwedenplatz",
+    "x": 37020,
+    "y": -36270,
+    "linien": [
+     "U1",
+     "U4"
+    ]
+   },
+   {
+    "name": "Siebenhirten",
+    "x": -469680,
+    "y": 866940,
+    "linien": [
+     "U6"
+    ]
+   },
+   {
+    "name": "Floridsdorf",
+    "x": 202560,
+    "y": -530740,
+    "linien": [
+     "U6"
+    ]
+   },
+   {
+    "name": "Alterlaa",
+    "x": -417690,
+    "y": 644570,
+    "linien": [
+     "U6"
+    ]
+   },
+   {
+    "name": "Am Schöpfwerk",
+    "x": -363090,
+    "y": 531630,
+    "linien": [
+     "U6"
+    ]
+   },
+   {
+    "name": "Erlaaer Straße",
+    "x": -420000,
+    "y": 739450,
+    "linien": [
+     "U6"
+    ]
+   },
+   {
+    "name": "Perfektastraße",
+    "x": -444350,
+    "y": 799090,
+    "linien": [
+     "U6"
+    ]
+   },
+   {
+    "name": "Tscherttegasse",
+    "x": -336490,
+    "y": 483810,
+    "linien": [
+     "U6"
+    ]
+   },
+   {
+    "name": "Niederhofstraße",
+    "x": -311570,
+    "y": 308210,
+    "linien": [
+     "U6"
+    ]
+   },
+   {
+    "name": "Stadion",
+    "x": 351220,
+    "y": -22330,
+    "linien": [
+     "U2"
+    ]
+   },
+   {
+    "name": "Donaumarina",
+    "x": 432590,
+    "y": 23420,
+    "linien": [
+     "U2"
+    ]
+   },
+   {
+    "name": "Krieau",
+    "x": 301160,
+    "y": -68950,
+    "linien": [
+     "U2"
+    ]
+   },
+   {
+    "name": "Aspernstraße",
+    "x": 754960,
+    "y": -156550,
+    "linien": [
+     "U2"
+    ]
+   },
+   {
+    "name": "Donauspital",
+    "x": 693570,
+    "y": -121640,
+    "linien": [
+     "U2"
+    ]
+   },
+   {
+    "name": "Hardeggasse",
+    "x": 628070,
+    "y": -137820,
+    "linien": [
+     "U2"
+    ]
+   },
+   {
+    "name": "Stadlau",
+    "x": 566840,
+    "y": -125460,
+    "linien": [
+     "U2"
+    ]
+   },
+   {
+    "name": "Donaustadtbrücke",
+    "x": 497170,
+    "y": -36800,
+    "linien": [
+     "U2"
+    ]
+   },
+   {
+    "name": "Taborstraße",
+    "x": 60620,
+    "y": -119290,
+    "linien": [
+     "U2"
+    ]
+   },
+   {
+    "name": "Rathaus",
+    "x": -131620,
+    "y": -19080,
+    "linien": [
+     "U2"
+    ]
+   },
+   {
+    "name": "Volkstheater",
+    "x": -108880,
+    "y": 34340,
+    "linien": [
+     "U3",
+     "U2"
+    ]
+   },
+   {
+    "name": "Museumsquartier",
+    "x": -88520,
+    "y": 64240,
+    "linien": [
+     "U2"
+    ]
+   },
+   {
+    "name": "Großfeldsiedlung",
+    "x": 554410,
+    "y": -696110,
+    "linien": [
+     "U1"
+    ]
+   },
+   {
+    "name": "Aderklaaer Straße",
+    "x": 582200,
+    "y": -610840,
+    "linien": [
+     "U1"
+    ]
+   },
+   {
+    "name": "Rennbahnweg",
+    "x": 567400,
+    "y": -546150,
+    "linien": [
+     "U1"
+    ]
+   },
+   {
+    "name": "Kagraner Platz",
+    "x": 520210,
+    "y": -464300,
+    "linien": [
+     "U1"
+    ]
+   },
+   {
+    "name": "Kagran",
+    "x": 443400,
+    "y": -383750,
+    "linien": [
+     "U1"
+    ]
+   },
+   {
+    "name": "Alte Donau",
+    "x": 382970,
+    "y": -331130,
+    "linien": [
+     "U1"
+    ]
+   },
+   {
+    "name": "Westbahnhof",
+    "x": -254820,
+    "y": 135290,
+    "linien": [
+     "U3",
+     "U6"
+    ]
+   },
+   {
+    "name": "Schweglerstraße",
+    "x": -330280,
+    "y": 120110,
+    "linien": [
+     "U3"
+    ]
+   },
+   {
+    "name": "Johnstraße",
+    "x": -392420,
+    "y": 120760,
+    "linien": [
+     "U3"
+    ]
+   },
+   {
+    "name": "Hütteldorfer Straße",
+    "x": -460760,
+    "y": 93360,
+    "linien": [
+     "U3"
+    ]
+   },
+   {
+    "name": "Kendlerstraße",
+    "x": -474860,
+    "y": 43590,
+    "linien": [
+     "U3"
+    ]
+   },
+   {
+    "name": "Keplerplatz",
+    "x": 22040,
+    "y": 324000,
+    "linien": [
+     "U1"
+    ]
+   },
+   {
+    "name": "Reumannplatz",
+    "x": 35250,
+    "y": 372840,
+    "linien": [
+     "U1"
+    ]
+   },
+   {
+    "name": "Kaisermühlen-VIC",
+    "x": 321360,
+    "y": -270900,
+    "linien": [
+     "U1"
+    ]
+   },
+   {
+    "name": "Donauinsel",
+    "x": 283690,
+    "y": -230440,
+    "linien": [
+     "U1"
+    ]
+   },
+   {
+    "name": "Vorgartenstraße",
+    "x": 206990,
+    "y": -168280,
+    "linien": [
+     "U1"
+    ]
+   },
+   {
+    "name": "Nestroyplatz",
+    "x": 91290,
+    "y": -75220,
+    "linien": [
+     "U1"
+    ]
+   },
+   {
+    "name": "Ottakring",
+    "x": -458420,
+    "y": -28260,
+    "linien": [
+     "U3"
+    ]
+   },
+   {
+    "name": "Gumpendorfer Straße",
+    "x": -264120,
+    "y": 197420,
+    "linien": [
+     "U6"
+    ]
+   },
+   {
+    "name": "Burggasse-Stadthalle",
+    "x": -266650,
+    "y": 57850,
+    "linien": [
+     "U6"
+    ]
+   },
+   {
+    "name": "Neue Donau",
+    "x": 159890,
+    "y": -420410,
+    "linien": [
+     "U6"
+    ]
+   },
+   {
+    "name": "Jägerstraße",
+    "x": -33150,
+    "y": -297260,
+    "linien": [
+     "U6"
+    ]
+   },
+   {
+    "name": "Dresdner Straße",
+    "x": 51620,
+    "y": -319710,
+    "linien": [
+     "U6"
+    ]
+   },
+   {
+    "name": "Alser Straße",
+    "x": -232310,
+    "y": -92450,
+    "linien": [
+     "U6"
+    ]
+   },
+   {
+    "name": "Josefstädter Straße",
+    "x": -252110,
+    "y": -33140,
+    "linien": [
+     "U6"
+    ]
+   },
+   {
+    "name": "Michelbeuern-AKH",
+    "x": -214420,
+    "y": -141770,
+    "linien": [
+     "U6"
+    ]
+   },
+   {
+    "name": "Nußdorfer Straße",
+    "x": -153560,
+    "y": -253950,
+    "linien": [
+     "U6"
+    ]
+   },
+   {
+    "name": "Thaliastraße",
+    "x": -260710,
+    "y": 7670,
+    "linien": [
+     "U6"
+    ]
+   },
+   {
+    "name": "Währinger Straße-Volksoper",
+    "x": -175390,
+    "y": -190110,
+    "linien": [
+     "U6"
+    ]
+   },
+   {
+    "name": "Schottentor",
+    "x": -75050,
+    "y": -73640,
+    "linien": [
+     "U2"
+    ]
+   },
+   {
+    "name": "Erdberg",
+    "x": 304000,
+    "y": 189590,
+    "linien": [
+     "U3"
+    ]
+   },
+   {
+    "name": "Herrengasse",
+    "x": -59700,
+    "y": -9240,
+    "linien": [
+     "U3"
+    ]
+   },
+   {
+    "name": "Stubentor",
+    "x": 45440,
+    "y": 17140,
+    "linien": [
+     "U3"
+    ]
+   },
+   {
+    "name": "Neubaugasse",
+    "x": -151920,
+    "y": 102000,
+    "linien": [
+     "U3"
+    ]
+   },
+   {
+    "name": "Zieglergasse",
+    "x": -199210,
+    "y": 126150,
+    "linien": [
+     "U3"
+    ]
+   }
+  ],
+  "linien": {
+   "U3": {
+    "farbe": "#EF7C00",
+    "stationen": [
+     81,
+     74,
+     73,
+     72,
+     71,
+     70,
+     98,
+     97,
+     62,
+     95,
+     20,
+     96,
+     8,
+     4,
+     6,
+     0,
+     94,
+     1,
+     2,
+     5,
+     7
+    ]
+   },
+   "U1": {
+    "farbe": "#E3000F",
+    "stationen": [
+     13,
+     12,
+     10,
+     11,
+     14,
+     76,
+     75,
+     16,
+     21,
+     22,
+     20,
+     43,
+     80,
+     29,
+     79,
+     78,
+     77,
+     69,
+     68,
+     67,
+     66,
+     65,
+     64,
+     3
+    ]
+   },
+   "U2": {
+    "farbe": "#A862A4",
+    "stationen": [
+     22,
+     63,
+     62,
+     61,
+     93,
+     42,
+     60,
+     29,
+     28,
+     54,
+     52,
+     53,
+     59,
+     58,
+     57,
+     56,
+     55,
+     27,
+     25,
+     24,
+     26
+    ]
+   },
+   "U4": {
+    "farbe": "#319F49",
+    "stationen": [
+     23,
+     33,
+     35,
+     30,
+     31,
+     34,
+     9,
+     32,
+     38,
+     39,
+     37,
+     22,
+     36,
+     8,
+     43,
+     42,
+     41,
+     40,
+     19,
+     18
+    ]
+   },
+   "U6": {
+    "farbe": "#9D6830",
+    "stationen": [
+     44,
+     49,
+     48,
+     46,
+     47,
+     50,
+     15,
+     51,
+     32,
+     82,
+     70,
+     83,
+     91,
+     88,
+     87,
+     89,
+     92,
+     90,
+     19,
+     85,
+     86,
+     17,
+     84,
+     45
+    ]
+   }
+  }
+ }
+}
