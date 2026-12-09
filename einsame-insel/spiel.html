@@ -551,7 +551,7 @@ function endStorm(){world.storm=0;const fragile=world.built.filter(b=>['Untersta
 function aiFantasy(v,avail,goObj,near){
   const kis=near(avail('kiste',o=>o.n>0));if(kis)v('neugier',1.6,()=>goObj(kis,'Öffnet die angespülte Kiste'));
   const kr=near(avail('kristall',o=>o.n>0));if(kr&&invTotal()<10)v('neugier',1.8,()=>goObj(kr,'Hebt den leuchtenden Kristall auf',{done:()=>think('Ein Stück vom Himmel. Es summt. Vielleicht kann es leuchten.')}));
-  const F=world.friend;if(F&&F.met&&F.talk>20&&(F.aiCd||0)<performance.now()){v('reden',fLv(F)<2?1.1:.7,()=>setTask('Spricht mit dem Fremden',{x:clamp(tX(F.x),0,W-1),y:clamp(tY(F.z),0,H-1),adj:true},{dur:1.5,arrive:()=>{F.aiCd=performance.now()+20000/speed;talkFriend()}}))}
+  const F=world.friend;if(F&&F.met&&F.talk>20&&(F.aiCd||0)<day*CYCLE+t){v('reden',fLv(F)<2?1.1:.7,()=>setTask('Spricht mit dem Fremden',{x:clamp(tX(F.x),0,W-1),y:clamp(tY(F.z),0,H-1),adj:true},{dur:1.5,arrive:()=>{F.aiCd=day*CYCLE+t+CYCLE*.3;talkFriend()}}))}
   if(world.evo){const u=world.evo.cr.find(c=>!c.dead&&!spOf(c).seen&&Math.hypot(c.x-P.x,c.z-P.z)<16&&known[tY(c.z)*W+tX(c.x)]);if(u)v('neugier',1.7,()=>setTask('Beobachtet ein unbekanntes Tier',{x:clamp(tX(u.x),0,W-1),y:clamp(tY(u.z),0,H-1),adj:true},{dur:2}))}
   if(F&&!F.met)v('neugier',2.2,()=>setTask('Geht zu dem Fremden',{x:clamp(tX(F.x),0,W-1),y:clamp(tY(F.z),0,H-1),adj:true},{dur:2}));
   for(const b of world.built)if(b.k==='Garten'&&gardenAge(b)>=2&&b.h!==day&&invTotal()<9){v('gärtnern',1.2,()=>setTask('Erntet im Garten',{x:tX(b.x),y:tY(b.z),adj:true},{arrive:()=>fantasyUse(b)}));break}}
@@ -702,7 +702,7 @@ function evoLoad(d){if(!d){evoInit();return}world.evo={sp:d.sp,cr:[],veg:new Flo
   for(const [sp,x,z,e,age,g,id] of d.cr){const c=addCreature(sp,g,x,z,e);c.age=age;c.id=id}}
 function evoCatchUp(sec){const E=world.evo;if(!E||sec<30)return;sec=Math.min(sec,10*CYCLE);const d0=day,sp0=E.sp.length,ex0=E.sp.filter(s=>s.ext).length;QUIET=true;
   const c0=(mem.chronik||[]).length;
-  try{for(let s=0;s<sec;s+=1){t+=1;if(t>=CYCLE){t-=CYCLE;newDay()}evoStep(1)}}finally{QUIET=false}
+  try{for(let s=0;s<sec;s+=2){t+=2;if(t>=CYCLE){t-=CYCLE;newDay()}evoStep(2)}}finally{QUIET=false}
   const nn=E.sp.length-sp0,ne=E.sp.filter(s=>s.ext).length-ex0,days=day-d0;
   const msg='Die Insel hat ohne dich weitergelebt'+(days?': '+days+(days===1?' Tag ist':' Tage sind')+' vergangen.':'.')+(nn?' '+nn+(nn===1?' neue Tierart ist':' neue Tierarten sind')+' entstanden oder angekommen.':'')+(ne?' '+ne+(ne===1?' Art ist':' Arten sind')+' ausgestorben.':'')+' Was genau passiert ist, steht in der Chronik.';
   chron(msg.replace(' Was genau passiert ist, steht in der Chronik.',''));setTimeout(()=>showMsg('Während du weg warst …',msg,[['Nachsehen',closeMsg]]),400);save()}
