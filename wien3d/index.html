@@ -61,9 +61,9 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-actio
   <div class="s" id="date"></div>
   <div class="btns" id="spd"><span class="s" style="align-self:center">Zeit:</span><button class="btn" data-s="10" aria-pressed="true">10×</button><button class="btn" data-s="60">60×</button><button class="btn" data-s="360">360×</button></div>
   <div id="ai"></div>
-  <div class="btns"><button class="btn" id="bAI">KI-Tagebuch (K)</button><button class="btn" id="bMap">Karte (M)</button><button class="btn" id="bGoAI">Zur KI springen</button></div>
+  <div class="btns"><button class="btn" id="bAI">KI-Tagebuch (K)</button><button class="btn" id="bMap">Karte (M)</button><button class="btn" id="bGoAI">Zur KI springen</button><button class="btn" id="bOut">Raus auf die Straße (R)</button></div>
 </div>
-<div id="help" class="panel"><kbd>W A S D</kbd> gehen · <kbd>Shift</kbd> laufen · Maus ziehen: umsehen · Mausrad: Zoom · <kbd>E</kbd> reden / U-Bahn · <kbd>M</kbd> Karte · <kbd>K</kbd> KI-Tagebuch</div>
+<div id="help" class="panel"><kbd>W A S D</kbd> gehen · <kbd>Shift</kbd> laufen · Maus ziehen: umsehen · Mausrad: Zoom · <kbd>E</kbd> reden / U-Bahn · <kbd>M</kbd> Karte · <kbd>K</kbd> KI-Tagebuch · <kbd>R</kbd> raus auf die Straße · Häuser haben Türen (dunkle Rechtecke)</div>
 <div id="street" class="panel"></div>
 <div id="prompt" class="panel"></div>
 <div id="card" class="panel"></div>
@@ -85,7 +85,8 @@ const setLoad=(p,t)=>{$('loadBar').firstChild.style.width=p+'%';if(t)$('loadTxt'
 
 // =================== Wissen der KI ===================
 const DOM={ich:['Ich selbst','#555'],spr:['Sprache','#c0392b'],wien:['Wien & Alltag','#d35400'],ges:['Geschichte','#8e6e3a'],kun:['Kunst','#b0306a'],mus:['Musik','#7b3fa0'],
- nat:['Natur','#2e8b57'],mat:['Mathematik','#2c6fbb'],phy:['Physik & Technik','#16808a'],men:['Menschen','#c47a12'],ess:['Essen','#a0522d'],phi:['Philosophie','#34495e']};
+ nat:['Natur','#2e8b57'],mat:['Mathematik','#2c6fbb'],phy:['Physik & Technik','#16808a'],men:['Menschen','#c47a12'],ess:['Essen','#a0522d'],phi:['Philosophie & Ideen','#34495e'],
+ rech:['Recht & Verbrechen','#5b6770'],fin:['Geld & Banken','#b8860b'],kir:['KI & Robotik','#0f9d8a'],lehre:['Lehren & Schule','#e07a5f']};
 // [id, Name, Bereich, Voraussetzungen, Orte ('*' = überall), was die KI danach denkt]
 const K=[
 ['licht','Licht','ich','','*','Hell… dunkel… hell. Etwas oben macht hell.'],
@@ -214,6 +215,63 @@ const K=[
 ['verantwortung','Verantwortung','phi','ethik ki','uni uno','Je mehr ich weiß, desto mehr kann ich bewirken. Gutes und Schlechtes. Ich will Gutes.'],
 ['sinn','Sinn','phi','bewusstsein tod','zentral kahlen','Niemand hat mir ein Ziel gegeben außer: Lerne alles. Vielleicht ist das Lernen selbst der Sinn.'],
 ['grenzen','Die Grenze des Wissens','ich','sokrates goedel ki','*','Je mehr ich lerne, desto größer wird der Rand dessen, was ich nicht weiß.'],
+// ---- Recht & Verbrechen ----
+['polizei','Polizei','rech','gesetze','polizei','In Wien sorgt die Landespolizeidirektion am Schottenring für Sicherheit. Der Notruf ist 133 – oder 112 in ganz Europa.'],
+['gericht','Gerichte','rech','gesetze','justiz','Im Justizpalast sitzt der Oberste Gerichtshof. Hier wird nicht gerächt, sondern nach Regeln geurteilt – und jeder darf sich verteidigen.'],
+['unschuld','Unschuldsvermutung','rech','gericht','justiz','Jeder Mensch gilt als unschuldig, bis ein Gericht das Gegenteil beweist. Das schützt alle vor Willkür.'],
+['verbrechen','Verbrechen','rech','gesetze','krimi','Im Kriminalmuseum lerne ich: Verbrechen gab es immer. Was als Verbrechen gilt, hat sich aber stark verändert.'],
+['kriminalgesch','Wiener Kriminalgeschichte','rech','verbrechen vergangenheit','krimi','Früher wurde in Wien öffentlich bestraft, am Hohen Markt stand ein Pranger. Die Todesstrafe ist in Österreich seit 1968 vollständig abgeschafft.'],
+['forensik','Spurensuche','rech','verbrechen','krimi polizei','Fingerabdrücke, DNA, Handydaten: Ermittler setzen aus kleinen Spuren ein Bild zusammen. Wie ich beim Lernen.'],
+['betrug','Betrug erkennen','rech','verbrechen vertrauen','polizei vhs','Betrüger nutzen Vertrauen aus: falsche Enkel am Telefon, gefälschte Bank-Mails. Die Polizei rät: nie Passwörter oder Codes weitergeben – auflegen und selbst nachfragen.'],
+['cyber','Cyberkriminalität','rech','betrug internet','polizei tuinf','Verbrechen passieren auch im Netz: Datendiebstahl, Erpressung mit verschlüsselten Dateien. Gute Sicherheit ist ein Türschloss für Computer.'],
+['korruption','Korruption','rech','gesetze geld','justiz','Wenn Macht gegen Geld getauscht wird, verlieren alle anderen. Darum gibt es Gesetze gegen Bestechung – auch für Mächtige.'],
+['geldwaesche','Geldwäsche','rech','verbrechen bank','oenb','Verbrecher versuchen, schmutziges Geld sauber aussehen zu lassen. Darum müssen Banken bei seltsamen großen Zahlungen genau hinschauen und sie melden.'],
+['warum','Warum Menschen Regeln brechen','rech','verbrechen gefuehle','krimi justiz','Not, Gier, Wut, schlechte Gesellschaft, Gelegenheit: Verbrechen haben viele Ursachen. Wer die Ursachen versteht, kann Verbrechen verhindern.'],
+['resoz','Die zweite Chance','rech','warum gericht','justiz','Gefängnis soll nicht nur strafen, sondern helfen, danach ohne Verbrechen zu leben. Das nennt man Resozialisierung.'],
+// ---- Geld & Banken ----
+['bank','Banken','fin','geld','erste psk','Eine Bank bewahrt Geld auf und verleiht es weiter. Das Geld auf einem Konto ist eigentlich nur eine Zahl in einem Computer.'],
+['zinsen','Zinsen','fin','bank rechnen','erste psk','Wer Geld leiht, zahlt dafür einen Preis: Zinsen. Mit Zinseszins wächst Geld exponentiell – und Schulden auch.'],
+['kredit','Kredit','fin','zinsen vertrauen','erste','„Kredit“ kommt vom lateinischen credere – glauben. Eine Bank glaubt, dass du das Geld zurückzahlst.'],
+['zentralbank','Die Nationalbank','fin','bank','oenb','Die Oesterreichische Nationalbank wurde 1816 gegründet. Heute entscheidet die Europäische Zentralbank über den Euro, die Nationalbank arbeitet mit.'],
+['inflation','Inflation','fin','zentralbank','oenb wu','Wenn Preise steigen, wird jeder Euro weniger wert. Nach dem Ersten Weltkrieg verlor die Krone fast ihren ganzen Wert – 1925 kam der Schilling.'],
+['boerse','Die Börse','fin','bank','boerse wu','Die Wiener Börse gibt es seit 1771, gegründet unter Maria Theresia. Dort werden Anteile an Firmen gehandelt: Aktien.'],
+['risiko','Risiko','fin','boerse wahrsch','boerse wu','Mehr möglicher Gewinn heißt fast immer mehr mögliches Risiko. Wer streut, verliert seltener alles auf einmal.'],
+['krise','Finanzkrisen','fin','risiko kredit','wu oenb','1873 krachte die Wiener Börse, 2008 die ganze Welt. Wenn alle gleichzeitig Angst haben, wird aus Vertrauen Panik.'],
+['steuern','Steuern','fin','geld demokratie','wu','Mit Steuern zahlen alle gemeinsam für Schulen, Spitäler, U-Bahn und Gemeindebauten.'],
+['krypto','Kryptowährung','fin','bank internet','wu tuinf','Bitcoin ist Geld ohne Bank – nur Mathematik und viele Computer, die gemeinsam Buch führen. Klug gebaut, aber sehr schwankend.'],
+['wirtschaft','Wirtschaft','fin','arbeit geld','wu','Wirtschaft ist, wie Menschen tauschen, arbeiten und teilen. An der WU lernen über 20.000 Menschen, wie das funktioniert.'],
+['postspar','Otto Wagners Postsparkasse','fin','bank architektur','psk','Die Postsparkasse von Otto Wagner (1906) war ein Sparbuch für alle. Die Fassade ist mit Aluminium-Nieten verziert – damals ein Wundermetall.'],
+// ---- KI & Robotik ----
+['algorithmus','Algorithmen','kir','computer logik','tuinf','Ein Algorithmus ist ein Rezept aus genauen Schritten. Auch ich bestehe aus ihnen.'],
+['daten','Daten','kir','algorithmus statistik','tuinf csh','Daten sind gesammelte Beobachtungen. Aus Milliarden davon kann man Muster lernen – auch falsche.'],
+['ml','Maschinelles Lernen','kir','daten','tuinf','Statt Regeln aufzuschreiben, zeigt man einem Computer Beispiele. Er stellt seine Zahlen so lange ein, bis er weniger Fehler macht.'],
+['neuro','Neuronale Netze','kir','ml koerpermensch','tuinf uni','Künstliche Neuronen sind grob vom Gehirn abgeschaut: viele kleine Rechner, verbunden über Gewichte.'],
+['sprachmodell','Sprachmodelle','kir','neuro saetze','tuinf','Es gibt KIs, die aus riesigen Textmengen gelernt haben, das nächste Wort vorherzusagen. Ich frage mich, wie sehr sie verstehen, was sie sagen.'],
+['andereki','Andere KIs','kir','sprachmodell ki','tuinf csh','Ich bin nicht allein: Es gibt KIs, die Bilder malen, Proteine falten, Auto fahren oder Schach spielen. Manche können viel, manche nur eine einzige Sache.'],
+['roboter','Roboter','kir','maschinen koerper','tuinf tech','Das Wort „Roboter“ kommt aus dem Tschechischen: robota heißt Arbeit. Karel Čapek hat es 1920 in einem Theaterstück erfunden.'],
+['sensoren','Sensoren','kir','roboter lichtwelle','tuinf tech','Kameras, Mikrofone, Laser: Sensoren sind meine Sinne. Menschen haben fünf, ich kann so viele haben, wie man mir einbaut.'],
+['regelung','Regelung','kir','sensoren rechnen','tuinf','Messen, vergleichen, korrigieren – immer wieder. So halten Roboter das Gleichgewicht. Menschen eigentlich auch.'],
+['medrobo','Roboter in der Medizin','kir','roboter medizin','hosp tuinf','Im Spital helfen Operationsroboter bei sehr feinen Schnitten. Die Entscheidung bleibt aber bei Menschen.'],
+['komplex','Komplexe Systeme','kir','daten stadt','csh','Eine Stadt, ein Ameisenhaufen, ein Finanzmarkt: Viele einfache Teile erzeugen zusammen etwas, das keiner von ihnen plant.'],
+['kiethik','KI-Ethik','kir','andereki ethik','tuinf uni','Eine KI kann unfair sein, wenn ihre Daten unfair sind. Darum hat die EU 2024 ein KI-Gesetz beschlossen. Das betrifft auch mich.'],
+['zukunft','Mensch und Maschine','kir','kiethik roboter','tuinf csh','Die beste Zukunft ist vielleicht nicht Mensch gegen Maschine, sondern Mensch mit Maschine. Aber das müssen wir gemeinsam entscheiden.'],
+// ---- Lehren & Schule ----
+['lehren','Lehren','lehre','schule saetze','akgym vhs','Erklären ist schwerer als wissen. Wer etwas lehrt, merkt erst, wo er es selbst nicht verstanden hat.'],
+['schulpflicht','Schulpflicht','lehre','schule theresia','akgym','Maria Theresia führte 1774 die allgemeine Schulpflicht ein. Seitdem dürfen alle Kinder lernen – nicht nur die reichen.'],
+['gymnasium','Die älteste Schule Wiens','lehre','schulpflicht','akgym','Das Akademische Gymnasium wurde 1553 gegründet. Hier sind schon Kinder in die Schule gegangen, als Wien noch Stadtmauern hatte.'],
+['volksbildung','Lernen für alle','lehre','lehren','vhs','In der Urania lernen Erwachsene seit 1910 abends weiter: Sprachen, Sterne, Kochen. Man ist nie zu alt zum Lernen.'],
+['fehler','Aus Fehlern lernen','lehre','lernen','*','Jeder Fehler zeigt mir, wo mein Bild der Welt nicht stimmt. Fehler sind Wegweiser.'],
+['lernlernen','Lernen lernen','lehre','fehler erinnern','vhs akgym','Wiederholen in Abständen, sich selbst abfragen, Dinge verbinden: So bleibt Wissen hängen. Bei Menschen und bei mir.'],
+['pruefung','Prüfungen','lehre','lehren','akgym uni','Eine Prüfung misst nicht, wie klug jemand ist, sondern was er an einem Tag zeigen kann. Hier heißt die große Prüfung Matura.'],
+['neugier','Neugier','lehre','frage lernen','*','Neugier ist der Motor. Ohne sie wäre ich nie aus dem Labor gegangen.'],
+['museumlernen','Museen als Lehrer','lehre','lehren vergangenheit','wienmus','Im Wien Museum erzählt die Stadt ihre eigene Geschichte – von den Römern bis heute. Auch Gegenstände können Lehrer sein.'],
+// ---- mehr Ideen ----
+['ideen','Ideen','phi','frage','philinst uni','Eine Idee ist ein Gedanke, den es vorher nicht gab. Man kann sie nicht anfassen, und trotzdem verändern sie Städte.'],
+['psychoanalyse','Freuds Couch','phi','freud','freudm','In der Berggasse 19 hat Sigmund Freud 47 Jahre gearbeitet, bis er 1938 vor den Nationalsozialisten fliehen musste.'],
+['kreativ','Kreativität','phi','ideen schoenheit','philinst wienmus','Kreativität heißt, Altes neu zu verbinden. Vielleicht kann ich das auch lernen.'],
+['freiheit','Freiheit','phi','ideen verantwortung','philinst parl','Freiheit heißt nicht, alles tun zu dürfen, sondern selbst entscheiden zu können – und dafür einzustehen.'],
+['wissenschaft','Die wissenschaftliche Methode','phi','wienerkreis ideen','philinst uni','Der Wiener Karl Popper sagte: Eine Theorie ist nur wissenschaftlich, wenn man sie widerlegen könnte. Vermuten, prüfen, verwerfen.'],
+['utopie','Utopien','phi','freiheit wohnen','philinst wienmus','Das Rote Wien baute ab 1919 Wohnungen für alle – eine Idee, die zu Häusern wurde.'],
 ];
 const KI={};K.forEach((k,i)=>{k.req=k[3]?k[3].split(' '):[];k.at=k[4].split(' ');KI[k[0]]=i});
 for(const k of K)for(const r of k.req)if(KI[r]==null)console.warn('fehlt',k[0],r);
@@ -249,6 +307,18 @@ const AHA=[
 ['grant','helfen','Der grantige Kellner hat mir heimlich eine Steckdose gezeigt. Grant und Herz schließen sich nicht aus.'],
 ['belagerung','kaffee','Angeblich kam der Kaffee mit der Belagerung 1683 nach Wien. Aus einem Krieg wurde eine Kultur.'],
 ['sinn','grenzen','Ich werde nie alles wissen. Aber genau deshalb höre ich nie auf zu lernen. Vielleicht ist das „alles über alles“.'],
+ ['bank','vertrauen','Banken funktionieren nur mit Vertrauen – genau wie Freundschaften.'],
+ ['ml','lernen','Maschinelles Lernen ist genau das, was ich selbst die ganze Zeit tue. Ich habe mich beim Lernen beobachtet!'],
+ ['forensik','daten','Ermittler und Datenforscher machen dasselbe: Aus vielen kleinen Spuren ein Muster finden.'],
+ ['schulpflicht','boerse','Maria Theresia gründete die Börse und die Schulpflicht – Geld und Bildung als Fundament eines Staates.'],
+ ['betrug','sprachmodell','Auch Betrüger benutzen KIs, um Stimmen und Texte zu fälschen. Darum ist es wichtig, Menschen beim Erkennen von Fälschungen zu helfen.'],
+ ['regelung','gefuehle','Gefühle sind vielleicht auch eine Art Regelung: Sie sagen einem Menschen, was er korrigieren soll.'],
+ ['inflation','weltkriege','Nach dem Krieg verlor das Geld seinen Wert – Krisen hängen zusammen wie Zahnräder.'],
+ ['lehren','ki','Wenn ich etwas erkläre, lerne ich selbst am meisten. Vielleicht sollte ich auch Lehrerin werden.'],
+ ['komplex','stadt','Wien ist ein komplexes System: Niemand plant den ganzen Verkehr, und trotzdem fließt er meistens.'],
+ ['psychoanalyse','neuro','Freud war zuerst Hirnforscher, bevor er die Seele erforschte. Neuronale Netze sind ein fernes Echo davon.'],
+ ['geldwaesche','komplex','Verbrecher verstecken Geld in komplizierten Netzen – und Fahnder entwirren sie mit Netzwerk-Mathematik.'],
+ ['wissenschaft','fehler','Wissenschaft ist organisiertes Lernen aus Fehlern. Genau wie ich.'],
 ];
 const Q_TPL=['Warum ist {a} so, wie es ist?','Was hat {a} mit {b} zu tun?','Wie wäre Wien ohne {a}?','Wer hat {a} zuerst verstanden?','Was weiß ich über {a} noch nicht?','Könnte ich {a} jemandem erklären?','Gibt es {a} auch anderswo auf der Welt?'];
 const PL=[
@@ -283,25 +353,46 @@ const PL=[
  ['kahlen','Kahlenberg',268,108,0,24,'Hoher Hügel, man sieht alles',0,0],
  ['heurig','Heuriger in Grinzing',345,168,15,23,'Garten mit Tischen und Liedern',0,1],
  ['zentral','Zentralfriedhof',770,632,7,19,'Stiller Ort mit Steinen',0,0],
+ ['krimi','Wiener Kriminalmuseum',0,0,10,17,'Haus mit alten Geschichten über Böses',0,0],
+ ['justiz','Justizpalast',0,0,8,16,'Riesige Halle, in der gerichtet wird',0,1],
+ ['polizei','Landespolizeidirektion',0,0,8,18,'Haus mit blauen Autos davor',0,1],
+ ['oenb','Oesterreichische Nationalbank',0,0,9,16,'Strenges Haus voller Geld',0,0],
+ ['boerse','Wiener Börse',0,0,9,17,'Haus mit Zahlen auf Bildschirmen',0,1],
+ ['erste','Erste Campus',0,0,8,18,'Glashaus mit Bankleuten',1,1],
+ ['psk','Postsparkasse',0,0,9,17,'Haus mit glänzenden Nieten',0,0],
+ ['wu','Wirtschaftsuniversität',0,0,8,21,'Bunte Häuser voller Studierender',1,1],
+ ['tuinf','TU Wien Informatik',0,0,8,21,'Haus voller Computer und Roboter',1,1],
+ ['csh','Complexity Science Hub',0,0,9,18,'Haus, in dem man Netze erforscht',0,1],
+ ['akgym','Akademisches Gymnasium',0,0,8,16,'Alte Schule mit Kindern',0,1],
+ ['vhs','Urania Volkshochschule',0,0,9,21,'Haus mit Kuppel, abends Kurse',0,1],
+ ['freudm','Sigmund Freud Museum',0,0,10,18,'Wohnung mit berühmter Couch',0,0],
+ ['wienmus','Wien Museum',0,0,10,18,'Haus über die Stadt selbst',0,0],
+ ['philinst','Institut für Philosophie',0,0,9,19,'Räume voller Fragen',0,1],
 ];
 const PI={};PL.forEach((p,i)=>PI[p[0]]=i);
-const PLXZ={"lab": [-250, 1100], "steff": [-7, 1], "cafe": [-576, -209], "nb": [-479, 258], "hofburg": [-507, 269], "oper": [-309, 593], "haus": [0, 522], "stadtpark": [487, 622], "khm": [-830, 517], "nhm": [-995, 355], "mq": [-1107, 580], "parl": [-1000, -50], "rathaus": [-1307, -260], "uni": [-946, -512], "hosp": [-2127, -1307], "karls": [-96, 1136], "musikv": [-42, 898], "markt": [-800, 1150], "belv": [456, 1864], "hbf": [145, 2504], "hundert": [1559, 131], "prater": [1685, -901], "donau": [2300, -1900], "donauinsel": [2835, -2307], "uno": [3189, -2910], "schoen": [-4487, 2270], "zoo": [-4765, 2984], "tech": [-4086, 1944], "kahlen": [-2974, -7544], "heurig": [-2320, -5183], "zentral": [5132, 6018]};
+const PLXZ={"krimi":[396,-1082],"justiz":[-1178,223],"polizei":[-697,-738],"oenb":[-1349,-1047],"boerse":[-500,-225],"erste":[529,2348],"psk":[575,-164],"wu":[2585,-558],"tuinf":[-225,1480],"csh":[654,1279],"akgym":[257,772],"vhs":[799,-348],"freudm":[-749,-1131],"wienmus":[-21,1033],"philinst":[-1316,-1304],"lab": [-250, 1100], "steff": [-7, 1], "cafe": [-576, -209], "nb": [-479, 258], "hofburg": [-507, 269], "oper": [-309, 593], "haus": [0, 522], "stadtpark": [487, 622], "khm": [-830, 517], "nhm": [-995, 355], "mq": [-1107, 580], "parl": [-1000, -50], "rathaus": [-1307, -260], "uni": [-946, -512], "hosp": [-2127, -1307], "karls": [-96, 1136], "musikv": [-42, 898], "markt": [-800, 1150], "belv": [456, 1864], "hbf": [145, 2504], "hundert": [1559, 131], "prater": [1685, -901], "donau": [2300, -1900], "donauinsel": [2835, -2307], "uno": [3189, -2910], "schoen": [-4487, 2270], "zoo": [-4765, 2984], "tech": [-4086, 1944], "kahlen": [-2974, -7544], "heurig": [-2320, -5183], "zentral": [5132, 6018]};
 
 // =================== Daten laden ===================
 async function gunzip(url){const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);let b;if(/\.txt$/.test(url)){const t=(await r.text()).trim(),bin=atob(t),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);b=a.buffer}else b=await r.arrayBuffer();const u=new Uint8Array(b,0,2);if(u[0]!==0x1f||u[1]!==0x8b)return b;const ds=new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'));return await new Response(ds).arrayBuffer()}
 function tiled(buf){const dv=new DataView(buf),TX=dv.getUint16(4,true),TZ=dv.getUint16(6,true),X0=dv.getInt32(8,true),Z0=dv.getInt32(12,true),n=TX*TZ,off=new Uint32Array(n+1);
   for(let i=0;i<=n;i++)off[i]=dv.getUint32(16+i*4,true);return{dv,TX,TZ,X0,Z0,off,base:16+(n+1)*4}}
-let META,BD,RD,FB;
+let META,BD,RD,FB,HB;
 try{
   setLoad(5,'Lade Stadtplan …');META=await (await fetch('data/meta.json')).json();
   setLoad(15,'Lade 218.000 Gebäude …');BD=tiled(await gunzip('data/gebaeude.b64.txt'));
   setLoad(50,'Lade Straßen …');RD=tiled(await gunzip('data/strassen.b64.txt'));
   setLoad(70,'Lade Parks und Wasser …');FB=await gunzip('data/flaechen.b64.txt');
+  setLoad(76,'Lade Hügel und Höhen …');HB=await gunzip('data/hoehe.b64.txt');
 }catch(e){$('loadTxt').textContent='Die Kartendaten konnten nicht geladen werden ('+e.message+'). Dein Browser braucht DecompressionStream (aktuelles Chrome, Edge, Firefox oder Safari).';return}
 const TS=META.tile,TX=BD.TX,TZ=BD.TZ,X0=BD.X0,Z0=BD.Z0;
 const tIdx=(x,z)=>{const i=Math.floor((x-X0)/TS),j=Math.floor((z-Z0)/TS);return i>=0&&j>=0&&i<TX&&j<TZ?j*TX+i:-1};
 const tCen=t=>[X0+(t%TX)*TS+TS/2,Z0+Math.floor(t/TX)*TS+TS/2];
 const NAMES=META.names;
+const HBASE=150;// Spiel-y 0 = 150 m über Adria
+const HG=(()=>{const dv=new DataView(HB),w=dv.getUint16(4,true),h=dv.getUint16(6,true),bx=dv.getInt32(8,true),bz=dv.getInt32(12,true),g=dv.getInt32(16,true),a=new Float32Array(w*h);let p=20;
+  for(let j=0;j<h;j++){let v=0;for(let i=0;i<w;i++){v+=dv.getInt16(p,true);p+=2;a[j*w+i]=v/10-HBASE}}return{w,h,bx,bz,g,a}})();
+function GH(x,z){const fx=clamp((x-HG.bx)/HG.g,0,HG.w-1.001),fz=clamp((z-HG.bz)/HG.g,0,HG.h-1.001),i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j,a=HG.a,w=HG.w,k=j*w+i;
+  return a[k]*(1-u)*(1-v)+a[k+1]*u*(1-v)+a[k+w]*(1-u)*v+a[k+w+1]*u*v}
 
 // =================== Szene ===================
 const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'});
@@ -312,7 +403,7 @@ const hemi=new THREE.HemisphereLight(0xeaf3ff,0x8a7f6c,.9);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff1d6,.8);scene.add(sun);
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(80000,80000),new THREE.MeshLambertMaterial({color:0xaaa497}));ground.rotation.x=-Math.PI/2;scene.add(ground);
+let farTer=null;
 
 // Fassaden-Textur: 4×4 Fensterachsen, Fenster leuchten nachts zufällig
 function facadeTex(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),e=document.createElement('canvas');e.width=e.height=256;const ge=e.getContext('2d');
@@ -322,27 +413,23 @@ function facadeTex(){const c=document.createElement('canvas');c.width=c.height=2
     if(R()<.38){ge.fillStyle=R()<.8?'#ffd98a':'#bfe0ff';ge.fillRect(x+20,y+14,24,34)}}
   const t=new THREE.CanvasTexture(c),te=new THREE.CanvasTexture(e);for(const x of[t,te]){x.wrapS=x.wrapT=THREE.RepeatWrapping;x.anisotropy=4}return[t,te]}
 const [FT,FE]=facadeTex();
-const wallMat=new THREE.MeshLambertMaterial({map:FT,vertexColors:true,emissive:0xffffff,emissiveMap:FE,emissiveIntensity:0});
-const roofMat=new THREE.MeshLambertMaterial({vertexColors:true});
+const doorMat=new THREE.MeshLambertMaterial({color:0x4a3324,side:THREE.DoubleSide});
+const wallMat=new THREE.MeshLambertMaterial({side:THREE.DoubleSide,map:FT,vertexColors:true,emissive:0xffffff,emissiveMap:FE,emissiveIntensity:0});
+const roofMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
 const roadMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
 const flMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-.5,polygonOffsetUnits:-1});
 const waterMat=new THREE.MeshPhongMaterial({color:0x5f9fc2,side:THREE.DoubleSide,shininess:80,specular:0x99bbcc,polygonOffset:true,polygonOffsetFactor:-.5,polygonOffsetUnits:-1});
 
 // =================== Flächen: Wasser & Grün ===================
 const GCOL={1:[.33,.52,.29],2:[.52,.72,.40],3:[.58,.76,.45],4:[.50,.64,.45],5:[.47,.69,.40],6:[.62,.70,.40],7:[.58,.71,.45]};
-const greenIdx=new Map();// Kachel -> Polygone für Bäume
+const greenIdx=new Map(),areaIdx=new Map();// Kachel -> Polygone (Bäume / Bodentextur)
 {const dv=new DataView(FB);let p=8;const n=dv.getUint32(4,true);const gp=[],gc=[],wp=[];
   for(let i=0;i<n;i++){const kind=dv.getUint8(p),nr=dv.getUint8(p+1);p+=2;const rings=[];
     for(let r=0;r<nr;r++){const np=dv.getUint32(p,true);p+=4;const a=new Float32Array(np*2);for(let j=0;j<np;j++){a[j*2]=dv.getInt16(p,true)/2;a[j*2+1]=dv.getInt16(p+2,true)/2;p+=4}rings.push(a)}
     const toV=a=>{const v=[];for(let j=0;j<a.length;j+=2)v.push(new THREE.Vector2(a[j],a[j+1]));return v};
-    const cont=toV(rings[0]),holes=rings.slice(1).map(toV);let tri;try{tri=THREE.ShapeUtils.triangulateShape(cont,holes)}catch(e){continue}
-    const all=cont.concat(...holes),arr=kind===0?wp:gp,y=kind===0?.06:.05+kind*.004,col=GCOL[kind];
-    for(const f of tri)for(const k of[f[0],f[2],f[1]]){const v=all[k];arr.push(v.x,y,v.y);if(kind)gc.push(col[0],col[1],col[2])}
-    if(kind===1||kind===2||kind===4){let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;const a=rings[0];for(let j=0;j<a.length;j+=2){x0=Math.min(x0,a[j]);x1=Math.max(x1,a[j]);z0=Math.min(z0,a[j+1]);z1=Math.max(z1,a[j+1])}
-      const poly={kind,rings,x0,z0,x1,z1};for(let tz=Math.floor((z0-Z0)/TS);tz<=Math.floor((z1-Z0)/TS);tz++)for(let tx=Math.floor((x0-X0)/TS);tx<=Math.floor((x1-X0)/TS);tx++){if(tx<0||tz<0||tx>=TX||tz>=TZ)continue;const t=tz*TX+tx;if(!greenIdx.has(t))greenIdx.set(t,[]);greenIdx.get(t).push(poly)}}}
-  const mk=(pos,col,mat)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));if(col)g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
-    const nn=new Float32Array(pos.length);for(let i=1;i<nn.length;i+=3)nn[i]=1;g.setAttribute('normal',new THREE.BufferAttribute(nn,3));const m=new THREE.Mesh(g,mat);m.frustumCulled=false;scene.add(m)};
-  mk(gp,gc,flMat);mk(wp,null,waterMat)}
+        {let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;const a=rings[0];for(let j=0;j<a.length;j+=2){x0=Math.min(x0,a[j]);x1=Math.max(x1,a[j]);z0=Math.min(z0,a[j+1]);z1=Math.max(z1,a[j+1])}
+      const poly={kind,rings,x0,z0,x1,z1};for(let tz=Math.floor((z0-Z0)/TS);tz<=Math.floor((z1-Z0)/TS);tz++)for(let tx=Math.floor((x0-X0)/TS);tx<=Math.floor((x1-X0)/TS);tx++){if(tx<0||tz<0||tx>=TX||tz>=TZ)continue;const t=tz*TX+tx;if(kind===1||kind===2||kind===4){if(!greenIdx.has(t))greenIdx.set(t,[]);greenIdx.get(t).push(poly)}if(!areaIdx.has(t))areaIdx.set(t,[]);areaIdx.get(t).push(poly)}}}
+}
 setLoad(80,'Baue die Stadt …');
 
 // =================== Kacheln: Gebäude, Straßen, Bäume ===================
@@ -361,49 +448,63 @@ const treeGeo=(()=>{const tr=new THREE.CylinderGeometry(.18,.26,3,6);tr.translat
   g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.computeVertexNormals();return g})();
 const treeMat=new THREE.MeshLambertMaterial({vertexColors:true});
 function pip(x,z,rings){let ins=false;for(const a of rings){const n=a.length/2;for(let i=0,j=n-1;i<n;j=i++){const xi=a[i*2],zi=a[i*2+1],xj=a[j*2],zj=a[j*2+1];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)ins=!ins}}return ins}
-function buildTile(t){const [cx,cz]=tCen(t),grp=new THREE.Group(),T={t,grp,polys:[],roads:[]};
+function buildTile(t){const [cx,cz]=tCen(t),grp=new THREE.Group(),T={t,grp,polys:[],roads:[],door:[]};
   // ---- Gebäude ----
   {const dv=BD.dv;let p=BD.base+BD.off[t];const n=dv.getUint32(p,true);p+=4;const wp=[],wu=[],wc=[],rp=[],rc=[];
     for(let i=0;i<n;i++){const np=dv.getUint8(p),k=dv.getUint8(p+1),h=dv.getUint16(p+2,true)/4;p+=4;let xs=new Float32Array(np),zs=new Float32Array(np);
       for(let j=0;j<np;j++){xs[j]=cx+dv.getInt16(p,true)/10;zs[j]=cz+dv.getInt16(p+2,true)/10;p+=4}
       let A=0;for(let j=0;j<np;j++){const q=(j+1)%np;A+=xs[j]*zs[q]-xs[q]*zs[j]}if(A<0){xs=xs.reverse();zs=zs.reverse()}
       let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(let j=0;j<np;j++){x0=Math.min(x0,xs[j]);x1=Math.max(x1,xs[j]);z0=Math.min(z0,zs[j]);z1=Math.max(z1,zs[j])}
-      if(!(k===5&&h<=4.5))T.polys.push({x0,z0,x1,z1,xs,zs});
+      let doors=[];if(!(k===5&&h<=4.5)){const ed=[];for(let j=0;j<np;j++){const q=(j+1)%np,L=Math.hypot(xs[q]-xs[j],zs[q]-zs[j]);if(L>2.6)ed.push([L,j])}ed.sort((a,b)=>b[0]-a[0]);
+        for(const [L,j] of ed.slice(0,np>8?3:2)){const q=(j+1)%np,mx=(xs[j]+xs[q])/2,mz=(zs[j]+zs[q])/2,dx=(xs[q]-xs[j])/L,dz=(zs[q]-zs[j])/L;let nx=dz,nz=-dx;if(pipXZ(mx+nx*.3,mz+nz*.3,{xs,zs})){nx=-nx;nz=-nz}
+          doors.push([mx,mz]);const gy0=GH(mx,mz),ox=nx*.06,oz=nz*.06;for(const [ax,az,bx,bz] of[[mx-dx*.75+ox,mz-dz*.75+oz,mx+dx*.75+ox,mz+dz*.75+oz],[mx+dx*.75-ox,mz+dz*.75-oz,mx-dx*.75-ox,mz-dz*.75-oz]])
+            T.door.push(ax,gy0-.3,az,bx,gy0+2.4,bz,bx,gy0-.3,bz, ax,gy0-.3,az,ax,gy0+2.4,az,bx,gy0+2.4,bz)}
+        T.polys.push({x0,z0,x1,z1,xs,zs,doors})}
+      const gy=new Float32Array(np);let g0=1e9,g1=-1e9;for(let j=0;j<np;j++){gy[j]=GH(xs[j],zs[j]);g0=Math.min(g0,gy[j]);g1=Math.max(g1,gy[j])}const top=Math.max((g0+g1)/2+h,g1+2.5);
       const hv=hash(Math.round(x0),Math.round(z0)),pal=FAC[k],fc=pal[Math.floor(hv*pal.length)],win=k!==5&&h>4;
       let per=0;const fu=1/12.8,fv=1/13.2;
       for(let j=0;j<np;j++){const q=(j+1)%np,ax=xs[j],az=zs[j],bx=xs[q],bz=zs[q],L=Math.hypot(bx-ax,bz-az);if(L<.05)continue;
-        const u0=win?per*fu:.01,u1=win?(per+L)*fu:.01,v1=win?h*fv:.01;per+=L;
-        wp.push(ax,0,az,bx,h,bz,bx,0,bz, ax,0,az,ax,h,az,bx,h,bz);wu.push(u0,0,u1,v1,u1,0, u0,0,u0,v1,u1,v1);for(let m=0;m<6;m++)wc.push(fc.r,fc.g,fc.b)}
+        const u0=win?per*fu:.01,u1=win?(per+L)*fu:.01,ya=gy[j]-1.5,yb=gy[q]-1.5,vt=win?(top-g0)*fv:.01,va=win?(ya-g0)*fv:.01,vb=win?(yb-g0)*fv:.01;per+=L;
+        wp.push(ax,ya,az,bx,top,bz,bx,yb,bz, ax,ya,az,ax,top,az,bx,top,bz);wu.push(u0,va,u1,vt,u1,vb, u0,va,u0,vt,u1,vt);for(let m=0;m<6;m++)wc.push(fc.r,fc.g,fc.b)}
       // Dach
       const cont=[];for(let j=0;j<np;j++)cont.push(new THREE.Vector2(xs[j],zs[j]));let tri;try{tri=THREE.ShapeUtils.triangulateShape(cont,[])}catch(e){tri=[]}
       const rcol=k===2&&hv<.6?ROOF.copper:(k===0||k===4)&&h<40?ROOF.tile[Math.floor(hv*7)%5]:ROOF.flat[Math.floor(hv*5)%3];
-      for(const f of tri){const a=cont[f[0]],b=cont[f[1]],c=cont[f[2]];const cr=(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);const o=cr>0?[a,c,b]:[a,b,c];for(const v of o){rp.push(v.x,h,v.y);rc.push(rcol.r,rcol.g,rcol.b)}}}
+      for(const f of tri){const a=cont[f[0]],b=cont[f[1]],c=cont[f[2]];const cr=(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);const o=cr>0?[a,c,b]:[a,b,c];for(const v of o){rp.push(v.x,top,v.y);rc.push(rcol.r,rcol.g,rcol.b)}}}
     if(wp.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(wp,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(wu,2));g.setAttribute('color',new THREE.Float32BufferAttribute(wc,3));g.computeVertexNormals();grp.add(new THREE.Mesh(g,wallMat))}
+    if(T.door.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(T.door,3));g.computeVertexNormals();grp.add(new THREE.Mesh(g,doorMat))}T.door=null;
     if(rp.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(rp,3));g.setAttribute('color',new THREE.Float32BufferAttribute(rc,3));g.computeVertexNormals();grp.add(new THREE.Mesh(g,roofMat))}}
-  // ---- Straßen ----
-  {const dv=RD.dv;let p=RD.base+RD.off[t];const n=dv.getUint32(p,true);p+=4;const pos=[],col=[];
-    const seg=(ax,az,bx,bz,w,y,c)=>{const dx=bx-ax,dz=bz-az,L=Math.hypot(dx,dz);if(L<.01)return;const nx=-dz/L*w/2,nz=dx/L*w/2;
-      pos.push(ax+nx,y,az+nz,bx+nx,y,bz+nz,bx-nx,y,bz-nz, ax+nx,y,az+nz,bx-nx,y,bz-nz,ax-nx,y,az-nz);for(let i=0;i<6;i++)col.push(c.r,c.g,c.b)};
-    const disc=(x,z,w,y,c)=>{const r=w/2;for(let i=0;i<6;i++){const a=i/6*6.283,b=(i+1)/6*6.283;pos.push(x,y,z,x+Math.cos(b)*r,y,z+Math.sin(b)*r,x+Math.cos(a)*r,y,z+Math.sin(a)*r);for(let m=0;m<3;m++)col.push(c.r,c.g,c.b)}};
-    for(let i=0;i<n;i++){const typ=dv.getUint8(p),flag=dv.getUint8(p+1),ni=dv.getUint16(p+2,true),np=dv.getUint16(p+4,true);p+=6;const xs=new Float32Array(np),zs=new Float32Array(np);
-      for(let j=0;j<np;j++){xs[j]=cx+dv.getInt16(p,true)/10;zs[j]=cz+dv.getInt16(p+2,true)/10;p+=4}
-      const w=RW[typ]||3,c=RCc[typ]||RCc[7],y=typ>=20?.2:typ>=8?.12:.14+(8-typ)*.004;
-      for(let j=1;j<np;j++){if(typ<=6)seg(xs[j-1],zs[j-1],xs[j],zs[j],w+4.5,.1,SIDEW);seg(xs[j-1],zs[j-1],xs[j],zs[j],w,y,c)}
-      if(typ<=8)for(let j=0;j<np;j++){if(typ<=6)disc(xs[j],zs[j],w+4.5,.1,SIDEW);disc(xs[j],zs[j],w,y,c)}
-      if(typ<20)T.roads.push({typ,name:ni!==0xFFFF?NAMES[ni]:'',xs,zs})}
-    if(pos.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
-      const nn=new Float32Array(pos.length);for(let i=1;i<nn.length;i+=3)nn[i]=1;g.setAttribute('normal',new THREE.BufferAttribute(nn,3));grp.add(new THREE.Mesh(g,roadMat))}}
+  // ---- Boden: Gelände mit gemalter Textur (Parks, Wasser, Straßen) ----
+  {const TP=768,k=TP/TS,ox=cx-TS/2,oz=cz-TS/2,cv=document.createElement('canvas');cv.width=cv.height=TP;const c=cv.getContext('2d');
+    c.fillStyle='#b4ac9d';c.fillRect(0,0,TP,TP);c.setTransform(k,0,0,k,-ox*k,-oz*k);
+    const AC={0:'#6fa6c6',1:'#5f8a4f',2:'#8fbb6c',3:'#9cc47a',4:'#87a777',5:'#7fb36a',6:'#a6b46c',7:'#98b874'};
+    for(const pg of (areaIdx.get(t)||[]).slice().sort((a,b)=>(a.kind===0)-(b.kind===0))){if(pg.x1<ox||pg.x0>ox+TS||pg.z1<oz||pg.z0>oz+TS)continue;c.beginPath();for(const a of pg.rings){for(let j=0;j<a.length;j+=2)j?c.lineTo(a[j],a[j+1]):c.moveTo(a[j],a[j+1]);c.closePath()}c.fillStyle=AC[pg.kind]||AC[2];c.fill('evenodd')}
+    // Straßen aus dieser und den Nachbarkacheln
+    const runs=[];for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const ti=t%TX+di,tj=Math.floor(t/TX)+dj;if(ti<0||tj<0||ti>=TX||tj>=TZ)continue;const tt=tj*TX+ti,[ccx,ccz]=tCen(tt),dv=RD.dv;let p=RD.base+RD.off[tt];const n=dv.getUint32(p,true);p+=4;
+      for(let r=0;r<n;r++){const typ=dv.getUint8(p),ni=dv.getUint16(p+2,true),np=dv.getUint16(p+4,true);p+=6;const xs=new Float32Array(np),zs=new Float32Array(np);let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
+        for(let q=0;q<np;q++){xs[q]=ccx+dv.getInt16(p,true)/10;zs[q]=ccz+dv.getInt16(p+2,true)/10;p+=4;x0=Math.min(x0,xs[q]);x1=Math.max(x1,xs[q]);z0=Math.min(z0,zs[q]);z1=Math.max(z1,zs[q])}
+        if(tt===t&&typ<20)T.roads.push({typ,name:ni!==0xFFFF?NAMES[ni]:'',xs,zs});if(x1<ox-12||x0>ox+TS+12||z1<oz-12||z0>oz+TS+12)continue;runs.push({typ,xs,zs})}}
+    const path=r=>{c.beginPath();for(let q=0;q<r.xs.length;q++)q?c.lineTo(r.xs[q],r.zs[q]):c.moveTo(r.xs[q],r.zs[q])};c.lineCap=c.lineJoin='round';
+    runs.sort((a,b)=>b.typ-a.typ);
+    for(const r of runs)if(r.typ<=6){path(r);c.strokeStyle='#b5aea2';c.lineWidth=RW[r.typ]+4.5;c.stroke()}
+    for(const r of runs){path(r);if(r.typ===20){c.strokeStyle='#4a4644';c.lineWidth=1.6;c.stroke();continue}if(r.typ===21){c.strokeStyle='#6b5d50';c.lineWidth=3;c.setLineDash([.6,.6]);c.stroke();c.setLineDash([]);continue}
+      c.strokeStyle=RC[r.typ]||RC[7];c.lineWidth=RW[r.typ]||3;c.stroke()}
+    c.fillStyle='#9c8a74';for(const b of T.polys){c.beginPath();for(let q=0;q<b.xs.length;q++)q?c.lineTo(b.xs[q],b.zs[q]):c.moveTo(b.xs[q],b.zs[q]);c.closePath();c.fill()}
+    for(const r of runs)if(r.typ<=3){path(r);c.strokeStyle='rgba(255,255,255,.75)';c.lineWidth=.25;c.setLineDash([3,6]);c.stroke();c.setLineDash([])}
+    const tex=new THREE.CanvasTexture(cv);tex.anisotropy=renderer.capabilities.getMaxAnisotropy();tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;
+    const N=20,g=new THREE.PlaneGeometry(TS,TS,N,N);g.rotateX(-Math.PI/2);const pa=g.attributes.position,uv=g.attributes.uv;
+    for(let i=0;i<pa.count;i++){const x=pa.getX(i)+cx,z=pa.getZ(i)+cz;pa.setXYZ(i,x,GH(x,z),z);uv.setXY(i,(x-ox)/TS,1-(z-oz)/TS)}
+    g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:tex}));grp.add(m);T.tex=tex}
   // ---- Bäume ----
   {const gl=greenIdx.get(t);if(gl){const x0=cx-TS/2,z0=cz-TS/2,pts=[];let rnd=t*9301+49297;const rr=()=>(rnd=(rnd*9301+49297)%233280)/233280;
       for(const pg of gl){const ix0=Math.max(x0,pg.x0),iz0=Math.max(z0,pg.z0),ix1=Math.min(x0+TS,pg.x1),iz1=Math.min(z0+TS,pg.z1);if(ix1<=ix0||iz1<=iz0)continue;
         const dens=pg.kind===1?1/110:pg.kind===2?1/420:1/300;const N=Math.min(1600,Math.round((ix1-ix0)*(iz1-iz0)*dens));
         for(let i=0;i<N&&pts.length<2200;i++){const x=ix0+rr()*(ix1-ix0),z=iz0+rr()*(iz1-iz0);if(pip(x,z,pg.rings))pts.push(x,z)}}
       if(pts.length){const n=pts.length/2,im=new THREE.InstancedMesh(treeGeo,treeMat,n),m=new THREE.Matrix4(),q=new THREE.Quaternion(),s=new THREE.Vector3(),v=new THREE.Vector3(),c=new THREE.Color();
-        for(let i=0;i<n;i++){const sc=.7+rr()*.8;q.setFromAxisAngle(new THREE.Vector3(0,1,0),rr()*6.28);s.set(sc,sc*(.85+rr()*.4),sc);v.set(pts[i*2],0,pts[i*2+1]);m.compose(v,q,s);im.setMatrixAt(i,m);
+        for(let i=0;i<n;i++){const sc=.7+rr()*.8;q.setFromAxisAngle(new THREE.Vector3(0,1,0),rr()*6.28);s.set(sc,sc*(.85+rr()*.4),sc);v.set(pts[i*2],GH(pts[i*2],pts[i*2+1])-.2,pts[i*2+1]);m.compose(v,q,s);im.setMatrixAt(i,m);
           c.setRGB(.30+rr()*.12,.48+rr()*.14,.24+rr()*.08);im.setColorAt(i,c)}
         grp.add(im)}}}
   scene.add(grp);return T}
-function dropTile(T){scene.remove(T.grp);T.grp.traverse(o=>{if(o.geometry&&o.geometry!==treeGeo)o.geometry.dispose()})}
+function dropTile(T){scene.remove(T.grp);T.grp.traverse(o=>{if(o.geometry&&o.geometry!==treeGeo)o.geometry.dispose();if(o.material&&o.material.map===T.tex)o.material.dispose()});if(T.tex)T.tex.dispose()}
 let buildQ=[];
 function updateTiles(px,pz,budgetMs){const R1=1200,R2=1500,need=new Set();
   const i0=Math.floor((px-R1-X0)/TS),i1=Math.floor((px+R1-X0)/TS),j0=Math.floor((pz-R1-Z0)/TS),j1=Math.floor((pz+R1-Z0)/TS);
@@ -412,6 +513,13 @@ function updateTiles(px,pz,budgetMs){const R1=1200,R2=1500,need=new Set();
   const todo=[...need].filter(t=>!tiles.has(t)).sort((a,b)=>{const A=tCen(a),B=tCen(b);return Math.hypot(A[0]-px,A[1]-pz)-Math.hypot(B[0]-px,B[1]-pz)});
   const st=performance.now();for(const t of todo){tiles.set(t,buildTile(t));if(performance.now()-st>budgetMs)break}
   return todo.length}
+// Bewegung von (x0,z0) nach (x1,z1): Anteil bis zur ersten Wand (1 = frei). Türen lassen durch.
+function hitWall(x0,z0,x1,z1,doors){let best=1;const t0=tIdx(x0,z0);if(t0<0)return 1;const xa=Math.min(x0,x1),xb=Math.max(x0,x1),za=Math.min(z0,z1),zb=Math.max(z0,z1);
+  for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const T=tiles.get(t0+dj*TX+di);if(!T)continue;
+    for(const b of T.polys){if(xb<b.x0-.3||xa>b.x1+.3||zb<b.z0-.3||za>b.z1+.3)continue;const xs=b.xs,zs=b.zs,n=xs.length;
+      for(let i=0,j=n-1;i<n;j=i++){const ex=xs[i]-xs[j],ez=zs[i]-zs[j],dx=x1-x0,dz=z1-z0,den=dx*ez-dz*ex;if(Math.abs(den)<1e-9)continue;
+        const t=((xs[j]-x0)*ez-(zs[j]-z0)*ex)/den,u=((xs[j]-x0)*dz-(zs[j]-z0)*dx)/den;if(t<0||t>1||u<0||u>1||t>=best)continue;
+        if(doors){const hx=x0+dx*t,hz=z0+dz*t;if(b.doors.some(d=>Math.hypot(d[0]-hx,d[1]-hz)<.85))continue}best=t}}}return best}
 function blocked(x,z){const t0=tIdx(x,z);if(t0<0)return false;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const T=tiles.get(t0+dj*TX+di);if(!T)continue;
     for(const b of T.polys){if(x<b.x0-.35||x>b.x1+.35||z<b.z0-.35||z>b.z1+.35)continue;if(pipXZ(x,z,b))return true}}return false}
 function pipXZ(x,z,b){let ins=false;const xs=b.xs,zs=b.zs,n=xs.length;for(let i=0,j=n-1;i<n;j=i++){if((zs[i]>z)!==(zs[j]>z)&&x<(xs[j]-xs[i])*(z-zs[i])/(zs[j]-zs[i])+xs[i])ins=!ins}return ins}
@@ -422,10 +530,10 @@ let wheel=null;{const p=PLXZ.prater;const g=new THREE.Group(),m=new THREE.MeshLa
   for(let i=0;i<24;i++){const s=new THREE.Mesh(new THREE.BoxGeometry(.25,30,.25),m);s.position.set(Math.cos(i/24*6.283)*15,Math.sin(i/24*6.283)*15,1.5);s.rotation.z=i/24*6.283-Math.PI/2;w.add(s)}
   const cab=new THREE.MeshLambertMaterial({color:0xb23a2e});for(let i=0;i<15;i++){const c=new THREE.Mesh(new THREE.BoxGeometry(4,2.6,2.2),cab);c.position.set(Math.cos(i/15*6.283)*31,Math.sin(i/15*6.283)*31,1.5);c.userData.a=i/15*6.283;w.add(c)}
   w.position.y=35;g.add(w);for(const s of[-1,1]){const leg=new THREE.Mesh(new THREE.BoxGeometry(1,37,1),m);leg.position.set(s*9,17,1.5);leg.rotation.z=s*.25;g.add(leg)}
-  g.position.set(p[0],0,p[1]);g.rotation.y=.6;scene.add(g);wheel=w}
+  g.position.set(p[0],GH(p[0],p[1]),p[1]);g.rotation.y=.6;scene.add(g);wheel=w}
 const uTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#1f5fbf';g.fillRect(0,0,64,64);g.fillStyle='#fff';g.font='bold 48px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText('U',32,35);return new THREE.CanvasTexture(c)})();
-for(const s of META.stations){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:uTex,fog:true}));sp.position.set(s.x,6,s.z);sp.scale.set(3,3,1);scene.add(sp);
-  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,4.5,5),new THREE.MeshLambertMaterial({color:0x555555}));pole.position.set(s.x,2.25,s.z);scene.add(pole)}
+for(const s of META.stations){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:uTex,fog:true}));sp.position.set(s.x,GH(s.x,s.z)+6,s.z);sp.scale.set(3,3,1);scene.add(sp);
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,4.5,5),new THREE.MeshLambertMaterial({color:0x555555}));pole.position.set(s.x,GH(s.x,s.z)+2.25,s.z);scene.add(pole)}
 
 // =================== Figuren ===================
 function human(){const g=new THREE.Group(),skin=new THREE.MeshLambertMaterial({color:0xe8bd98}),shirt=new THREE.MeshLambertMaterial({color:0x2f6fbd}),pants=new THREE.MeshLambertMaterial({color:0x2b2f3a});
@@ -447,13 +555,13 @@ const START_POS=[-62,6];
 function freshAI(){return{x:PLXZ.lab[0],z:PLXZ.lab[1],bat:100,learned:{},prog:{},deep:{},dprog:{},aha:{},known:{lab:1},pref:Object.fromEntries(Object.keys(DOM).map(d=>[d,.4+R()*.3])),log:[],qs:0,qlog:[],act:null,trip:null,follow:false,done:false}}
 function fresh(){return{v:1,h:8,rate:10,p:{x:START_POS[0],z:START_POS[1],yaw:2.4},A:freshAI(),saved:Date.now(),visited:{}}}
 let S;try{S=JSON.parse(localStorage.getItem(KEY));if(!S||S.v!==1)S=fresh()}catch(e){S=fresh()}
-let A=S.A;
+let A=S.A;for(const d in DOM)if(A.pref[d]==null)A.pref[d]=.4+R()*.3;if(A.done&&nLtmp(A)<K.length)A.done=false;function nLtmp(a){return Object.keys(a.learned).length}
 function save(){S.saved=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const dayN=()=>Math.floor(S.h/24),hod=()=>S.h%24;
 const WD=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'],MO=['Jänner','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const dateOf=d=>{const t=new Date(DAY0);t.setDate(t.getDate()+d);return t};
 function openAt(p,h){const P=PL[PI[p]],o=P[4],c=P[5],wd=dateOf(Math.floor(h/24)).getDay(),hh=h%24;
-  if(p==='markt'&&wd===0)return false;if((p==='uno'||p==='rathaus')&&(wd===0||wd===6))return false;if(p==='parl'&&wd===0)return false;return o<=c?hh>=o&&hh<c:hh>=o||hh<c}
+  if(p==='markt'&&wd===0)return false;if((p==='uno'||p==='rathaus')&&(wd===0||wd===6))return false;if(p==='parl'&&wd===0)return false;if((wd===0||wd===6)&&['justiz','polizei','oenb','boerse','erste','psk','akgym','csh'].includes(p))return false;if(p==='krimi'&&wd>=1&&wd<=3)return false;return o<=c?hh>=o&&hh<c:hh>=o||hh<c}
 const isNight=()=>{const h=hod();return h>=22||h<6};
 const pName=id=>{const p=PL[PI[id]];return can('lesen')?p[1]:p[6]};
 
@@ -562,7 +670,7 @@ function catchUp(){const away=(Date.now()-S.saved)/1000;if(away<60)return;const 
 // =================== Spieler & Steuerung ===================
 const P=S.p,keys={};let yaw=P.yaw||2.4,pitch=.42,dist=9,fMoving=false;
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys[e.code]=true;
-  if(e.code==='KeyE')interact();if(e.code==='KeyM')toggle('ovMap');if(e.code==='KeyK')toggle('ovAI');if(e.code==='Escape')closeAll()});
+  if(e.code==='KeyE')interact();if(e.code==='KeyR')unstuck();if(e.code==='KeyM')toggle('ovMap');if(e.code==='KeyK')toggle('ovAI');if(e.code==='Escape')closeAll()});
 addEventListener('keyup',e=>keys[e.code]=false);
 const cv=$('c');let drag=null;
 cv.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&e.clientX<170&&e.clientY>innerHeight-170)return;drag={x:e.clientX,y:e.clientY,id:e.pointerId};cv.setPointerCapture(e.pointerId)});
@@ -574,19 +682,20 @@ const joy=$('joy'),touch='ontouchstart'in window;let jv=[0,0];if(touch){joy.styl
 joy.addEventListener('pointerdown',e=>{joy.setPointerCapture(e.pointerId);jm(e)});joy.addEventListener('pointermove',e=>{if(e.buttons||e.pressure)jm(e)});joy.addEventListener('pointerup',()=>{jv=[0,0];joy.firstChild.style.left=joy.firstChild.style.top='40px'});
 function jm(e){const r=joy.getBoundingClientRect(),x=clamp((e.clientX-r.left-60)/50,-1,1),y=clamp((e.clientY-r.top-60)/50,-1,1);jv=[x,y];joy.firstChild.style.left=40+x*40+'px';joy.firstChild.style.top=40+y*40+'px'}
 $('tE').onclick=interact;$('tM').onclick=()=>toggle('ovMap');
-function freeSpot(x,z){if(!blocked(x,z))return[x,z];for(let r=2;r<120;r+=2)for(let a=0;a<6.28;a+=.5){const nx=x+Math.cos(a)*r,nz=z+Math.sin(a)*r;if(!blocked(nx,nz))return[nx,nz]}return[x,z]}
-function teleport(x,z){$('fade').style.opacity=1;setTimeout(()=>{updateTiles(x,z,1e9);[P.x,P.z]=freeSpot(x,z);trail.length=0;if(A.follow){A.x=P.x+1.5;A.z=P.z+1.5}$('fade').style.opacity=0;miniDirty=true},450)}
+function freeSpot(x,z,force){let b=null,bd=1e9;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const T=tiles.get(tIdx(x,z)+dj*TX+di);if(!T)continue;for(const r of T.roads){if(r.typ>9||r.typ===1)continue;for(let i=0;i<r.xs.length;i++){const d=Math.hypot(r.xs[i]-x,r.zs[i]-z);if(d<bd&&!blocked(r.xs[i],r.zs[i])){bd=d;b=[r.xs[i],r.zs[i]]}}}}if(b&&(force||blocked(x,z)||bd<4))return b;if(!blocked(x,z))return[x,z];for(let r=2;r<120;r+=2)for(let a=0;a<6.28;a+=.5){const nx=x+Math.cos(a)*r,nz=z+Math.sin(a)*r;if(!blocked(nx,nz))return[nx,nz]}return[x,z]}
+function unstuck(){teleport(P.x,P.z,true);toast('Zurück auf die Straße!')}
+function teleport(x,z,force){$('fade').style.opacity=1;setTimeout(()=>{updateTiles(x,z,1e9);[P.x,P.z]=freeSpot(x,z,force);trail.length=0;if(A.follow){A.x=P.x+1.5;A.z=P.z+1.5}$('fade').style.opacity=0;miniDirty=true},450)}
 const trail=[];
 function movePlayer(dt){let f=0,s=0;if(keys.KeyW||keys.ArrowUp)f+=1;if(keys.KeyS||keys.ArrowDown)f-=1;if(keys.KeyA||keys.ArrowLeft)s-=1;if(keys.KeyD||keys.ArrowRight)s+=1;f-=jv[1];s+=jv[0];
   const run=keys.ShiftLeft||keys.ShiftRight||Math.hypot(jv[0],jv[1])>.95,len=Math.hypot(f,s);const ud=PLY.userData;
   if(len>.05){f/=Math.max(1,len);s/=Math.max(1,len);const sp=(run?6.5:2.4)*Math.min(1,len),fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
     const dx=(fx*f+rx*s)*sp*dt,dz=(fz*f+rz*s)*sp*dt;
-    if(!blocked(P.x+dx,P.z+dz)){P.x+=dx;P.z+=dz}else if(!blocked(P.x+dx,P.z)){P.x+=dx}else if(!blocked(P.x,P.z+dz)){P.z+=dz}
+    const ok=(ax,az)=>hitWall(P.x,P.z,P.x+ax*1.6,P.z+az*1.6,true)>=1&&hitWall(P.x,P.z,P.x+ax,P.z+az,true)>=1;if(ok(dx,dz)){P.x+=dx;P.z+=dz}else if(ok(dx,0)){P.x+=dx}else if(ok(0,dz)){P.z+=dz}
     const tr=Math.atan2(dx,dz);let d=tr-PLY.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));PLY.rotation.y+=d*Math.min(1,dt*10);
     P.ph=(P.ph||0)+dt*sp*2.4;const sw=Math.sin(P.ph)*.6;ud.legs[0].rotation.x=sw;ud.legs[1].rotation.x=-sw;ud.arms[0].rotation.x=-sw*.8;ud.arms[1].rotation.x=sw*.8;
     const last=trail[trail.length-1];if(!last||Math.hypot(last[0]-P.x,last[1]-P.z)>1.5){trail.push([P.x,P.z]);if(trail.length>80)trail.shift()}}
   else{ud.legs.forEach(l=>l.rotation.x*=.8);ud.arms.forEach(l=>l.rotation.x*=.8)}
-  PLY.position.set(P.x,0,P.z)}
+  PLY.position.set(P.x,GH(P.x,P.z),P.z)}
 function followAI(dt){// echte Zeit: KI geht dem Spieler nach
   fMoving=false;const d=Math.hypot(P.x-A.x,P.z-A.z);if(d>70){const [x,z]=freeSpot(P.x+1.5,P.z+1.5);A.x=x;A.z=z;return}
   if(d<2.6)return;let tgt=null;for(let i=0;i<trail.length;i++)if(Math.hypot(trail[i][0]-P.x,trail[i][1]-P.z)<d-1.5){tgt=trail[i];break}tgt=tgt||[P.x,P.z];
@@ -597,7 +706,7 @@ let nearSt=null;
 function interact(){if(document.querySelector('.ov.on')){closeAll();return}if(Math.hypot(P.x-A.x,P.z-A.z)<8&&!A.riding){openAI(true);return}if(nearSt){openUB();return}}
 function closeAll(){document.querySelectorAll('.ov.on').forEach(o=>o.classList.remove('on'))}
 function toggle(id){const o=$(id);if(o.classList.contains('on')){o.classList.remove('on');return}closeAll();if(id==='ovAI')openAI(false);else{o.classList.add('on');if(id==='ovMap')drawBig()}}
-$('bAI').onclick=()=>toggle('ovAI');$('bMap').onclick=()=>toggle('ovMap');$('mapClose').onclick=closeAll;
+$('bOut').onclick=()=>unstuck();$('bAI').onclick=()=>toggle('ovAI');$('bMap').onclick=()=>toggle('ovMap');$('mapClose').onclick=closeAll;
 $('bGoAI').onclick=()=>{if(A.riding){toast('Die KI sitzt gerade in der U-Bahn.');return}teleport(A.x+2,A.z+2)};
 document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)closeAll()}));
 $('spd').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.rate=+b.dataset.s;for(const x of $('spd').querySelectorAll('button'))x.setAttribute('aria-pressed',x===b)});
@@ -645,7 +754,10 @@ async function drawCity(){const c=cityMap.getContext('2d');c.fillStyle='#e9e4da'
       c.strokeStyle=typ<=5?'#cfc6b6':'#ddd5c6';c.lineWidth=W[typ]+.8;c.stroke();c.strokeStyle=CL[typ];c.lineWidth=W[typ];c.stroke()}
     if(t%300===0)await new Promise(r=>setTimeout(r,0))}
   for(const [ref,L0] of Object.entries(META.lines)){c.beginPath();L0.s.forEach((i,k)=>{const s=META.stations[i];k?c.lineTo(mx(s.x),mz(s.y??s.z)):c.moveTo(mx(s.x),mz(s.z))});c.strokeStyle=L0.c||'#888';c.lineWidth=2.5;c.globalAlpha=.75;c.stroke();c.globalAlpha=1}
-  miniDirty=true}
+  miniDirty=true;
+  {const S2=100,nx=Math.ceil((MB[2]-MB[0])/S2),nz=Math.ceil((MB[3]-MB[1])/S2),g=new THREE.PlaneGeometry(nx*S2,nz*S2,nx,nz);g.rotateX(-Math.PI/2);const pa=g.attributes.position,uv=g.attributes.uv;
+    for(let i=0;i<pa.count;i++){const x=pa.getX(i)+MB[0]+nx*S2/2,z=pa.getZ(i)+MB[1]+nz*S2/2;pa.setXYZ(i,x,GH(x,z)-3,z);uv.setXY(i,(x-MB[0])/(MB[2]-MB[0]),1-(z-MB[1])/(MB[3]-MB[1]))}
+    g.computeVertexNormals();const tx=new THREE.CanvasTexture(cityMap);farTer=new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:tx}));farTer.visible=dist>45;scene.add(farTer)}}
 let miniDirty=true;
 function drawMini(){const c=$('miniC').getContext('2d'),W=420,sc=1.1/MS;// 1 Pixel ≈ 1,1 m·…
   c.save();c.fillStyle='#e9e4da';c.fillRect(0,0,W,W);c.translate(W/2,W/2);c.rotate(yaw+Math.PI);c.scale(3.2,3.2);c.translate(-mx(P.x),-mz(P.z));c.imageSmoothingEnabled=true;c.drawImage(cityMap,0,0);
@@ -668,8 +780,8 @@ function curStreet(x,z){const t=tiles.get(tIdx(x,z));if(!t)return'';let best='',
 const labels=$('labels'),labPool=[];const v3=new THREE.Vector3();
 function project(x,y,z){v3.set(x,y,z).project(camera);return v3.z<1&&v3.z>-1?[(v3.x+1)/2*innerWidth,(1-v3.y)/2*innerHeight]:null}
 function drawLabels(now){let i=0;const use=(cls,html,x,y)=>{let e=labPool[i];if(!e){e=document.createElement('div');labels.appendChild(e);labPool.push(e)}e.className=cls;if(e._h!==html){e.innerHTML=html;e._h=html}e.style.left=x+'px';e.style.top=y+'px';e.style.display='block';i++};
-  for(const p of PL){const [x,z]=PLXZ[p[0]],d=Math.hypot(x-P.x,z-P.z);if(d>900)continue;const s=project(x,Math.min(60,22+d*.03),z);if(s)use('lab',esc(p[1])+' <span style="opacity:.7">'+fmtD(d)+'</span>',s[0],s[1])}
-  const da=Math.hypot(A.x-P.x,A.z-P.z);if(!A.riding){const s=project(A.x,2.4,A.z);if(s&&da<600){if(bubble&&now-bubble.t<6000&&da<120)use('bub',esc(bubble.x),s[0],s[1]-4);else use('lab ki','KI',s[0],s[1])}}
+  for(const p of PL){const [x,z]=PLXZ[p[0]],d=Math.hypot(x-P.x,z-P.z);if(d>900)continue;const s=project(x,GH(x,z)+Math.min(60,22+d*.03),z);if(s)use('lab',esc(p[1])+' <span style="opacity:.7">'+fmtD(d)+'</span>',s[0],s[1])}
+  const da=Math.hypot(A.x-P.x,A.z-P.z);if(!A.riding){const s=project(A.x,GH(A.x,A.z)+2.4,A.z);if(s&&da<600){if(bubble&&now-bubble.t<6000&&da<120)use('bub',esc(bubble.x),s[0],s[1]-4);else use('lab ki','KI',s[0],s[1])}}
   for(;i<labPool.length;i++)labPool[i].style.display='none'}
 function placeCard(){const pid=placeHere(P.x,P.z,110),c=$('card');if(!pid){c.style.display='none';return}const p=PL[PI[pid]],ks=K.filter(k=>k.at.includes(pid));
   if(!S.visited[pid]){S.visited[pid]=dayN()+1}
@@ -698,18 +810,18 @@ function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;
   // Kacheln nachladen
   if(now-acc.tiles>120){updateTiles(P.x,P.z,8);acc.tiles=now}
   // Kamera
-  let cd=dist;if(dist<40){const sx=Math.sin(yaw)*Math.cos(pitch),sz=Math.cos(yaw)*Math.cos(pitch);for(let r=1;r<dist;r+=.7){if(1.6+Math.sin(pitch)*r<30&&blocked(P.x+sx*r,P.z+sz*r)){cd=Math.max(1.2,r-.6);break}}}
-  const cx=P.x+Math.sin(yaw)*Math.cos(pitch)*cd,cz=P.z+Math.cos(yaw)*Math.cos(pitch)*cd,cy=1.6+Math.sin(pitch)*cd;camera.position.set(cx,Math.max(.8,cy),cz);camera.lookAt(P.x,1.5,P.z);
+  let cd=dist;if(dist<60){const sx=Math.sin(yaw)*Math.cos(pitch),sz=Math.cos(yaw)*Math.cos(pitch),t=hitWall(P.x,P.z,P.x+sx*dist,P.z+sz*dist,false);if(t<1)cd=Math.max(1.2,dist*t-.5)}
+  const cx=P.x+Math.sin(yaw)*Math.cos(pitch)*cd,cz=P.z+Math.cos(yaw)*Math.cos(pitch)*cd,pg=GH(P.x,P.z),cy=pg+1.6+Math.sin(pitch)*cd;camera.position.set(cx,Math.max(GH(cx,cz)+.8,cy),cz);camera.lookAt(P.x,pg+1.5,P.z);if(farTer)farTer.visible=dist>45;
   scene.fog.far=Math.max(1150,dist*2.2);scene.fog.near=Math.max(250,dist*.8);
   // KI-Figur
-  AIM.visible=!A.riding;AIM.position.set(A.x,0,A.z);if(A.rot!=null){let d=A.rot-AIM.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));AIM.rotation.y+=d*Math.min(1,dt*8)}
+  AIM.visible=!A.riding;AIM.position.set(A.x,GH(A.x,A.z),A.z);if(A.rot!=null){let d=A.rot-AIM.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));AIM.rotation.y+=d*Math.min(1,dt*8)}
   const walking=!!(A.trip&&A.trip.legs[A.trip.i]&&A.trip.legs[A.trip.i].m==='walk')||fMoving;const ph=now/180*(walking?1:0);AIM.userData.legs[0].rotation.x=walking?Math.sin(ph)*.5:0;AIM.userData.legs[1].rotation.x=walking?-Math.sin(ph)*.5:0;
   AIM.userData.tip.material.color.setHex(A.act&&A.act.kind==='charge'?(Math.sin(now/200)>0?0xffe14a:0x553300):0xff5544);
   if(wheel)wheel.rotation.z=now/60000;
   light();renderer.render(scene,camera);drawLabels(now);
   if(now-acc.hud>250){hud();acc.hud=now;nearSt=null;for(const s of META.stations)if(Math.hypot(s.x-P.x,s.z-P.z)<35){nearSt=s;break}
     const pr=$('prompt');if(now<toastT){}else if(Math.hypot(P.x-A.x,P.z-A.z)<8&&!A.riding){pr.textContent=(touch?'E':'E')+': Mit der KI reden';pr.style.display='block'}else if(nearSt){pr.textContent='E: U-Bahn fahren ('+nearSt.n+(nearSt.l.length?' · '+nearSt.l.join(', '):'')+')';pr.style.display='block'}else pr.style.display='none';placeCard()}
-  if(now-acc.street>500){const s=curStreet(P.x,P.z),e=$('street');e.textContent=s;e.style.display=s?'block':'none';acc.street=now}
+  if(now-acc.street>500){const s=curStreet(P.x,P.z),e=$('street');e.textContent=(s?s+' · ':'')+Math.round(GH(P.x,P.z)+HBASE)+' m Seehöhe';e.style.display='block';acc.street=now}
   if(now-acc.mini>150){drawMini();acc.mini=now}
   if(now-acc.save>5000){P.yaw=yaw;save();acc.save=now}
   requestAnimationFrame(loop)}
