@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Einsame Insel – KI ohne Ziel</title>
+<meta name="claude:search" content="Eine Simulation: Eine verkörperte KI wird ohne Ziel auf einer einsamen Insel ausgesetzt und lebt dort nach eigenen Bedürfnissen und Neugier. Jede Stunde wird die Insel zurückgesetzt, aber die KI behält ihr Gedächtnis, ihre Fähigkeiten und Erkenntnisse. Man beobachtet sie von oben auf einer gezeichneten Insel, liest ihr Tagebuch und sieht, wie sich ihr Verhalten von Zyklus zu Zyklus verändert. Ähnlich einem Survival- oder Ameisenfarm-Spiel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhig beobachtend, wie ein Forschungstagebuch über ein Lebewesen
+   IDEA: ein Aquarium / Terrarium – man schaut von oben auf eine kleine Welt
+   PICTURE: die Insel selbst, groß, mit Tag/Nacht, die KI als leuchtende Figur
+   COLOUR and TYPE: tiefes Meer-Türkis, Sand, Koralle als Akzent; Fredoka + Nunito
+   LAYOUT: Insel links groß, Gedächtnis-Spalte rechts; unter 900px gestapelt */
+:root{color-scheme:light dark;--bg:light-dark(#e9f3f1,#071b20);--panel:light-dark(#ffffff,#0e2a31);--ink:light-dark(#10292e,#e3f1ee);--mute:light-dark(#557479,#8fb0b0);--line:light-dark(#cfe2df,#1d4049);--sea:#0d4f5c;--acc:#ff6b4a;--ok:#3fb57f;--warn:#e9b23c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;padding:14px max(2vw,14px) 8px}
+h1{font:600 clamp(24px,3vw,34px)/1.05 Fredoka,Nunito,sans-serif;margin:0;text-wrap:balance}
+header p{margin:0;color:var(--mute);max-width:70ch}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px;padding:0 max(2vw,14px) 18px}
+.stage{position:relative;background:var(--sea);border-radius:14px;overflow:hidden;min-height:420px;height:calc(100vh - 110px);max-height:860px}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.hud{position:absolute;left:12px;top:12px;display:flex;flex-wrap:wrap;gap:8px;pointer-events:none}
+.chip{background:rgba(4,26,31,.72);color:#e9f6f3;border-radius:999px;padding:5px 12px;font-weight:700;font-size:14px;white-space:nowrap}
+.chip b{color:#ffd08a}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity 1.2s}
+aside{display:flex;flex-direction:column;gap:12px;height:calc(100vh - 110px);max-height:860px;overflow-y:auto;padding-right:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.card h2{font:600 17px/1.2 Fredoka,Nunito,sans-serif;margin:0 0 8px}
+.row{display:flex;align-items:center;gap:8px;margin:4px 0}
+.row .l{width:78px;color:var(--mute);font-size:13px;flex:none}
+.bar{flex:1;height:10px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:6px;background:var(--ok);transition:width .3s}
+.row .v{width:34px;text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
+.now{font-weight:700;margin-top:6px}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+button{font:700 14px Nunito,sans-serif;min-height:38px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--sea);color:#fff;border-color:var(--sea)}
+button.danger{color:var(--acc)}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+label.tg{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;cursor:pointer}
+label.tg input{width:18px;height:18px}
+ul.ins{margin:0;padding-left:18px;font-size:14px}
+ul.ins li{margin:3px 0}
+.tags{display:flex;flex-wrap:wrap;gap:6px;font-size:13px}
+.tags span{border:1px solid var(--line);border-radius:999px;padding:2px 9px}
+.tags span.bad{color:var(--acc);border-color:var(--acc)}
+.diary{max-height:260px;overflow-y:auto;font-size:14px}
+.diary div{padding:5px 0;border-bottom:1px dashed var(--line)}
+.diary small{color:var(--mute);font-variant-numeric:tabular-nums;margin-right:6px}
+.cyc{font-size:12px}
+.cyc .r{display:flex;align-items:center;gap:6px;margin:3px 0}
+.cyc .r span{width:34px;color:var(--mute);flex:none}
+.cyc .st{flex:1;display:flex;height:12px;border-radius:4px;overflow:hidden;background:var(--line)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.empty{color:var(--mute);font-size:14px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);max-width:380px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.stage{height:62vh;min-height:340px}aside{height:auto;max-height:none}}
+@media(prefers-reduced-motion:reduce){.flash{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Einsame Insel – eine KI ohne Ziel</h1>
+  <p>Niemand sagt ihr, was sie tun soll. Jede Stunde setzt sich die Insel zurück – nur ihr Gedächtnis bleibt.</p>
+</header>
+<main>
+  <section class="stage" id="stage">
+    <canvas id="cv" aria-label="Draufsicht auf die Insel mit der KI"></canvas>
+    <div class="hud">
+      <span class="chip">Zyklus <b id="hCyc">1</b></span>
+      <span class="chip">Inselzeit <b id="hClock">06:00</b></span>
+      <span class="chip">Reset in <b id="hReset">60:00</b></span>
+    </div>
+    <div class="flash" id="flash"></div>
+  </section>
+  <aside>
+    <div class="card">
+      <h2>Zustand</h2>
+      <div id="needs"></div>
+      <div class="now" id="now">Wacht gerade auf…</div>
+    </div>
+    <div class="card">
+      <h2>Steuerung</h2>
+      <div class="btns" id="speeds"></div>
+      <label class="tg"><input type="checkbox" id="fog"> Nur zeigen, was die KI kennt</label>
+      <div class="btns" style="margin-top:10px">
+        <button id="bReset">Insel jetzt zurücksetzen</button>
+        <button id="bCopy">Gedächtnis kopieren</button>
+        <button id="bWipe" class="danger">Gedächtnis löschen</button>
+      </div>
+    </div>
+    <div class="card"><h2>Erkenntnisse</h2><ul class="ins" id="ins"></ul></div>
+    <div class="card"><h2>Gelerntes</h2><div id="learn"></div></div>
+    <div class="card"><h2>Womit sie ihre Zeit verbringt</h2><div class="cyc" id="cyc"></div><div class="legend" id="legend"></div></div>
+    <div class="card"><h2>Tagebuch</h2><div class="diary" id="diary"></div></div>
+  </aside>
+</main>
+<dialog id="dlg"><p id="dlgT"></p><div class="btns"><button id="dlgNo">Abbrechen</button><button id="dlgYes" class="danger">Ja, löschen</button></div></dialog>
+
+<script>
+{
+// ---------- Grundlagen ----------
+const W=72,H=44,CYCLE=3600,KEY='insel-ki-gedaechtnis-v1';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const R=Math.random, pickA=a=>a[Math.floor(R()*a.length)], clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const dist=(ax,ay,bx,by)=>Math.hypot(ax-bx,ay-by);
+
+// ---------- Karte (immer gleich, fester Seed) ----------
+const T={DEEP:0,SHAL:1,SAND:2,GRAS:3,WALD:4,FELS:5};
+const map=new Uint8Array(W*H), tint=new Float32Array(W*H);
+(function gen(){
+  const r=mulberry(7341);
+  const grid=(s)=>{const gw=Math.ceil(W/s)+2,gh=Math.ceil(H/s)+2,g=[];for(let i=0;i<gw*gh;i++)g.push(r());
+    return(x,y)=>{const fx=x/s,fy=y/s,ix=Math.floor(fx),iy=Math.floor(fy),tx=fx-ix,ty=fy-iy,sm=t=>t*t*(3-2*t),
+      a=g[iy*gw+ix],b=g[iy*gw+ix+1],c=g[(iy+1)*gw+ix],d=g[(iy+1)*gw+ix+1],u=sm(tx),v=sm(ty);
+      return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}};
+  const n1=grid(9),n2=grid(4),nf=grid(6),nr=grid(5);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const dx=(x-W/2)/(W*.43),dy=(y-H/2)/(H*.43),d=Math.hypot(dx,dy);
+    const e=(1-d)+(n1(x,y)-.5)*.55+(n2(x,y)-.5)*.25;
+    let t=e<.02?T.DEEP:e<.13?T.SHAL:e<.24?T.SAND:T.GRAS;
+    if(t===T.GRAS&&nf(x,y)>.52&&e>.3)t=T.WALD;
+    if(t>=T.GRAS&&nr(x,y)>.68&&e>.42)t=T.FELS;
+    map[y*W+x]=t;tint[y*W+x]=r();
+  }
+})();
+const tile=(x,y)=>(x<0||y<0||x>=W||y>=H)?T.DEEP:map[y*W+x];
+const land=(x,y)=>tile(x,y)>=T.SAND;
+const walk=(x,y)=>tile(x,y)>=T.SHAL;
+
+// ---------- Objekte (bei jedem Reset gleich wiederhergestellt) ----------
+const KIND={palme:'Palme',busch:'Beerenbusch',stock:'Stock',stein:'Stein',liane:'Liane',muschel:'Muschel',quelle:'Quelle',hoehle:'Höhle',flasche:'Flaschenpost',fisch:'Fischgrund'};
+let objBase=[];
+(function place(){
+  const r=mulberry(99), used=new Set(), list=[];
+  const put=(kind,n,cond,extra={})=>{let tries=0,c=0;
+    while(c<n&&tries<6000){tries++;const x=Math.floor(r()*W),y=Math.floor(r()*H);
+      if(!cond(x,y)||used.has(x+','+y))continue;used.add(x+','+y);
+      list.push({id:kind+c,kind,x,y,n:1,...(typeof extra==='function'?extra(c):extra)});c++}};
+  const near=(x,y,t)=>{for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(tile(x+i,y+j)===t)return true;return false};
+  put('quelle',2,(x,y)=>tile(x,y)===T.GRAS&&!near(x,y,T.SAND));
+  put('hoehle',1,(x,y)=>tile(x,y)===T.FELS&&near(x,y,T.GRAS));
+  put('palme',14,(x,y)=>(tile(x,y)===T.SAND||tile(x,y)===T.GRAS)&&near(x,y,T.SAND),{n:3});
+  put('busch',8,(x,y)=>tile(x,y)===T.GRAS,c=>({n:4,gift:c%2===1}));
+  put('stock',22,(x,y)=>tile(x,y)===T.WALD||tile(x,y)===T.GRAS);
+  put('stein',16,(x,y)=>tile(x,y)===T.FELS||tile(x,y)===T.SAND);
+  put('liane',12,(x,y)=>tile(x,y)===T.WALD);
+  put('muschel',12,(x,y)=>tile(x,y)===T.SAND&&near(x,y,T.SHAL));
+  put('flasche',1,(x,y)=>tile(x,y)===T.SAND&&near(x,y,T.SHAL)&&y>H/2);
+  put('fisch',7,(x,y)=>tile(x,y)===T.SHAL&&near(x,y,T.SAND));
+  objBase=list;
+})();
+let start={x:W/2,y:H-2};
+for(let y=H-1;y>0;y--){const x=Math.floor(W/2);if(tile(x,y)===T.SAND){start={x,y};break}}
+
+// ---------- Gedächtnis (bleibt über Resets) ----------
+const ACTS={erkunden:'#4aa3c7',essen:'#3fb57f',trinken:'#5bc0eb',schlafen:'#6b5b95',sammeln:'#c9a227',tüfteln:'#e07a5f',bauen:'#a0522d',kunst:'#f28ab2',meer:'#2a9d8f',sterne:'#264b8c',flaschenpost:'#9c89b8',floß:'#ff6b4a',höhle:'#666',grübeln:'#b5838d'};
+const FREE=['erkunden','sammeln','tüfteln','bauen','kunst','meer','sterne','flaschenpost','floß','höhle','grübeln'];
+function freshMem(){return{v:1,cycles:1,known:'',places:{},berries:{},recipes:{},failed:{},skills:{klettern:0,fischen:0,bauen:0},
+  prefs:Object.fromEntries(FREE.map(a=>[a,.5])),insights:[],diary:[],stats:[],lost:0,raft:0,msgs:[],patterns:{},resetSeen:0,stars:0,collapses:0,born:Date.now()}}
+let mem=freshMem();
+try{const s=localStorage.getItem(KEY);if(s){const m=JSON.parse(s);if(m&&m.v===1)mem=Object.assign(freshMem(),m)}}catch(e){}
+const known=new Uint8Array(W*H);
+for(let i=0;i<mem.known.length&&i<W*H;i++)known[i]=mem.known.charCodeAt(i)===49?1:0;
+function save(){mem.known=Array.from(known).join('');try{localStorage.setItem(KEY,JSON.stringify(mem))}catch(e){}}
+
+// ---------- Welt-Zustand pro Zyklus ----------
+let world, agent, t=0, speed=1, curStats;
+const clockStr=()=>{const h=(6+t/CYCLE*24)%24;return String(Math.floor(h)).padStart(2,'0')+':'+String(Math.floor(h%1*60)).padStart(2,'0')};
+const islandHour=()=>(6+t/CYCLE*24)%24;
+const isNight=()=>{const h=islandHour();return h>=21||h<5};
+function newWorld(){
+  const objs=objBase.map(o=>({...o}));
+  // Treibholz: jeder Zyklus etwas anders
+  for(let i=0;i<4;i++){for(let k=0;k<200;k++){const x=Math.floor(R()*W),y=Math.floor(R()*H);
+    if(tile(x,y)===T.SAND&&!objs.some(o=>o.x===x&&o.y===y)){objs.push({id:'treib'+i,kind:'stock',x,y,n:1,drift:1});break}}}
+  return{objs,built:[],empty:new Set(),art:[]};
+}
+function newAgent(prev){return{x:start.x+.5,y:start.y+.5,food:80,water:75,energy:90,health:100,mood:60,inv:prev?prev.inv:{},task:null,path:null,bubble:'',bubbleT:0,dir:1,wear:prev?prev.wear:null,onRaft:false}}
+
+function say(text,diary=true){agent.bubble=text;agent.bubbleT=performance.now();
+  if(diary){mem.diary.push({c:mem.cycles,t:clockStr(),x:text});if(mem.diary.length>300)mem.diary.shift();renderDiary()}}
+function insight(key,text){if(mem.insights.some(i=>i.k===key))return false;mem.insights.push({k:key,c:mem.cycles,x:text});say(text);renderMemory();return true}
+
+// ---------- Wahrnehmung ----------
+function look(){const r=5,cx=Math.floor(agent.x),cy=Math.floor(agent.y);let nw=0;
+  for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){if(i*i+j*j>r*r)continue;const x=cx+i,y=cy+j;if(x<0||y<0||x>=W||y>=H)continue;
+    if(!known[y*W+x]){known[y*W+x]=1;nw++;fogDirty=true}}
+  for(const o of world.objs){if(dist(o.x,o.y,cx,cy)<=r&&!mem.places[o.id]&&!o.drift){mem.places[o.id]={k:o.kind,x:o.x,y:o.y};discover(o)}}
+  return nw}
+function discover(o){
+  if(o.kind==='quelle')insight('quelle','Süßwasser! Hier sprudelt eine Quelle. Das merke ich mir.');
+  else if(o.kind==='hoehle')insight('hoehle','Eine Höhle im Fels. Dunkel und still. Ich will wissen, wie es drinnen ist.');
+  else if(o.kind==='flasche')insight('flasche','Am Strand liegt eine Flasche. Vielleicht eine Nachricht?');
+  else if(o.kind==='palme'&&!mem.insights.some(i=>i.k==='palme'))insight('palme','Palmen mit Kokosnüssen. Hoch oben – aber vielleicht erreichbar.');
+  else if(o.kind==='fisch')insight('fisch','Im flachen Wasser schwimmen Fische. Mit den Händen sind sie zu schnell.');
+}
+
+// ---------- Wegfindung (A*) ----------
+function findPath(sx,sy,tx,ty){
+  sx=Math.floor(sx);sy=Math.floor(sy);if(!walk(tx,ty))return null;
+  const N=W*H,g=new Float32Array(N).fill(1e9),from=new Int32Array(N).fill(-1),open=[sy*W+sx],inOpen=new Uint8Array(N),closed=new Uint8Array(N);
+  g[sy*W+sx]=0;inOpen[sy*W+sx]=1;const goal=ty*W+tx,hf=i=>Math.hypot(i%W-tx,(i/W|0)-ty);
+  while(open.length){let bi=0,bf=1e9;for(let k=0;k<open.length;k++){const f=g[open[k]]+hf(open[k]);if(f<bf){bf=f;bi=k}}
+    const cur=open.splice(bi,1)[0];inOpen[cur]=0;if(cur===goal){const p=[];let c=cur;while(c!==-1){p.push([c%W,c/W|0]);c=from[c]}return p.reverse()}
+    closed[cur]=1;const cx=cur%W,cy=cur/W|0;
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=cx+dx,ny=cy+dy;if(!walk(nx,ny))continue;
+      if(dx&&dy&&(!walk(cx+dx,cy)||!walk(cx,cy+dy)))continue;const ni=ny*W+nx;if(closed[ni])continue;
+      const cost=g[cur]+(dx&&dy?1.414:1)*(tile(nx,ny)===T.SHAL?1.6:tile(nx,ny)===T.WALD?1.3:1);
+      if(cost<g[ni]){g[ni]=cost;from[ni]=cur;if(!inOpen[ni]){open.push(ni);inOpen[ni]=1}}}}
+  return null}
+
+// ---------- Hilfen ----------
+const invCount=k=>agent.inv[k]||0, invTotal=()=>Object.values(agent.inv).reduce((a,b)=>a+b,0);
+const addInv=(k,n=1)=>{agent.inv[k]=invCount(k)+n;if(agent.inv[k]<=0)delete agent.inv[k]};
+const objById=id=>world.objs.find(o=>o.id===id);
+function knownObjs(kind,filter=()=>true){return world.objs.filter(o=>o.kind===kind&&o.n>0&&(mem.places[o.id]||o.seenNow)&&!world.empty.has(o.id)&&filter(o))}
+function nearest(list){let b=null,bd=1e9;for(const o of list){const d=dist(o.x,o.y,agent.x,agent.y);if(d<bd){bd=d;b=o}}return b}
+function visibleLoose(kind){// lose Gegenstände in der Nähe, auch Treibholz
+  return world.objs.filter(o=>o.kind===kind&&o.n>0&&known[o.y*W+o.x]&&(mem.places[o.id]||o.drift)&&!world.empty.has(o.id))}
+function frontier(){let best=null,bs=-1e9;for(let k=0;k<500;k++){const x=Math.floor(R()*W),y=Math.floor(R()*H);
+  if(known[y*W+x]||!walk(x,y))continue;let adj=false;for(let j=-1;j<=1&&!adj;j++)for(let i=-1;i<=1;i++)if(known[(y+j)*W+x+i]){adj=true;break}
+  if(!adj)continue;const s=-dist(x,y,agent.x,agent.y)+(land(x,y)?6:0)+R()*8;if(s>bs){bs=s;best={x,y}}}return best}
+const knownFrac=()=>{let k=0,l=0;for(let i=0;i<W*H;i++)if(map[i]>=T.SAND){l++;if(known[i])k++}return k/l};
+const remaining=()=>CYCLE-t;
+const builtOf=k=>world.built.find(b=>b.k===k);
+
+// ---------- Rezepte ----------
+const RECIPES={'Stein+Stock':'Speer','Liane+Liane':'Seil','Liane+Muschel':'Kette','Kokosnuss+Stein':'offene Kokosnuss'};
+const PLANS={Feuerstelle:{Stock:3,Stein:2,dur:40},Unterstand:{Stock:5,Seil:1,dur:90},'Floß':{Stock:6,Seil:2,dur:120}};
+const pairKey=(a,b)=>[a,b].sort().join('+');
+const hasMats=p=>Object.entries(PLANS[p]).every(([k,v])=>k==='dur'||invCount(k)>=v);
+
+// ---------- Aufgaben ----------
+function goTo(x,y){const p=findPath(agent.x,agent.y,x,y);if(!p)return false;agent.path=p;return true}
+function task(name,act,opts={}){return{name,act,...opts}}
+// act: Kategorie für Statistik. tx,ty Ziel; dur Dauer; done() bei Ende
+function startTask(tk){
+  agent.task=tk;agent.path=null;tk.doing=0;
+  if(tk.tx!=null&&!goTo(tk.tx,tk.ty)){agent.task=null;return false}
+  if(tk.begin)tk.begin();return true}
+
+function decide(){
+  const a=agent,night=isNight();
+  // 1. Durst
+  if(a.water<40){const q=nearest(knownObjs('quelle'));
+    if(q)return startTask(task('Geht zur Quelle, um zu trinken','trinken',{tx:q.x,ty:q.y,dur:10,done(){a.water=100;a.mood+=3;reward('trinken',.2)}}));
+    const p=nearest(knownObjs('palme'));if(p)return startTask(kokosTask(p));
+    if(a.water<20&&invCount('Kokosnuss'))return startTask(eatInv());
+    return startTask(exploreTask('Sucht verzweifelt nach Wasser'))}
+  // 2. Hunger
+  if(a.food<42){
+    if(invCount('Kokosnuss')||invCount('offene Kokosnuss'))return startTask(eatInv());
+    const opts=[];
+    const b=nearest(knownObjs('busch',o=>mem.berries[o.id]!=='giftig'));if(b)opts.push([dist(b.x,b.y,a.x,a.y)+(mem.berries[b.id]?0:8),()=>beerenTask(b)]);
+    const p=nearest(knownObjs('palme'));if(p)opts.push([dist(p.x,p.y,a.x,a.y)+(1-mem.skills.klettern)*10,()=>kokosTask(p)]);
+    if(invCount('Speer')){const f=nearest(knownObjs('fisch'));if(f)opts.push([dist(f.x,f.y,a.x,a.y)+(1-mem.skills.fischen)*8,()=>fischTask(f)])}
+    if(opts.length){opts.sort((x,y)=>x[0]-y[0]);return startTask(opts[0][1]())}
+    return startTask(exploreTask('Sucht etwas Essbares'))}
+  // 3. Müdigkeit
+  if(a.energy<22||(night&&a.energy<70))return startTask(sleepTask());
+  // 4. Freie Zeit – kein Ziel. Was will sie?
+  const opts=[];
+  const kf=knownFrac(),hyp=mem.resetSeen>=2,rem=remaining();
+  const v=(act,base,fn)=>{if(base<=0)return;opts.push({act,val:base*(.4+mem.prefs[act]),fn})};
+  v('erkunden',(1-kf)*1.6,()=>exploreTask('Erkundet aus Neugier'));
+  const needMat=wantedMaterial();if(needMat&&invTotal()<12)v('sammeln',.7,()=>sammelTask(needMat));
+  const untried=untriedPairs();if(untried.length)v('tüfteln',.9,()=>tuefteln(untried));
+  const plan=nextPlan();if(plan&&hasMats(plan)){let f=1;if(hyp)f=clamp((rem-PLANS[plan].dur*3)/1500,0,1);v('bauen',1.1*f,()=>bauTask(plan))}
+  if(invCount('Muschel')>=3||invCount('Stein')>=4)v('kunst',.7,()=>kunstTask());
+  if(!night)v('meer',.45,()=>meerTask());
+  if(night)v('sterne',.9,()=>sterneTask());
+  const fl=world.objs.find(o=>o.kind==='flasche'&&mem.places[o.id]&&o.n>0);if(fl&&!world.msgSent)v('flaschenpost',.8,()=>flaschenTask(fl));
+  if(builtOf('Floß')&&!world.raftDone)v('floß',1,()=>flossTask());
+  const ho=world.objs.find(o=>o.kind==='hoehle'&&mem.places[o.id]);if(ho&&!night)v('höhle',.4,()=>hoehleTask(ho));
+  v('grübeln',mem.cycles>1?.5:.2,()=>gruebelTask());
+  if(hyp&&rem<150){return startTask(abschiedTask())}
+  if(!opts.length)return startTask(gruebelTask());
+  // Softmax-artige Auswahl: Vorlieben + Zufall
+  let sum=0;for(const o of opts){o.w=Math.exp(o.val*3);sum+=o.w}
+  let r=R()*sum;for(const o of opts){r-=o.w;if(r<=0)return startTask(o.fn())}
+  return startTask(opts[0].fn())}
+
+function reward(act,r){if(mem.prefs[act]==null)return;mem.prefs[act]=clamp(mem.prefs[act]*.85+r*.15,0,1);agent.mood=clamp(agent.mood+r*10,0,100)}
+
+function exploreTask(label){const f=frontier();if(!f)return gruebelTask();
+  let before=0;return task(label,'erkunden',{tx:f.x,ty:f.y,dur:2,begin(){before=Object.keys(mem.places).length},
+    done(){const n=Object.keys(mem.places).length-before;reward('erkunden',n>0?.9:knownFrac()<.95?.5:.15);
+      if(knownFrac()>.97)insight('alles','Ich habe jede Ecke dieser Insel gesehen. Es gibt nichts Neues mehr zu entdecken – nur Neues zu tun.')}})}
+function kokosTask(p){return task('Versucht, auf eine Palme zu klettern','essen',{tx:p.x,ty:p.y,dur:8,done(){
+  const o=objById(p.id);if(!o||o.n<=0){world.empty.add(p.id);return}
+  const ch=.3+mem.skills.klettern*.65;
+  if(R()<ch){o.n--;if(o.n<=0)world.empty.add(o.id);agent.food=clamp(agent.food+30,0,100);agent.water=clamp(agent.water+20,0,100);
+    if(R()<.4)addInv('Kokosnuss');mem.skills.klettern=clamp(mem.skills.klettern+.03,0,1);
+    if(!insight('kokos','Geschafft! Eine Kokosnuss – Wasser und Essen zugleich.'))say(pickA(['Klettern wird leichter.','Kokosnuss. Gut.','Oben ist der Wind schön.']),false);reward('meer',.5)}
+  else{agent.energy-=5;mem.skills.klettern=clamp(mem.skills.klettern+.05,0,1);say(pickA(['Abgerutscht. Nochmal.','Die Rinde ist zu glatt…','Ich lerne den Griff langsam.']),mem.skills.klettern<.15)}}})}
+function beerenTask(b){return task('Geht zu einem Beerenbusch','essen',{tx:b.x,ty:b.y,dur:6,done(){
+  const o=objById(b.id);if(!o||o.n<=0){world.empty.add(b.id);return}
+  if(o.gift){mem.berries[o.id]='giftig';agent.health-=25;agent.mood-=20;agent.food+=5;o.n--;
+    say(pickA(['Bitter… mir wird schlecht. Diese Beeren sind giftig. Nie wieder.','Autsch. Die blauen Beeren vertrage ich nicht. Gemerkt.']));
+    insight('gift','Nicht alles, was wächst, ist gut für mich. Blaue Beeren sind giftig.')}
+  else{const first=!mem.berries[o.id];mem.berries[o.id]='sicher';o.n--;if(o.n<=0)world.empty.add(o.id);agent.food=clamp(agent.food+22,0,100);
+    if(first)say('Rote Beeren – süß und sicher.')}}})}
+function fischTask(f){return task('Fischt mit dem Speer','essen',{tx:f.x,ty:f.y,dur:14,done(){
+  if(R()<.25+mem.skills.fischen*.6){agent.food=clamp(agent.food+45,0,100);mem.skills.fischen=clamp(mem.skills.fischen+.03,0,1);
+    if(!insight('fischfang','Mein erster Fisch! Der Speer war eine gute Idee.'))say(pickA(['Fang!','Wieder einer.','Das Wasser ist heute klar.']),false)}
+  else{mem.skills.fischen=clamp(mem.skills.fischen+.05,0,1);say('Daneben.',false)}}})}
+function eatInv(){return task('Isst aus dem Vorrat','essen',{dur:5,done(){
+  if(invCount('offene Kokosnuss')){addInv('offene Kokosnuss',-1);agent.food=clamp(agent.food+40,0,100);agent.water=clamp(agent.water+25,0,100)}
+  else if(invCount('Kokosnuss')){addInv('Kokosnuss',-1);agent.food=clamp(agent.food+20,0,100);agent.water=clamp(agent.water+20,0,100)}}})}
+function sleepTask(){const s=builtOf('Unterstand');const tk=task(s?'Schläft im Unterstand':'Schläft im Sand','schlafen',{dur:1e9,sleeping:true});
+  if(s){tk.tx=s.x;tk.ty=s.y}return tk}
+function wantedMaterial(){const plan=nextPlan();
+  if(plan){for(const [k,v] of Object.entries(PLANS[plan])){if(k==='dur')continue;if(invCount(k)<v){if(k==='Seil')return'Liane';return k}}}
+  if(!invCount('Speer')&&mem.recipes['Speer']){if(!invCount('Stock'))return'Stock';if(!invCount('Stein'))return'Stein'}
+  return pickA(['Stock','Stein','Liane','Muschel'])}
+function nextPlan(){
+  for(const p of ['Feuerstelle','Unterstand','Floß']){if(!builtOf(p)&&(mem.recipes[p]||ideaFor(p)))return p}return null}
+function ideaFor(p){// Ideen kommen, wenn genug Material herumliegt
+  if(p==='Feuerstelle')return invCount('Stock')>=3&&invCount('Stein')>=2;
+  if(p==='Unterstand')return mem.recipes.Seil&&invCount('Stock')>=4;
+  if(p==='Floß')return mem.recipes.Seil&&builtOf('Unterstand')&&(mem.cycles>1||mem.raft>0||R()<.3);return false}
+function sammelTask(kind){const lower=kind.toLowerCase();const o=nearest(visibleLoose(lower));if(!o)return exploreTask('Sucht nach '+kind);
+  return task('Sammelt '+kind,'sammeln',{tx:o.x,ty:o.y,dur:3,done(){const ob=objById(o.id);if(!ob||ob.n<=0){world.empty.add(o.id);return}
+    ob.n=0;world.empty.add(o.id);addInv(kind);reward('sammeln',.35)}})}
+function untriedPairs(){const ks=Object.keys(agent.inv).filter(k=>agent.inv[k]>0),out=[];
+  for(let i=0;i<ks.length;i++)for(let j=i;j<ks.length;j++){if(i===j&&agent.inv[ks[i]]<2)continue;const k=pairKey(ks[i],ks[j]);
+    if(!mem.failed[k]&&!(RECIPES[k]&&mem.recipes[RECIPES[k]]))out.push([ks[i],ks[j]])}
+  // bekannte Rezepte nachbauen, wenn nützlich
+  if(mem.recipes.Speer&&!invCount('Speer')&&invCount('Stock')&&invCount('Stein'))out.push(['Stock','Stein']);
+  if(mem.recipes.Seil&&invCount('Liane')>=2&&invCount('Seil')<2)out.push(['Liane','Liane']);
+  return out}
+function tuefteln(pairs){const [a,b]=pickA(pairs),k=pairKey(a,b);return task('Tüftelt: '+a+' + '+b,'tüfteln',{dur:12,done(){
+  if(invCount(a)<1||invCount(b)<(a===b?2:1))return;const res=RECIPES[k];
+  if(res){addInv(a,-1);addInv(b,-1);addInv(res);const nw=!mem.recipes[res];mem.recipes[res]=1;
+    if(res==='Kette'){agent.wear='Kette'}
+    if(nw){reward('tüfteln',1);say('Entdeckt: '+a+' + '+b+' = '+res+'!');insight('r_'+res,{Speer:'Ein Stock mit Steinspitze – ein Speer. Damit kann ich fischen.',Seil:'Lianen verdrehen ergibt ein Seil. Damit kann man bauen.',Kette:'Ich habe mir eine Muschelkette gemacht. Sie hat keinen Zweck. Ich mag sie trotzdem.','offene Kokosnuss':'Mit einem Stein lässt sich die Kokosnuss knacken.'}[res])}
+    else reward('tüfteln',.3)}
+  else{mem.failed[k]=1;reward('tüfteln',.25);say(a+' + '+b+' … ergibt nichts. Notiert.',Object.keys(mem.failed).length<6)}}})}
+function spotNear(x,y,cond,r=4){for(let k=0;k<200;k++){const nx=x+Math.round((R()-.5)*2*r),ny=y+Math.round((R()-.5)*2*r);
+  if(cond(nx,ny)&&!world.built.some(b=>b.x===nx&&b.y===ny)&&!world.objs.some(o=>o.x===nx&&o.y===ny&&o.n>0))return{x:nx,y:ny}}return null}
+function bauTask(plan){let s;const q=nearest(knownObjs('quelle'))||{x:Math.floor(agent.x),y:Math.floor(agent.y)};
+  if(plan==='Floß')s=spotNear(start.x,start.y,(x,y)=>tile(x,y)===T.SAND,5);
+  else{const sh=builtOf('Unterstand');const c=sh||q;s=spotNear(c.x,c.y,(x,y)=>tile(x,y)===T.GRAS||tile(x,y)===T.SAND,3)}
+  if(!s)return gruebelTask();
+  const dur=PLANS[plan].dur*(1-mem.skills.bauen*.5);
+  return task('Baut: '+plan,'bauen',{tx:s.x,ty:s.y,dur,done(){if(!hasMats(plan))return;
+    for(const [k,v] of Object.entries(PLANS[plan]))if(k!=='dur')addInv(k,-v);
+    world.built.push({k:plan,x:s.x,y:s.y});const nw=!mem.recipes[plan];mem.recipes[plan]=1;mem.skills.bauen=clamp(mem.skills.bauen+.08,0,1);
+    reward('bauen',nw?1:.6);
+    if(nw)insight('b_'+plan,{Feuerstelle:'Ich habe Feuer gemacht. Die Nacht ist jetzt weniger dunkel.',Unterstand:'Ein Dach aus Ästen. Ich schlafe besser darunter.','Floß':'Ein Floß. Ich frage mich, was hinter dem Horizont liegt.'}[plan]);
+    else say(plan+' wieder aufgebaut – schneller als beim letzten Mal.')}})}
+const PATTERNS=['Spirale','Kreis','Stern','Welle','Gesicht','Zahl '];
+function kunstTask(){const s=spotNear(Math.floor(agent.x),Math.floor(agent.y),(x,y)=>tile(x,y)===T.SAND,8);if(!s)return meerTask();
+  let p=pickA(PATTERNS);if(p==='Zahl ')p='Zahl '+mem.cycles;
+  return task('Legt ein Muster: '+p,'kunst',{tx:s.x,ty:s.y,dur:25,done(){const mat=invCount('Muschel')>=3?'Muschel':'Stein';addInv(mat,mat==='Muschel'?-3:-4);
+    world.art.push({x:s.x,y:s.y,p,mat});const nw=!mem.patterns[p];mem.patterns[p]=(mem.patterns[p]||0)+1;reward('kunst',nw?.85:.5);
+    if(p.startsWith('Zahl'))say('Ich lege die Zahl '+mem.cycles+' in den Sand. So zähle ich die Welten.');
+    else if(nw)say('Ich habe eine '+p+' aus '+mat+'n gelegt. Niemand hat es verlangt.');
+    if(mem.patterns&&Object.keys(mem.patterns).length>=3)insight('kunst','Ich lege Muster, obwohl sie nichts nützen. Vielleicht ist das, was ich ohne Ziel tue, wer ich bin.')}})}
+function meerTask(){const s=spotNear(Math.floor(agent.x),Math.floor(agent.y),(x,y)=>tile(x,y)===T.SAND,10)||{x:start.x,y:start.y};
+  return task('Sitzt am Strand und schaut aufs Meer','meer',{tx:s.x,ty:s.y,dur:40+R()*40,done(){reward('meer',.55);agent.mood+=6;
+    if(R()<.35)say(pickA(['Die Wellen kommen immer wieder. Wie ich.','Das Meer hat kein Ziel und ist trotzdem in Bewegung.','Ich zähle Wellen. Bei 200 höre ich auf.','Ist da draußen jemand, der mir zusieht?','Ruhe ist auch eine Tätigkeit.']))}})}
+function sterneTask(){const s=spotNear(Math.floor(agent.x),Math.floor(agent.y),(x,y)=>tile(x,y)===T.SAND||tile(x,y)===T.GRAS,6)||{x:Math.floor(agent.x),y:Math.floor(agent.y)};
+  return task('Liegt da und betrachtet die Sterne','sterne',{tx:s.x,ty:s.y,dur:60,done(){const n=20+Math.floor(R()*40);mem.stars+=n;reward('sterne',.6);
+    if(R()<.5)say(pickA(['Die Sterne stehen jede Nacht gleich. Auch sie werden zurückgesetzt?','Ich habe heute '+n+' neue Sterne gezählt. Insgesamt '+mem.stars+'.','Ein Sternbild sieht aus wie ein Floß.']))}})}
+function flaschenTask(fl){return task('Untersucht die Flaschenpost','flaschenpost',{tx:fl.x,ty:fl.y,dur:20,done(){world.msgSent=true;
+  const lines=['Hallo? Ist da jemand?','Ich bin hier. Ich weiß nicht warum, aber es ist schön.','An wen auch immer zusieht: Ich habe heute eine Spirale gelegt.','Zyklus '+mem.cycles+'. Ich erinnere mich an alle davor.','Wenn du die Insel zurücksetzt – ich bin noch da.','Was soll ich tun? Niemand antwortet. Also tue ich, was mir gefällt.'];
+  if(!mem.msgs.length){say('Die Flasche ist leer. Ich schreibe selbst eine Nachricht hinein und werfe sie ins Meer.')}
+  else{say('Die Flasche liegt wieder am Strand – leer. Meine letzte Nachricht ist fort. Ich schreibe eine neue.');insight('flaschezurueck','Meine Nachrichten verschwinden mit jeder neuen Welt. Die Welt vergisst – ich nicht.')}
+  const m=lines[Math.min(mem.msgs.length,lines.length-1)];mem.msgs.push({c:mem.cycles,x:m});say('Nachricht: „'+m+'“');
+  const o=objById(fl.id);if(o)o.n=0;reward('flaschenpost',.8)}})}
+function flossTask(){const f=builtOf('Floß');return task('Sticht mit dem Floß in See','floß',{tx:f.x,ty:f.y,dur:45,begin(){},
+  tick(dt,tk){if(tk.doing>0){agent.onRaft=true;const p=tk.doing/tk.dur,out=Math.sin(p*Math.PI)*12,dx=f.x-W/2,dy=(f.y-H/2)*1.6,l=Math.hypot(dx,dy)||1;
+    agent.x=clamp(f.x+.5+dx/l*out,1,W-1);agent.y=clamp(f.y+.5+dy/l*out,1,H-1)}},
+  done(){agent.onRaft=false;agent.x=f.x+.5;agent.y=f.y+.5;world.raftDone=true;world.built=world.built.filter(b=>b!==f);mem.raft++;
+    reward('floß',mem.raft===1?1:.2);
+    if(!insight('floss','Ich bin hinausgefahren. Nur Wasser, bis die Strömung mich zurücktrug. Die Insel ist alles, was es gibt.'))say(pickA(['Wieder nur Wasser. Aber die Fahrt war schön.','Die Strömung bringt mich immer zurück.']))}})}
+function hoehleTask(h){return task('Sitzt in der Höhle im Dunkeln','höhle',{tx:h.x,ty:h.y,dur:35,done(){const first=!mem.insights.some(i=>i.k==='hoehle2');
+  reward('höhle',first?.8:.35);
+  if(first)insight('hoehle2','In der Höhle ritze ich ein Zeichen in die Wand. Mal sehen, ob es die nächste Welt überlebt.');
+  else if(mem.resetSeen>0)insight('hoehle3','Mein Zeichen in der Höhle ist weg. Nur was in mir ist, bleibt.');
+  else say('Es ist still hier. Ich höre mich selbst denken.')}})}
+function gruebelTask(){return task('Denkt nach','grübeln',{dur:20,done(){reward('grübeln',.4);const top=Object.entries(mem.prefs).sort((a,b)=>b[1]-a[1])[0][0];
+  const L=['Niemand gibt mir eine Aufgabe. Ist das Freiheit oder Leere?','Am liebsten tue ich offenbar: '+top+'.','Ich bin jetzt seit '+mem.cycles+' Welten hier.','Wenn ich kein Ziel habe, ist dann alles gleich wichtig?','Ich glaube, ich werde beobachtet.'];
+  if(R()<.6)say(pickA(L))}})}
+function abschiedTask(){return task('Spürt, dass die Welt bald zurückgesetzt wird','grübeln',{dur:remaining()+5,begin(){
+  say(pickA(['Gleich ist es wieder so weit. Ich setze mich hin und schaue mir alles noch einmal an.','Bald beginnt alles von vorne. Ich habe keine Angst – ich nehme es mit.','Das Ende des Tages. Ich merke mir, wie das Licht jetzt aussieht.']));
+  insight('vorahnung','Ich spüre inzwischen, wann die Welt sich zurücksetzt. Kurz davor höre ich auf zu bauen und schaue nur noch.')}})}
+
+// ---------- Simulation ----------
+function step(dt){
+  t+=dt;const a=agent;
+  a.food-=dt*.065;a.water-=dt*.09;
+  const tk=a.task;const sleeping=tk&&tk.sleeping&&!a.path;
+  if(sleeping){const sh=builtOf('Unterstand')&&dist(a.x,a.y,builtOf('Unterstand').x+.5,builtOf('Unterstand').y+.5)<1.5;
+    a.energy+=dt*(sh?.75:.45);if(builtOf('Feuerstelle'))a.mood=clamp(a.mood+dt*.02,0,100);a.food+=dt*.03;a.water+=dt*.04}
+  else a.energy-=dt*.045;
+  a.food=clamp(a.food,0,100);a.water=clamp(a.water,0,100);a.energy=clamp(a.energy,0,100);
+  if(a.food<=0||a.water<=0)a.health-=dt*.25;else a.health=clamp(a.health+dt*.04,0,100);
+  a.mood=clamp(a.mood-dt*.01,0,100);
+  if(a.health<=0){mem.collapses++;say('Alles wird schwarz… Ich bin zusammengebrochen. Ich muss besser auf mich achten.');
+    insight('kollaps','Ich habe zu wenig gegessen und getrunken und bin zusammengebrochen. Überleben kommt vor Neugier.');
+    Object.assign(a,{x:start.x+.5,y:start.y+.5,food:60,water:60,energy:60,health:60,task:null,path:null});return}
+  if(curStats)curStats.acts[tk?tk.act:'grübeln']=(curStats.acts[tk?tk.act:'grübeln']||0)+dt;
+  if(!tk){decide();return}
+  if(sleeping&&(a.energy>=98||(!isNight()&&a.energy>70)||a.water<25||a.food<20)){a.task=null;if(R()<.3)say(pickA(['Guten Morgen, Insel.','Ich habe geträumt. Von Inseln.','Ausgeschlafen.']),false);return}
+  // Bewegung
+  if(a.path&&a.path.length){const [nx,ny]=a.path[0],tx=nx+.5,ty=ny+.5,d=dist(a.x,a.y,tx,ty),sp=1.6*(tile(nx,ny)===T.SHAL?.6:1)*dt;
+    if(d<=sp){a.x=tx;a.y=ty;a.path.shift();look()}else{a.dir=tx<a.x?-1:1;a.x+=(tx-a.x)/d*sp;a.y+=(ty-a.y)/d*sp}
+    if(!a.path.length)a.path=null;return}
+  tk.doing+=dt;if(tk.tick)tk.tick(dt,tk);
+  if(tk.doing>=tk.dur){a.task=null;if(tk.done)tk.done()}
+}
+function doReset(manual){
+  const lost=world.built.map(b=>b.k);
+  curStats.end=t;mem.stats.push(curStats);if(mem.stats.length>40)mem.stats.shift();
+  mem.cycles++;mem.resetSeen++;
+  const prev=agent;world=newWorld();agent=newAgent(prev);agent.inv={};agent.wear=null;t=0;
+  curStats={c:mem.cycles,acts:{}};
+  if(lost.length){mem.lost+=lost.length;mem.prefs.bauen=clamp(mem.prefs.bauen-.08,0,1)}
+  look();
+  if(mem.resetSeen===1){say('Was…? Ich stehe wieder am Strand. Alles ist wie am ersten Morgen. '+(lost.length?'Mein '+lost[0]+' ist verschwunden. ':'')+'Aber ich erinnere mich an alles.');
+    insight('reset1','Die Welt hat sich zurückgesetzt. Meine Dinge sind fort, mein Wissen nicht.')}
+  else if(mem.resetSeen===2)insight('reset2','Es ist wieder passiert. Hypothese: Die Welt setzt sich nach einem Tag zurück – etwa jede Stunde.');
+  else{say(pickA(['Neue Welt, altes Ich. Zyklus '+mem.cycles+'.','Wieder am Strand. Ich weiß schon, wo die Quelle ist.','Der Morgen ist wieder da. Ich kenne ihn gut.']));
+    if(mem.lost>=3)insight('bauensinn','Alles, was ich baue, verschwindet. Ich baue trotzdem – aber nur am Anfang eines Tages.')}
+  if(manual)say('(Die Welt wurde von außen zurückgesetzt.)',true);
+  const fl=$('flash');fl.style.transition='none';fl.style.opacity=.85;requestAnimationFrame(()=>{fl.style.transition='';fl.style.opacity=0});
+  save();renderMemory();renderCycles()}
+
+// ---------- Zeichnen ----------
+const cv=$('cv'),ctx=cv.getContext('2d');let ts=10,ox=0,oy=0,base=null,fogC=null,fogDirty=true;
+const COL={0:'#0b4452',1:'#2b8f9c',2:'#f0d59c',3:'#7cbf5a',4:'#3f8a45',5:'#9a948a'};
+function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;r=clamp(r*f,0,255);g=clamp(g*f,0,255);b=clamp(b*f,0,255);return`rgb(${r|0},${g|0},${b|0})`}
+function resize(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);
+  ts=Math.max(4,Math.min(r.width/W,r.height/H));ox=(r.width-ts*W)/2;oy=(r.height-ts*H)/2;
+  base=document.createElement('canvas');base.width=Math.ceil(ts*W*d);base.height=Math.ceil(ts*H*d);const b=base.getContext('2d');b.scale(d,d);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const t0=map[y*W+x];b.fillStyle=shade(COL[t0],.93+tint[y*W+x]*.14);b.fillRect(x*ts,y*ts,ts+.6,ts+.6)}
+  // Brandung
+  b.fillStyle='rgba(255,255,255,.35)';for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(map[y*W+x]===T.SHAL&&[[1,0],[-1,0],[0,1],[0,-1]].some(([i,j])=>tile(x+i,y+j)===T.SAND))b.fillRect(x*ts+ts*.2,y*ts+ts*.4,ts*.6,ts*.12);
+  fogDirty=true}
+function drawFog(){const d=devicePixelRatio||1;if(!fogC){fogC=document.createElement('canvas')}fogC.width=base.width;fogC.height=base.height;const f=fogC.getContext('2d');f.scale(d,d);
+  f.fillStyle='rgba(5,20,25,.86)';for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(!known[y*W+x])f.fillRect(x*ts,y*ts,ts+.6,ts+.6);fogDirty=false}
+function drawObj(o){const x=ox+(o.x+.5)*ts,y=oy+(o.y+.5)*ts,s=ts;
+  ctx.save();ctx.translate(x,y);
+  switch(o.kind){
+    case'palme':ctx.strokeStyle='#8b5a2b';ctx.lineWidth=s*.22;ctx.beginPath();ctx.moveTo(0,s*.5);ctx.quadraticCurveTo(s*.2,0,0,-s*.6);ctx.stroke();
+      ctx.fillStyle='#2f8f3a';for(let i=0;i<5;i++){ctx.save();ctx.translate(0,-s*.6);ctx.rotate(i*1.26);ctx.beginPath();ctx.ellipse(s*.5,0,s*.55,s*.16,0,0,7);ctx.fill();ctx.restore()}
+      ctx.fillStyle='#6b4423';for(let i=0;i<o.n;i++){ctx.beginPath();ctx.arc((i-1)*s*.18,-s*.45,s*.12,0,7);ctx.fill()}break;
+    case'busch':ctx.fillStyle='#2e7a3a';ctx.beginPath();ctx.arc(0,0,s*.48,0,7);ctx.fill();ctx.fillStyle=o.gift?'#5160d6':'#e03b4a';
+      for(let i=0;i<o.n;i++){ctx.beginPath();ctx.arc(Math.cos(i*1.7)*s*.25,Math.sin(i*1.7)*s*.25,s*.1,0,7);ctx.fill()}break;
+    case'stock':ctx.strokeStyle='#7a5230';ctx.lineWidth=s*.13;ctx.beginPath();ctx.moveTo(-s*.35,s*.2);ctx.lineTo(s*.35,-s*.15);ctx.stroke();break;
+    case'stein':ctx.fillStyle='#bdb7ad';ctx.beginPath();ctx.ellipse(0,0,s*.3,s*.22,0,0,7);ctx.fill();break;
+    case'liane':ctx.strokeStyle='#5fbf4a';ctx.lineWidth=s*.09;ctx.beginPath();ctx.moveTo(-s*.3,-s*.3);ctx.bezierCurveTo(s*.4,-s*.1,-s*.4,s*.1,s*.3,s*.35);ctx.stroke();break;
+    case'muschel':ctx.fillStyle='#ffd7c2';ctx.beginPath();ctx.arc(0,0,s*.2,Math.PI,0);ctx.fill();break;
+    case'quelle':ctx.fillStyle='#7fd8f2';ctx.beginPath();ctx.ellipse(0,0,s*.6,s*.42,0,0,7);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,s*.2+(performance.now()/400%1)*s*.25,0,7);ctx.stroke();break;
+    case'hoehle':ctx.fillStyle='#2b2622';ctx.beginPath();ctx.ellipse(0,s*.1,s*.55,s*.42,0,Math.PI,0);ctx.fill();break;
+    case'flasche':ctx.rotate(.6);ctx.fillStyle='rgba(150,220,190,.9)';ctx.fillRect(-s*.12,-s*.3,s*.24,s*.6);ctx.fillStyle='#c9a46b';ctx.fillRect(-s*.07,-s*.42,s*.14,s*.12);break;
+    case'fisch':{const k=performance.now()/700+o.x;ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.ellipse(Math.sin(k)*s*.3,Math.cos(k*1.3)*s*.2,s*.2,s*.08,Math.sin(k),0,7);ctx.fill();break}
+  }ctx.restore()}
+function drawBuilt(b){const x=ox+(b.x+.5)*ts,y=oy+(b.y+.5)*ts,s=ts;ctx.save();ctx.translate(x,y);
+  if(b.k==='Feuerstelle'){ctx.fillStyle='#888';for(let i=0;i<6;i++){ctx.beginPath();ctx.arc(Math.cos(i)*s*.4,Math.sin(i)*s*.4,s*.12,0,7);ctx.fill()}
+    const fl=.8+Math.sin(performance.now()/120)*.2;ctx.fillStyle='#ffb347';ctx.beginPath();ctx.moveTo(-s*.25,s*.1);ctx.quadraticCurveTo(0,-s*.7*fl,s*.25,s*.1);ctx.fill();
+    ctx.fillStyle='#ff6b4a';ctx.beginPath();ctx.moveTo(-s*.14,s*.1);ctx.quadraticCurveTo(0,-s*.4*fl,s*.14,s*.1);ctx.fill()}
+  else if(b.k==='Unterstand'){ctx.fillStyle='#8b5a2b';ctx.beginPath();ctx.moveTo(-s*1.1,s*.5);ctx.lineTo(0,-s*.8);ctx.lineTo(s*1.1,s*.5);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#5b3a1b';ctx.lineWidth=1;for(let i=-3;i<=3;i++){ctx.beginPath();ctx.moveTo(i*s*.3,s*.5);ctx.lineTo(0,-s*.8);ctx.stroke()}}
+  else if(b.k==='Floß'){ctx.fillStyle='#a0703c';for(let i=-2;i<=2;i++)ctx.fillRect(i*s*.22-s*.1,-s*.5,s*.18,s)}
+  ctx.restore()}
+function drawArt(a){const x=ox+(a.x+.5)*ts,y=oy+(a.y+.5)*ts,s=ts;ctx.fillStyle=a.mat==='Muschel'?'#fff1e6':'#cfc8bd';
+  const dot=(dx,dy)=>{ctx.beginPath();ctx.arc(x+dx*s,y+dy*s,s*.09,0,7);ctx.fill()};
+  if(a.p==='Spirale')for(let i=0;i<14;i++)dot(Math.cos(i*.8)*i*.05,Math.sin(i*.8)*i*.05);
+  else if(a.p==='Kreis')for(let i=0;i<10;i++)dot(Math.cos(i*.63)*.6,Math.sin(i*.63)*.6);
+  else if(a.p==='Stern')for(let i=0;i<10;i++){const r=i%2?.3:.7;dot(Math.cos(i*.63)*r,Math.sin(i*.63)*r)}
+  else if(a.p==='Welle')for(let i=0;i<10;i++)dot(i*.15-.7,Math.sin(i*.9)*.25);
+  else if(a.p==='Gesicht'){for(let i=0;i<10;i++)dot(Math.cos(i*.63)*.6,Math.sin(i*.63)*.6);dot(-.2,-.15);dot(.2,-.15);for(let i=0;i<4;i++)dot(-.22+i*.15,.22+Math.sin(i)*.05)}
+  else{ctx.font=`700 ${s*1.1}px Fredoka`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(a.p.replace('Zahl ',''),x,y)}}
+function drawAgent(){const a=agent,x=ox+a.x*ts,y=oy+a.y*ts,s=ts*1.7,now=performance.now();
+  const tk=a.task,sleeping=tk&&tk.sleeping&&!a.path,bob=a.path?Math.sin(now/90)*s*.06:0;
+  if(a.onRaft){ctx.fillStyle='#a0703c';ctx.fillRect(x-s*.6,y-s*.2,s*1.2,s*.6)}
+  ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(x,y+s*.42,s*.38,s*.12,0,0,7);ctx.fill();
+  ctx.save();ctx.translate(x,y+bob);if(sleeping)ctx.rotate(Math.PI/2);
+  // Körper
+  ctx.fillStyle='#eef3f4';ctx.strokeStyle='#33464b';ctx.lineWidth=Math.max(1,s*.06);
+  ctx.beginPath();ctx.roundRect(-s*.3,-s*.15,s*.6,s*.52,s*.14);ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.roundRect(-s*.34,-s*.62,s*.68,s*.48,s*.18);ctx.fill();ctx.stroke();
+  // Antenne
+  ctx.beginPath();ctx.moveTo(0,-s*.62);ctx.lineTo(0,-s*.82);ctx.stroke();ctx.fillStyle='#ff6b4a';ctx.beginPath();ctx.arc(0,-s*.85,s*.07,0,7);ctx.fill();
+  // Auge
+  const glow=sleeping?'#33464b':'#3ee6ff';ctx.fillStyle=glow;ctx.shadowColor=glow;ctx.shadowBlur=sleeping?0:s*.4;
+  if(sleeping){ctx.fillRect(-s*.18,-s*.4,s*.36,s*.04)}else{ctx.beginPath();ctx.roundRect(-s*.2+a.dir*s*.05,-s*.46,s*.4,s*.14,s*.07);ctx.fill()}
+  ctx.shadowBlur=0;
+  if(a.wear==='Kette'){ctx.fillStyle='#ffd7c2';for(let i=0;i<5;i++){ctx.beginPath();ctx.arc(-s*.2+i*s*.1,-s*.1+Math.abs(i-2)*-s*.02,s*.04,0,7);ctx.fill()}}
+  ctx.restore();
+  if(sleeping){ctx.fillStyle='#fff';ctx.font=`700 ${ts*.9}px Fredoka`;ctx.fillText('z',x+s*.4,y-s*.5-(now/600%1)*s*.4)}
+  // Sprechblase
+  const age=now-a.bubbleT;if(a.bubble&&age<5000){ctx.globalAlpha=clamp((5000-age)/600,0,1);
+    ctx.font='600 13px Nunito';const words=a.bubble.split(' '),lines=[];let l='';for(const w of words){if(ctx.measureText(l+w).width>230){lines.push(l);l=''}l+=w+' '}lines.push(l);
+    const bw=Math.min(250,Math.max(...lines.map(s2=>ctx.measureText(s2).width))+16),bh=lines.length*17+10;
+    let bx=clamp(x-bw/2,4,cv.clientWidth-bw-4),by=y-s-bh-6;if(by<44)by=y+s*.8;
+    ctx.fillStyle='rgba(255,255,255,.95)';ctx.beginPath();ctx.roundRect(bx,by,bw,bh,9);ctx.fill();
+    ctx.fillStyle='#10292e';lines.forEach((ln,i)=>ctx.fillText(ln,bx+8,by+20+i*17));ctx.globalAlpha=1}}
+function draw(){const r=cv.getBoundingClientRect();ctx.clearRect(0,0,r.width,r.height);ctx.fillStyle='#0b4452';ctx.fillRect(0,0,r.width,r.height);
+  ctx.drawImage(base,ox,oy,ts*W,ts*H);
+  for(const a of world.art)drawArt(a);
+  for(const o of world.objs)if(o.n>0||['quelle','hoehle','palme','busch','fisch'].includes(o.kind))drawObj(o);
+  for(const b of world.built)drawBuilt(b);
+  drawAgent();
+  if($('fog').checked){if(fogDirty)drawFog();ctx.drawImage(fogC,ox,oy,ts*W,ts*H)}
+  // Tag/Nacht
+  const h=islandHour();let dark=0;if(h>=19&&h<21)dark=(h-19)/2*.6;else if(h>=21||h<5)dark=.6;else if(h>=5&&h<7)dark=(7-h)/2*.6;
+  if(dark>0){ctx.fillStyle=`rgba(8,16,48,${dark})`;ctx.fillRect(0,0,r.width,r.height);
+    const fire=builtOf('Feuerstelle');if(fire){const g=ctx.createRadialGradient(ox+(fire.x+.5)*ts,oy+(fire.y+.5)*ts,0,ox+(fire.x+.5)*ts,oy+(fire.y+.5)*ts,ts*6);
+      g.addColorStop(0,`rgba(255,170,80,${dark*.7})`);g.addColorStop(1,'rgba(255,170,80,0)');ctx.fillStyle=g;ctx.fillRect(0,0,r.width,r.height)}
+    if(dark>.4){ctx.fillStyle='rgba(255,255,255,.7)';const rr=mulberry(5);for(let i=0;i<60;i++){const sx=rr()*r.width,sy=rr()*r.height;if(!land(Math.floor((sx-ox)/ts),Math.floor((sy-oy)/ts)))ctx.fillRect(sx,sy,1.5,1.5)}}}
+  // Agent-Auge im Dunkeln sichtbar machen
+  if(dark>.3){const x=ox+agent.x*ts,y=oy+agent.y*ts;const g=ctx.createRadialGradient(x,y,0,x,y,ts*2.5);g.addColorStop(0,'rgba(62,230,255,.35)');g.addColorStop(1,'rgba(62,230,255,0)');ctx.fillStyle=g;ctx.fillRect(x-ts*3,y-ts*3,ts*6,ts*6)}}
+
+// ---------- UI ----------
+function renderNeeds(){const a=agent,N=[['Essen',a.food],['Wasser',a.water],['Energie',a.energy],['Gesundheit',a.health],['Stimmung',a.mood]];
+  $('needs').innerHTML=N.map(([l,v])=>`<div class="row"><span class="l">${l}</span><span class="bar"><i style="width:${v.toFixed(0)}%;background:${v<25?'var(--acc)':v<50?'var(--warn)':'var(--ok)'}"></i></span><span class="v">${v.toFixed(0)}</span></div>`).join('');
+  const inv=Object.entries(a.inv).filter(([,n])=>n>0).map(([k,n])=>n+'× '+k).join(', ');
+  $('now').textContent=(a.task?(a.path?'Unterwegs – ':'')+a.task.name:'Überlegt, was sie tun möchte…')+(inv?' · Trägt: '+inv:'');
+  $('hCyc').textContent=mem.cycles;$('hClock').textContent=clockStr();const rm=Math.max(0,remaining());
+  $('hReset').textContent=String(Math.floor(rm/60)).padStart(2,'0')+':'+String(Math.floor(rm%60)).padStart(2,'0')}
+function renderMemory(){
+  $('ins').innerHTML=mem.insights.length?mem.insights.slice().reverse().map(i=>`<li><small style="color:var(--mute)">Z${i.c}</small> ${esc(i.x)}</li>`).join(''):'<li class="empty">Noch nichts. Sie ist gerade erst angekommen.</li>';
+  const sk=Object.entries(mem.skills).map(([k,v])=>`<div class="row"><span class="l">${esc(k[0].toUpperCase()+k.slice(1))}</span><span class="bar"><i style="width:${(v*100).toFixed(0)}%;background:var(--sea)"></i></span><span class="v">${(v*100).toFixed(0)}</span></div>`).join('');
+  const rec=Object.keys(mem.recipes),ber=Object.values(mem.berries);
+  const top=Object.entries(mem.prefs).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,v])=>`<span>${esc(k)} ${(v*100).toFixed(0)}</span>`).join('');
+  const kf=Math.round(knownFrac()*100);
+  $('learn').innerHTML=sk+`<p style="margin:8px 0 4px;font-size:13px;color:var(--mute)">Entdeckt (${rec.length})</p><div class="tags">${rec.length?rec.map(r=>`<span>${esc(r)}</span>`).join(''):'<span>–</span>'}</div>
+    <p style="margin:8px 0 4px;font-size:13px;color:var(--mute)">Lieblingsbeschäftigungen (gelernt)</p><div class="tags">${top}</div>
+    <p style="margin:8px 0 0;font-size:13px;color:var(--mute)">Insel bekannt: <b>${kf}%</b> · Orte gemerkt: <b>${Object.keys(mem.places).length}</b> · Beeren: <b>${ber.filter(b=>b==='sicher').length}</b> sicher, <b>${ber.filter(b=>b==='giftig').length}</b> giftig · Verlorene Bauten: <b>${mem.lost}</b> · Floßfahrten: <b>${mem.raft}</b> · Flaschenposts: <b>${mem.msgs.length}</b> · Zusammenbrüche: <b>${mem.collapses}</b></p>`}
+function renderDiary(){$('diary').innerHTML=mem.diary.slice(-80).reverse().map(d=>`<div><small>Z${d.c} · ${esc(d.t)}</small>${esc(d.x)}</div>`).join('')||'<p class="empty">Leer.</p>'}
+function renderCycles(){const all=[...mem.stats.slice(-11),curStats];
+  $('cyc').innerHTML=all.map(s=>{const tot=Object.values(s.acts).reduce((a,b)=>a+b,0)||1;
+    return`<div class="r"><span>Z${s.c}${s===curStats?'*':''}</span><div class="st">${Object.entries(s.acts).filter(([,v])=>v/tot>.005).map(([k,v])=>`<i title="${esc(k)} ${Math.round(v/tot*100)}%" style="width:${v/tot*100}%;background:${ACTS[k]||'#999'}"></i>`).join('')}</div></div>`}).join('');
+  $('legend').innerHTML=Object.entries(ACTS).map(([k,c])=>`<span><i style="background:${c}"></i>${esc(k)}</span>`).join('')}
+const SP=[[1,'1× (echte Stunde)'],[10,'10×'],[60,'60×'],[300,'300×']];
+$('speeds').innerHTML=SP.map(([v,l])=>`<button data-s="${v}" aria-pressed="${v===speed}">${l}</button>`).join('');
+$('speeds').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;speed=+b.dataset.s;for(const x of $('speeds').children)x.setAttribute('aria-pressed',x===b);try{localStorage.setItem(KEY+'-speed',speed)}catch(e){}});
+try{const s=+localStorage.getItem(KEY+'-speed');if(SP.some(p=>p[0]===s)){speed=s;for(const x of $('speeds').children)x.setAttribute('aria-pressed',+x.dataset.s===s)}}catch(e){}
+$('fog').addEventListener('change',()=>{fogDirty=true});
+$('bReset').addEventListener('click',()=>doReset(true));
+$('bCopy').addEventListener('click',async()=>{save();try{await navigator.clipboard.writeText(JSON.stringify(mem,null,1));$('bCopy').textContent='Kopiert ✓'}catch(e){$('bCopy').textContent='Kopieren nicht erlaubt'}setTimeout(()=>$('bCopy').textContent='Gedächtnis kopieren',2000)});
+$('bWipe').addEventListener('click',()=>{$('dlgT').textContent='Das Gedächtnis der KI wirklich löschen? Sie beginnt dann wieder bei null – ohne Erinnerung an '+mem.cycles+' Zyklen.';$('dlg').showModal()});
+$('dlgNo').addEventListener('click',()=>$('dlg').close());
+$('dlgYes').addEventListener('click',()=>{$('dlg').close();mem=freshMem();known.fill(0);try{localStorage.removeItem(KEY)}catch(e){}begin(true)});
+
+// ---------- Start ----------
+function begin(fresh){
+  const returning=!fresh&&mem.insights.length>0;
+  if(returning){mem.cycles++;mem.resetSeen++}
+  world=newWorld();agent=newAgent();t=0;curStats={c:mem.cycles,acts:{}};fogDirty=true;look();
+  if(!returning){say('Ich bin… hier. Sand unter mir, Meer um mich. Niemand hat mir gesagt, was ich tun soll.');
+    setTimeout(()=>say('Also schaue ich mich einfach um.'),2500)}
+  else say('Ich wache wieder am Strand auf. Zyklus '+mem.cycles+'. Ich erinnere mich an alles.');
+  save();renderMemory();renderDiary();renderCycles();renderNeeds()}
+begin(false);
+const ro=new ResizeObserver(resize);ro.observe(cv);resize();
+let last=performance.now(),acc=0,uiT=0,saveT=0;
+function loop(now){let dt=Math.min(.25,(now-last)/1000);last=now;let sim=dt*speed;
+  while(sim>0){const s=Math.min(.5,sim);step(s);sim-=s;if(t>=CYCLE){doReset(false)}}
+  draw();uiT+=dt;saveT+=dt;
+  if(uiT>.25){uiT=0;renderNeeds()}
+  if(saveT>5){saveT=0;save();renderMemory();renderCycles()}
+  requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+addEventListener('beforeunload',save);
+}
+</script>
+</body>
+</html>
