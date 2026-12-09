@@ -288,15 +288,15 @@ const PI={};PL.forEach((p,i)=>PI[p[0]]=i);
 const PLXZ={"lab": [-250, 1100], "steff": [-7, 1], "cafe": [-576, -209], "nb": [-479, 258], "hofburg": [-507, 269], "oper": [-309, 593], "haus": [0, 522], "stadtpark": [487, 622], "khm": [-830, 517], "nhm": [-995, 355], "mq": [-1107, 580], "parl": [-1000, -50], "rathaus": [-1307, -260], "uni": [-946, -512], "hosp": [-2127, -1307], "karls": [-96, 1136], "musikv": [-42, 898], "markt": [-800, 1150], "belv": [456, 1864], "hbf": [145, 2504], "hundert": [1559, 131], "prater": [1685, -901], "donau": [2300, -1900], "donauinsel": [2835, -2307], "uno": [3189, -2910], "schoen": [-4487, 2270], "zoo": [-4765, 2984], "tech": [-4086, 1944], "kahlen": [-2974, -7544], "heurig": [-2320, -5183], "zentral": [5132, 6018]};
 
 // =================== Daten laden ===================
-async function gunzip(url){const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);const b=await r.arrayBuffer(),u=new Uint8Array(b,0,2);if(u[0]!==0x1f||u[1]!==0x8b)return b;const ds=new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'));return await new Response(ds).arrayBuffer()}
+async function gunzip(url){const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);let b;if(/\.txt$/.test(url)){const t=(await r.text()).trim(),bin=atob(t),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);b=a.buffer}else b=await r.arrayBuffer();const u=new Uint8Array(b,0,2);if(u[0]!==0x1f||u[1]!==0x8b)return b;const ds=new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'));return await new Response(ds).arrayBuffer()}
 function tiled(buf){const dv=new DataView(buf),TX=dv.getUint16(4,true),TZ=dv.getUint16(6,true),X0=dv.getInt32(8,true),Z0=dv.getInt32(12,true),n=TX*TZ,off=new Uint32Array(n+1);
   for(let i=0;i<=n;i++)off[i]=dv.getUint32(16+i*4,true);return{dv,TX,TZ,X0,Z0,off,base:16+(n+1)*4}}
 let META,BD,RD,FB;
 try{
   setLoad(5,'Lade Stadtplan …');META=await (await fetch('data/meta.json')).json();
-  setLoad(15,'Lade 218.000 Gebäude …');BD=tiled(await gunzip('data/gebaeude.dat'));
-  setLoad(50,'Lade Straßen …');RD=tiled(await gunzip('data/strassen.dat'));
-  setLoad(70,'Lade Parks und Wasser …');FB=await gunzip('data/flaechen.dat');
+  setLoad(15,'Lade 218.000 Gebäude …');BD=tiled(await gunzip('data/gebaeude.b64.txt'));
+  setLoad(50,'Lade Straßen …');RD=tiled(await gunzip('data/strassen.b64.txt'));
+  setLoad(70,'Lade Parks und Wasser …');FB=await gunzip('data/flaechen.b64.txt');
 }catch(e){$('loadTxt').textContent='Die Kartendaten konnten nicht geladen werden ('+e.message+'). Dein Browser braucht DecompressionStream (aktuelles Chrome, Edge, Firefox oder Safari).';return}
 const TS=META.tile,TX=BD.TX,TZ=BD.TZ,X0=BD.X0,Z0=BD.Z0;
 const tIdx=(x,z)=>{const i=Math.floor((x-X0)/TS),j=Math.floor((z-Z0)/TS);return i>=0&&j>=0&&i<TX&&j<TZ?j*TX+i:-1};
@@ -674,7 +674,7 @@ function drawLabels(now){let i=0;const use=(cls,html,x,y)=>{let e=labPool[i];if(
 function placeCard(){const pid=placeHere(P.x,P.z,110),c=$('card');if(!pid){c.style.display='none';return}const p=PL[PI[pid]],ks=K.filter(k=>k.at.includes(pid));
   if(!S.visited[pid]){S.visited[pid]=dayN()+1}
   c.innerHTML='<h3>'+esc(p[1])+'</h3><div class="s" style="color:var(--mute)">'+(openAt(pid,S.h)?'geöffnet':'geschlossen')+' · '+(p[4]===0&&p[5]===24?'immer offen':p[4]+'–'+p[5]+' Uhr')+(p[7]?' · Ladestation':'')+'</div>'+
-    '<div style="margin-top:6px">Hier kann die KI lernen: '+ks.map(k=>A.learned[k[0]]?'<span style="color:#2e8b57">✓ '+esc(k[1])+'</span>':esc(k[1])).join(', ')+'</div>'+(A.follow?'<div style="margin-top:4px;color:#c0392b">Die KI ist bei dir und lernt hier mit.</div>':'');c.style.display='block'}
+    '<div style="margin-top:6px">Hier kann die KI lernen: '+ks.map(k=>A.learned[k[0]]?'<span style="color:#2e8b57">✓ '+esc(k[1])+'</span>':esc(k[1])).join(', ')+'</div>'+(()=>{const kl=ks.filter(k=>A.learned[k[0]]);if(!kl.length)return'';const k=kl[Math.floor(S.h*.5)%kl.length];return'<div style="margin-top:6px;padding:6px 8px;background:#eef6ef;border-radius:7px"><b>Was die KI hier verstanden hat:</b> '+esc(k[5])+'</div>'})()+(A.follow?'<div style="margin-top:4px;color:#c0392b">Die KI ist bei dir und lernt hier mit.</div>':'');c.style.display='block'}
 
 // =================== Licht & Tageszeit ===================
 const SKY=[[0,'#0e1630'],[5,'#1d2a52'],[6.5,'#f0a36e'],[8,'#a9cbe8'],[17,'#a9cbe8'],[18.5,'#f2955f'],[20,'#26335f'],[24,'#0e1630']].map(([h,c])=>[h,new THREE.Color(c)]);
