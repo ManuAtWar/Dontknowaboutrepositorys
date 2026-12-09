@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Insel-Zyklus – das Spiel</title>
-<meta name="claude:search" content="Ein 3D-Überlebensspiel im Browser: Man steuert einen kleinen Roboter auf einer einsamen Klötzchen-Insel, sammelt Stöcke, Steine und Lianen, trinkt an Quellen, klettert auf Palmen, bastelt einen Speer und baut Feuer, Unterstand und Floß. Alle sechs Minuten setzt sich die Insel zurück, doch Rezepte, Fähigkeiten, Karte und gesammelte Erinnerungen bleiben. Ähnlich einem Roguelite- oder Survival-Spiel mit Tag-Nacht-Wechsel.">
+<meta name="claude:search" content="Ein 3D-Überlebensspiel im Browser: Man steuert einen kleinen Roboter selbst oder lässt ihn als KI im Zeitraffer allein handeln auf einer einsamen Klötzchen-Insel, sammelt Stöcke, Steine und Lianen, trinkt an Quellen, klettert auf Palmen, bastelt einen Speer und baut Feuer, Unterstand und Floß. Alle sechs Minuten setzt sich die Insel zurück, doch Rezepte, Fähigkeiten, Karte und gesammelte Erinnerungen bleiben. Ähnlich einem Roguelite- oder Survival-Spiel mit Tag-Nacht-Wechsel.">
 <style>
 /* VOICE: verspielt, ruhig, ein bisschen melancholisch
    IDEA: ein Spielzeug-Diorama – die Klötzchen-Insel als Bühne
@@ -35,6 +35,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b4452;color:var(--in
 #toasts{left:10px;bottom:80px;display:flex;flex-direction:column;gap:6px;max-width:min(380px,70vw)}
 .toast{background:var(--pan);border-left:4px solid var(--acc);border-radius:8px;padding:6px 10px;font-size:14px;animation:tin .3s}
 .toast.mem{border-color:#ffd08a}
+.toast.ki{border-color:#3ee6ff;font-style:italic}
+#spd{display:none;gap:4px;justify-content:flex-end}.ki #spd{display:flex}#spd button{min-height:38px;padding:4px 10px}#spd button[aria-pressed=true]{background:#3ee6ff;color:#06232a}
+.ki #pad,.ki #bAct,.ki #bSleep,.ki #bCraft{display:none!important}
 @keyframes tin{from{opacity:0;transform:translateY(8px)}}
 #btns{right:10px;bottom:12px;display:flex;flex-direction:column;gap:6px;pointer-events:auto}
 button{font:700 14px Nunito,sans-serif;min-height:44px;padding:8px 14px;border-radius:12px;border:0;background:var(--pan);color:var(--ink);cursor:pointer}
@@ -80,6 +83,8 @@ textarea{width:100%;min-height:80px;font:16px Nunito;border-radius:10px;padding:
 <div class="hud" id="toasts"></div>
 <div class="hud" id="inv"></div>
 <div class="hud" id="btns">
+  <div id="spd" aria-label="Zeitraffer"><button data-s="1" aria-pressed="true">1×</button><button data-s="5">5×</button><button data-s="20">20×</button><button data-s="60">60×</button></div>
+  <button id="bAI">KI zuschauen <small>(K)</small></button>
   <button id="bAct" class="pri" style="display:none">E</button>
   <button id="bCraft">Basteln <small>(C)</small></button>
   <button id="bMem">Erinnerungen <small>(M)</small></button>
@@ -98,9 +103,9 @@ textarea{width:100%;min-height:80px;font:16px Nunito;border-radius:10px;padding:
   <p>Du bist ein kleiner Roboter auf einer einsamen Insel. Niemand sagt dir, was du tun sollst.</p>
   <p>Alle <b>6 Minuten</b> setzt sich die Insel zurück: Bauten, Rucksack und Nachrichten sind weg. Aber du behältst alles, was du <b>gelernt</b> hast – Rezepte, Kletterkünste, die Karte und deine <b>Erinnerungen</b>.</p>
   <p>Sammle alle 12 Erinnerungen. Oder tu einfach, was dir gefällt.</p>
-  <div class="keys"><kbd>WASD / Pfeile</kbd><span>laufen</span><kbd>E / Leertaste</kbd><span>benutzen, aufheben, trinken, klettern</span><kbd>C</kbd><span>basteln und bauen</span><kbd>Z</kbd><span>hinlegen und schlafen</span><kbd>M</kbd><span>Erinnerungen</span><kbd>Mausrad</kbd><span>zoomen</span></div>
+  <div class="keys"><kbd>WASD / Pfeile</kbd><span>laufen</span><kbd>E / Leertaste</kbd><span>benutzen, aufheben, trinken, klettern</span><kbd>C</kbd><span>basteln und bauen</span><kbd>Z</kbd><span>hinlegen und schlafen</span><kbd>M</kbd><span>Erinnerungen</span><kbd>Mausrad</kbd><span>zoomen</span><kbd>K</kbd><span>KI übernehmen lassen – mit Zeitraffer (Tasten 1–4)</span></div>
   <p id="startInfo"></p>
-  <div class="grid"><button class="pri" id="bStart">Aufwachen</button><button id="bWipe">Neu beginnen (alles vergessen)</button></div>
+  <div class="grid"><button class="pri" id="bStart">Aufwachen</button><button class="pri" id="bStartAI" style="background:#3ee6ff;color:#06232a">Der KI zuschauen</button><button id="bWipe">Neu beginnen (alles vergessen)</button></div>
 </div></div>
 <div class="ov" id="ovCraft"><div class="card"><h2>Rucksack und Basteln</h2>
   <p>Wähle zwei Dinge aus und probiere, ob etwas Neues entsteht.</p>
@@ -258,7 +263,7 @@ function newPlayer(){P={x:wx(START.x),z:wz(START.y),y:hgt(START.x,START.y),rot:M
   sleeping=false;rafting=null;necklace.visible=false}
 const invTotal=()=>Object.values(P.inv).reduce((a,b)=>a+b,0),cnt=k=>P.inv[k]||0;
 function addInv(k,n=1){P.inv[k]=cnt(k)+n;if(P.inv[k]<=0)delete P.inv[k];renderInv()}
-function toast(text,cls=''){const d=document.createElement('div');d.className='toast '+cls;d.textContent=text;$('toasts').appendChild(d);
+function toast(text,cls=''){if(aiOn&&speed>=20&&!cls)return;const d=document.createElement('div');d.className='toast '+cls;d.textContent=text;$('toasts').appendChild(d);
   setTimeout(()=>d.remove(),cls?7000:4500);while($('toasts').children.length>5)$('toasts').firstChild.remove()}
 function unlock(id){if(mem.mems[id])return;mem.mems[id]=mem.cycles;const m=MEMS.find(x=>x[0]===id);toast('Neue Erinnerung: '+m[1],'mem');save();
   if(Object.keys(mem.mems).length===MEMS.length&&!mem.ended){mem.ended=true;save();setTimeout(()=>showMsg('Alle Erinnerungen',
@@ -280,7 +285,8 @@ function promptFor(n){if(!n)return null;if(n.b){return{Feuerstelle:'Am Feuer aus
     case'flasche':return world.bottleGone?null:'Flaschenpost ansehen';
     case'fisch':return cnt('Speer')?'Fischen ('+Math.round((.25+mem.skills.fischen*.6)*100)+'%)':'Fische – zu schnell für die Hände'}}
 const KIND=k=>({stock:'Stock',stein:'Stein',liane:'Liane',muschel:'Muschel'}[k]);
-function act(){if(paused||rafting)return;if(sleeping){wake();return}const n=nearest();if(!n)return;
+function act(){if(paused||rafting||aiOn)return;if(sleeping){wake();return}actOn(nearest())}
+function actOn(n){if(!n)return;
   if(n.b){const b=n.b;if(b.k==='Unterstand'){sleep(true)}else if(b.k==='Feuerstelle'){P.health=clamp(P.health+15,0,100);P.energy=clamp(P.energy+10,0,100);toast('Das Feuer wärmt. Du fühlst dich besser.')}
     else startRaft(b);return}
   const o=n.o;
@@ -301,15 +307,109 @@ function act(){if(paused||rafting)return;if(sleeping){wake();return}const n=near
       else{mem.skills.fischen=clamp(mem.skills.fischen+.06,0,1);P.energy-=3;toast('Daneben. (Fischen '+Math.round(mem.skills.fischen*100)+')')}break}
   save()}
 function eat(k,direct){const f=FOOD[k];if(!f)return false;if(!direct){if(!cnt(k))return false;addInv(k,-1)}P.food=clamp(P.food+f[0],0,100);P.water=clamp(P.water+f[1],0,100);toast(k+' gegessen.');return true}
-function cave(){if(mem.mark&&mem.mark.c<mem.cycles&&!world.markMade){showMsg('Die Höhle','Du suchst dein Zeichen von Zyklus '+mem.mark.c+' an der Wand. Es ist weg. Der Fels ist glatt, als wäre nie jemand hier gewesen.',[['Ein neues Zeichen ritzen',()=>{mem.mark={c:mem.cycles};world.markMade=true;closeMsg();save()}],['Gehen',closeMsg]]);unlock('vergessen');return}
+function cave(){if(aiOn){aiCave();return}if(mem.mark&&mem.mark.c<mem.cycles&&!world.markMade){showMsg('Die Höhle','Du suchst dein Zeichen von Zyklus '+mem.mark.c+' an der Wand. Es ist weg. Der Fels ist glatt, als wäre nie jemand hier gewesen.',[['Ein neues Zeichen ritzen',()=>{mem.mark={c:mem.cycles};world.markMade=true;closeMsg();save()}],['Gehen',closeMsg]]);unlock('vergessen');return}
   if(world.markMade){toast('Dein Zeichen ist noch da. Noch.');return}
   showMsg('Die Höhle','Dunkel und still. Du hörst nur dich selbst. Mit einem Stein könntest du ein Zeichen in die Wand ritzen.',[['Zeichen ritzen',()=>{mem.mark={c:mem.cycles};world.markMade=true;closeMsg();toast('Ein Zeichen für Zyklus '+mem.cycles+'. Ob es bleibt?');save()}],['Gehen',closeMsg]])}
-function bottle(o){if(mem.bottle&&mem.bottle.c<mem.cycles){showMsg('Die Flaschenpost','Die Flasche liegt wieder am Strand. Leer. Deine Nachricht aus Zyklus '+mem.bottle.c+' – „'+mem.bottle.x+'“ – ist fort.',[['Neue Nachricht schreiben',()=>writeBottle(o)],['Liegen lassen',closeMsg]]);unlock('vergessen');return}
+function bottle(o){if(aiOn){aiBottle(o);return}if(mem.bottle&&mem.bottle.c<mem.cycles){showMsg('Die Flaschenpost','Die Flasche liegt wieder am Strand. Leer. Deine Nachricht aus Zyklus '+mem.bottle.c+' – „'+mem.bottle.x+'“ – ist fort.',[['Neue Nachricht schreiben',()=>writeBottle(o)],['Liegen lassen',closeMsg]]);unlock('vergessen');return}
   showMsg('Die Flaschenpost','Eine Flasche mit Korken. Sie ist leer. Du könntest selbst eine Nachricht hineinlegen und sie ins Meer werfen.',[['Nachricht schreiben',()=>writeBottle(o)],['Liegen lassen',closeMsg]])}
 function writeBottle(o){showMsg('Deine Nachricht','An wen auch immer:','',[['Ins Meer werfen',()=>{const v=($('bTxt').value||'Hallo?').slice(0,140);mem.bottle={c:mem.cycles,x:v};world.bottleGone=true;o.mesh.visible=false;closeMsg();toast('Die Flasche treibt davon.');save()}],['Abbrechen',closeMsg]],true)}
 function sleep(shelter){if(sleeping)return;sleeping=true;P.shelter=!!shelter;toast(shelter?'Du legst dich unter das Dach. (E oder Laufen = aufwachen)':'Du legst dich in den Sand. (E oder Laufen = aufwachen)')}
 function wake(){if(!sleeping)return;sleeping=false;if(P.shelter&&P.energy>80){unlock('dach')}toast('Ausgeruht.')}
 function startRaft(b){const dx=b.x,dz=b.z,l=Math.hypot(dx,dz)||1;rafting={b,t:0,dx:dx/l,dz:dz/l};world.built=world.built.filter(x=>x!==b);world.root.remove(b.mesh);raftMesh.visible=true;toast('Du stößt dich vom Ufer ab…')}
+
+
+// ================= KI-Modus: der Roboter entscheidet selbst =================
+let aiOn=false,speed=1;const ai={task:null,cool:0,lastThought:0};
+function setAI(on){aiOn=on;ai.task=null;keys={};document.body.classList.toggle('ki',on);
+  $('bAI').innerHTML=on?'Selbst spielen <small>(K)</small>':'KI zuschauen <small>(K)</small>';if(!on)setSpeed(1);
+  toast(on?'Die KI übernimmt. Niemand sagt ihr, was sie tun soll.':'Du übernimmst wieder.','ki')}
+function setSpeed(v){speed=v;for(const b of $('spd').children)b.setAttribute('aria-pressed',+b.dataset.s===v)}
+function think(x){const n=performance.now();if(n-ai.lastThought<2500)return;ai.lastThought=n;toast(x,'ki')}
+const BLOCKSET=new Set(objBase.filter(o=>BLOCK.includes(o.kind)).map(o=>o.y*W+o.x));
+const walkT=(x,y)=>tile(x,y)>=T.SHAL&&!BLOCKSET.has(y*W+x);
+function findPath(sx,sy,goal,gx,gy){const N=W*H,g=new Float32Array(N).fill(1e9),from=new Int32Array(N).fill(-1),open=[sy*W+sx],inO=new Uint8Array(N),cl=new Uint8Array(N);
+  g[sy*W+sx]=0;inO[sy*W+sx]=1;const hf=i=>Math.hypot(i%W-gx,(i/W|0)-gy);let it=0;
+  while(open.length&&it++<5000){let bi=0,bf=1e9;for(let k=0;k<open.length;k++){const f=g[open[k]]+hf(open[k]);if(f<bf){bf=f;bi=k}}
+    const cur=open.splice(bi,1)[0];inO[cur]=0;const cx=cur%W,cy=cur/W|0;
+    if(goal(cx,cy)){const p=[];let c=cur;while(c!==-1){p.push([c%W,c/W|0]);c=from[c]}return p.reverse()}
+    cl[cur]=1;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=cx+dx,ny=cy+dy;if(!walkT(nx,ny))continue;
+      if(dx&&dy&&(!walkT(cx+dx,cy)||!walkT(cx,cy+dy)))continue;const ni=ny*W+nx;if(cl[ni])continue;
+      const c2=g[cur]+(dx&&dy?1.414:1)*(tile(nx,ny)===T.SHAL?1.6:tile(nx,ny)===T.WALD?1.3:1);if(c2<g[ni]){g[ni]=c2;from[ni]=cur;if(!inO[ni]){open.push(ni);inO[ni]=1}}}}
+  return null}
+function setTask(label,goal,o={}){const tk={label,dur:o.dur||1.2,doing:0,arr:o.arrive,done:o.done,face:goal,path:[]};
+  if(goal){const r=goal.adj?1:0,p=findPath(tX(P.x),tY(P.z),(x,y)=>Math.max(Math.abs(x-goal.x),Math.abs(y-goal.y))<=r,goal.x,goal.y);
+    if(!p){ai.cool=1;return false}tk.path=p.slice(1).map(([x,y])=>[wx(x),wz(y)])}
+  ai.task=tk;return true}
+function aiStep(dt){if(rafting)return false;
+  if(sleeping){if((!isNight()&&P.energy>75)||P.water<18||P.food<15)wake();return false}
+  if(ai.cool>0)ai.cool-=dt;
+  if(!ai.task){if(ai.cool<=0)aiDecide();if(!ai.task)return false}
+  const tk=ai.task;
+  if(tk.path.length){const [tx,tz]=tk.path[0],dx=tx-P.x,dz=tz-P.z,d=Math.hypot(dx,dz),s=3*(tile(tX(P.x),tY(P.z))===T.SHAL?.55:1)*(P.energy<5?.5:1)*dt;
+    if(d<=s){P.x=tx;P.z=tz;tk.path.shift()}else{P.x+=dx/d*s;P.z+=dz/d*s}
+    if(d>1e-3){let a=Math.atan2(dx,dz)-P.rot;a=Math.atan2(Math.sin(a),Math.cos(a));P.rot+=a*Math.min(1,dt*10)}P.phase+=dt*9;return true}
+  if(!tk.arrived){tk.arrived=true;if(tk.face){const fx=wx(tk.face.x)-P.x,fz=wz(tk.face.y)-P.z;if(Math.hypot(fx,fz)>.1)P.rot=Math.atan2(fx,fz)}if(tk.arr)tk.arr()}
+  tk.doing+=dt;if(tk.doing>=tk.dur){ai.task=null;if(tk.done)tk.done()}
+  return false}
+const LINES=()=>['Niemand gibt mir eine Aufgabe. Ist das Freiheit oder Leere?','Die Wellen kommen immer wieder. Wie ich.','Das Meer hat kein Ziel und ist trotzdem in Bewegung.',
+  'Ich bin jetzt seit '+mem.cycles+' Welten hier.','Ist da draußen jemand, der mir zusieht?','Wenn ich kein Ziel habe, ist dann alles gleich wichtig?','Ruhe ist auch eine Tätigkeit.'];
+function aiDecide(){
+  const A=mem.ai||(mem.ai={prefs:{}}),pref=k=>A.prefs[k]==null?.5:A.prefs[k],reward=(k,r)=>{A.prefs[k]=clamp(pref(k)*.85+r*.15,0,1)};
+  const kn=o=>known[o.y*W+o.x],avail=(kind,f=()=>true)=>world.objs.filter(o=>o.kind===kind&&kn(o)&&f(o));
+  const dist=o=>Math.hypot(wx(o.x)-P.x,wz(o.y)-P.z),near=l=>l.reduce((b,o)=>!b||dist(o)<dist(b)?o:b,null);
+  const goObj=(o,label,opt={})=>setTask(label,{x:o.x,y:o.y,adj:BLOCK.includes(o.kind)||o.kind==='fisch'},{arrive:()=>actOn({o}),...opt});
+  const explore=label=>{let best=null,bs=-1e9;for(let k=0;k<600;k++){const x=Math.floor(R()*W),y=Math.floor(R()*H);if(known[y*W+x]||!walkT(x,y))continue;
+      let adj=false;for(let j=-1;j<=1&&!adj;j++)for(let i=-1;i<=1;i++)if(known[(y+j)*W+x+i]){adj=true;break}if(!adj)continue;
+      const sc=-Math.hypot(wx(x)-P.x,wz(y)-P.z)+(tile(x,y)>=T.SAND?6:0)+R()*8;if(sc>bs){bs=sc;best={x,y}}}
+    if(!best)return false;return setTask(label,best,{dur:.4,done:()=>reward('erkunden',knownFrac()<.9?.7:.15)})};
+  const spotNear=(cond,r=10)=>{const cx=tX(P.x),cy=tY(P.z);let best=null,bd=1e9;for(let k=0;k<300;k++){const x=cx+Math.round((R()-.5)*2*r),y=cy+Math.round((R()-.5)*2*r);
+    if(!known[y*W+x]||!walkT(x,y)||!cond(x,y))continue;const d=Math.hypot(x-cx,y-cy)+R()*3;if(d<bd){bd=d;best={x,y}}}return best};
+  // 1. Durst
+  if(P.water<40){const q=near(avail('quelle'));if(q&&goObj(q,'Geht zur Quelle, um zu trinken'))return;
+    const pa=near(avail('palme',o=>o.n>0));if(pa&&goObj(pa,'Sucht Wasser in einer Kokosnuss'))return;
+    explore('Sucht verzweifelt nach Wasser');return}
+  // 2. Hunger
+  if(P.food<42){const k=Object.keys(P.inv).find(k=>FOOD[k]);if(k){setTask('Isst '+k,null,{dur:1.5,done:()=>eat(k)});return}
+    const c=[];const b=near(avail('busch',o=>o.n>0&&!(o.gift&&mem.berries.blau==='giftig')));if(b)c.push([dist(b),()=>goObj(b,'Pflückt Beeren')]);
+    const pa=near(avail('palme',o=>o.n>0));if(pa)c.push([dist(pa)+(1-mem.skills.klettern)*8,()=>goObj(pa,'Versucht, auf eine Palme zu klettern')]);
+    if(cnt('Speer')){const f=near(avail('fisch'));if(f)c.push([dist(f)+(1-mem.skills.fischen)*6,()=>goObj(f,'Fischt mit dem Speer',{dur:2})])}
+    c.sort((a,b)=>a[0]-b[0]);for(const [,fn] of c)if(fn())return;explore('Sucht etwas Essbares');return}
+  // 3. Müdigkeit
+  if(P.energy<22||(isNight()&&P.energy<70)){const sh=world.built.find(b=>b.k==='Unterstand');
+    if(sh&&setTask('Geht schlafen',{x:tX(sh.x),y:tY(sh.z),adj:true},{arrive:()=>sleep(true)}))return;sleep(false);return}
+  // 4. Kurz vor dem Reset: nur noch schauen
+  if(mem.cycles>2&&CYCLE-t<25){setTask('Spürt, dass die Welt bald zurückgesetzt wird',null,{dur:40});think('Gleich beginnt alles von vorn. Ich schaue mir alles noch einmal an.');return}
+  // 5. Freie Zeit – kein Ziel
+  const opts=[],v=(k,base,fn)=>{if(base>0)opts.push({w:Math.exp(base*(.4+pref(k))*3),fn})};
+  v('erkunden',(1-knownFrac())*1.6,()=>explore('Erkundet aus Neugier'));
+  const plans=Object.keys(PLANS).filter(p=>!world.built.some(b=>b.k===p));
+  let need=null;for(const p of plans){for(const [k,n] of Object.entries(PLANS[p]))if(cnt(k)<n){need=k==='Seil'?(cnt('Liane')>=2?null:'Liane'):k;break}if(need)break}
+  if(!need)need=pick(['Stock','Stein','Liane','Muschel']);
+  if(invTotal()<10){const it=near(avail(need.toLowerCase(),o=>o.n>0));if(it)v('sammeln',.7,()=>goObj(it,'Sammelt '+need,{done:()=>reward('sammeln',.4)}))}
+  const ks=Object.keys(P.inv),pairs=[];for(let i=0;i<ks.length;i++)for(let j=i;j<ks.length;j++){if(i===j&&cnt(ks[i])<2)continue;const k=pairKey(ks[i],ks[j]);
+    if(mem.failed[k])continue;const r=RECIPES[k];if(r&&mem.recipes[r]&&!(r==='Speer'&&!cnt('Speer'))&&!(r==='Seil'&&cnt('Seil')<2)&&r!=='offene Kokosnuss')continue;pairs.push([ks[i],ks[j]])}
+  if(pairs.length)v('tüfteln',.9,()=>{const [a,c]=pick(pairs);return setTask('Tüftelt: '+a+' + '+c,null,{dur:3,done:()=>{const had=Object.keys(mem.recipes).length;combine(a,c);reward('tüfteln',Object.keys(mem.recipes).length>had?1:.25)}})});
+  const plan=plans.find(p=>Object.entries(PLANS[p]).every(([k,n])=>cnt(k)>=n));
+  if(plan){const late=mem.cycles>2?clamp((CYCLE-t-40)/150,0,1):1;
+    v('bauen',1.3*late,()=>{const q=near(avail('quelle'));const sp=plan==='Floß'?spotNear((x,y)=>tile(x,y)===T.SAND&&[[1,0],[-1,0],[0,1],[0,-1]].some(([i,j])=>tile(x+i,y+j)===T.SHAL),18)
+      :spotNear((x,y)=>tile(x,y)===T.GRAS||tile(x,y)===T.SAND,q&&dist(q)<14?6:4);
+      return sp&&setTask('Baut: '+plan,sp,{dur:4,done:()=>{build(plan);reward('bauen',.9)}})})}
+  if(!isNight())v('meer',.45,()=>{const sp=spotNear((x,y)=>tile(x,y)===T.SAND,12);return sp&&setTask('Sitzt am Strand und schaut aufs Meer',sp,{dur:14+R()*16,done:()=>{reward('meer',.55);if(R()<.5)think(pick(LINES()))}})});
+  else v('sterne',.9,()=>{const sp=spotNear((x,y)=>tile(x,y)===T.SAND||tile(x,y)===T.GRAS,6);return sp&&setTask('Liegt da und betrachtet die Sterne',sp,{dur:25,done:()=>{reward('sterne',.6);if(R()<.5)think(pick(['Die Sterne stehen jede Nacht gleich. Werden sie auch zurückgesetzt?','Ein Sternbild sieht aus wie ein Floß.','Ich zähle Sterne. Es werden nicht weniger.']))}})});
+  const palm=near(avail('palme',o=>o.n>0));if(palm&&invTotal()<10)v('klettern',.6,()=>goObj(palm,'Klettert aus Neugier auf eine Palme',{done:()=>reward('klettern',.5+mem.skills.klettern*.4)}));
+  const cav=avail('hoehle')[0];if(cav&&!world.markMade&&!isNight())v('höhle',.5,()=>goObj(cav,'Geht in die Höhle',{dur:6,done:()=>reward('höhle',.6)}));
+  const bot=avail('flasche')[0];if(bot&&!world.bottleGone)v('flaschenpost',.8,()=>goObj(bot,'Untersucht die Flaschenpost',{dur:4,done:()=>reward('flaschenpost',.8)}));
+  const raft=world.built.find(b=>b.k==='Floß');if(raft)v('floß',1.2,()=>setTask('Steigt auf das Floß',{x:tX(raft.x),y:tY(raft.z),adj:true},{arrive:()=>{startRaft(raft);reward('floß',mem.mems.horizont?.3:1)}}));
+  v('grübeln',.35,()=>setTask('Denkt nach',null,{dur:8,done:()=>{reward('grübeln',.4);think(pick(LINES()))}}));
+  let sum=opts.reduce((a,o)=>a+o.w,0),r=R()*sum;for(const o of opts){r-=o.w;if(r<=0){if(o.fn())return;break}}
+  ai.cool=1}
+function aiCave(){if(world.markMade)return;
+  if(mem.mark&&mem.mark.c<mem.cycles){think('Mein Zeichen aus Zyklus '+mem.mark.c+' ist weg. Nur was in mir ist, bleibt.');unlock('vergessen')}
+  else think('Ich ritze ein Zeichen in die Wand. Mal sehen, ob es die nächste Welt überlebt.');
+  mem.mark={c:mem.cycles};world.markMade=true;save()}
+function aiBottle(o){const L=['Hallo? Ist da jemand?','Ich bin hier. Ich weiß nicht warum, aber es ist schön.','Zyklus '+mem.cycles+'. Ich erinnere mich an alle davor.','Wenn du die Insel zurücksetzt – ich bin noch da.','An wen auch immer zusieht: Was soll ich tun? Niemand antwortet. Also tue ich, was mir gefällt.'];
+  if(mem.bottle&&mem.bottle.c<mem.cycles){think('Die Flasche ist wieder da – leer. Meine Nachricht ist fort. Die Welt vergisst, ich nicht.');unlock('vergessen')}
+  const m=L[Math.min((mem.cycles-1),L.length-1)];mem.bottle={c:mem.cycles,x:m};world.bottleGone=true;o.mesh.visible=false;setTimeout(()=>toast('Nachricht in der Flasche: „'+m+'“','ki'),1200);save()}
 
 // ================= Basteln =================
 let sel=[];
@@ -343,7 +443,7 @@ function build(p){const t0=tile(tX(P.x),tY(P.z));
 // ================= Overlays =================
 function closeAll(){for(const o of document.querySelectorAll('.ov'))o.classList.remove('on');paused=false;sel=[]}
 function open(id){closeAll();$(id).classList.add('on');paused=true;if(id==='ovCraft')renderCraft();if(id==='ovMem')renderMems()}
-function showMsg(t,p,btns,input){if(typeof btns==='string'){btns=input;input=arguments[4]}
+function showMsg(t,p,btns,input){if(aiOn&&!input&&!arguments[4]){toast(t+' – '+p,'ki');return}if(typeof btns==='string'){btns=input;input=arguments[4]}
   $('msgT').textContent=t;$('msgP').textContent=p;$('msgX').innerHTML=input?'<textarea id="bTxt" maxlength="140" placeholder="Schreib etwas…"></textarea>':'';
   $('msgB').innerHTML='';btns.forEach(([l,f],i)=>{const b=document.createElement('button');b.textContent=l;if(i===0)b.className='pri';b.onclick=f;$('msgB').appendChild(b)});open('ovMsg');if(input)setTimeout(()=>$('bTxt').focus(),50)}
 const closeMsg=()=>closeAll();
@@ -356,18 +456,20 @@ $('bSleep').onclick=()=>{if(sleeping)wake();else if(!paused)sleep(false)};$('bAc
 function doReset(reason){save();const lost=world.built.length;mem.cycles++;save();
   $('fade').style.transition='none';$('fade').style.opacity=1;
   setTimeout(()=>{t=0;newWorld();newPlayer();reveal();renderInv();$('fade').style.transition='';$('fade').style.opacity=0;
-    showMsg('Zyklus '+mem.cycles,(reason||'Die Welt hat sich zurückgesetzt.')+' Du stehst wieder am Strand. '+(lost?'Alles, was du gebaut hast, ist fort. ':'')+'Dein Rucksack ist leer – aber du erinnerst dich an alles.',[['Weiter',closeMsg]]);unlock('reset')},700)}
+    showMsg('Zyklus '+mem.cycles,(reason||'Die Welt hat sich zurückgesetzt.')+' Du stehst wieder am Strand. '+(lost?'Alles, was du gebaut hast, ist fort. ':'')+'Dein Rucksack ist leer – aber du erinnerst dich an alles.',[['Weiter',closeMsg]]);unlock('reset');if(aiOn){ai.task=null;paused=false}},700)}
 
 // ================= Bewegung & Spielschleife =================
 const knownFrac=()=>{let k=0,l=0;for(let i=0;i<W*H;i++)if(map[i]>=T.SAND){l++;if(known[i])k++}return k/l};
-let mmDirty=true;
+let mmDirty=true,kfT=0;
 function reveal(){const cx=tX(P.x),cy=tY(P.z),r=6;for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){if(i*i+j*j>r*r)continue;const x=cx+i,y=cy+j;if(x<0||y<0||x>=W||y>=H)continue;if(!known[y*W+x]){known[y*W+x]=1;mmDirty=true}}}
 const KEYMAP={KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
 addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA')return;const k=KEYMAP[e.code];if(k){keys[k]=1;e.preventDefault()}
   if(e.code==='KeyE'||e.code==='Space'||e.code==='Enter'){if(!paused){act();e.preventDefault()}}
   if(e.code==='KeyC'){$('ovCraft').classList.contains('on')?closeAll():(!paused||$('ovMem').classList.contains('on'))&&open('ovCraft')}
   if(e.code==='KeyM'){$('ovMem').classList.contains('on')?closeAll():(!paused||$('ovCraft').classList.contains('on'))&&open('ovMem')}
-  if(e.code==='KeyZ'&&!paused){sleeping?wake():sleep(false)}
+  if(e.code==='KeyZ'&&!paused&&!aiOn){sleeping?wake():sleep(false)}
+  if(e.code==='KeyK'&&!$('ovStart').classList.contains('on'))setAI(!aiOn);
+  if(aiOn&&/^Digit[1-4]$/.test(e.code))setSpeed([1,5,20,60][+e.code.slice(5)-1]);
   if(e.code==='Escape'&&!$('ovStart').classList.contains('on'))closeAll()});
 addEventListener('keyup',e=>{const k=KEYMAP[e.code];if(k)keys[k]=0});
 addEventListener('blur',()=>keys={});
@@ -390,20 +492,21 @@ function update(dt){
   if(P.health<=0){paused=true;doReset('Du bist vor Hunger, Durst oder Erschöpfung zusammengebrochen.');P.health=1;return}
   if(t>=CYCLE){paused=true;doReset();return}
   // Laufen
+  let moving=false;
+  if(aiOn){moving=aiStep(dt);if(moving)reveal()}else{
   let mx=(keys.right?1:0)-(keys.left?1:0),mz=(keys.down?1:0)-(keys.up?1:0);
   if((mx||mz)&&sleeping)wake();
-  let moving=false;
   if((mx||mz)&&!sleeping){const l=Math.hypot(mx,mz);mx/=l;mz/=l;const tt=tile(tX(P.x),tY(P.z));
     const s=3.2*(tt===T.SHAL?.55:1)*(P.energy<5?.5:1)*dt,nx=P.x+mx*s,nz=P.z+mz*s;
     const ok=(x,z)=>{const t1=tile(tX(x),tY(z));if(t1===T.DEEP)return false;
       for(const o of world.objs)if(BLOCK.includes(o.kind)&&Math.hypot(wx(o.x)-x,wz(o.y)-z)<.42&&Math.hypot(wx(o.x)-P.x,wz(o.y)-P.z)>=.42)return false;return true};
     if(ok(nx,nz)){P.x=nx;P.z=nz}else if(ok(nx,P.z))P.x=nx;else if(ok(P.x,nz))P.z=nz;
     const want=Math.atan2(mx,mz);let d=want-P.rot;d=Math.atan2(Math.sin(d),Math.cos(d));P.rot+=d*Math.min(1,dt*12);
-    P.phase+=dt*9;moving=true;reveal()}
+    P.phase+=dt*9;moving=true;reveal()}}
   const gy=Math.max(hgt(tX(P.x),tY(P.z)),-.3);P.y+=(gy-P.y)*Math.min(1,dt*12);
   // Animation
   const sw=moving?Math.sin(P.phase):0;legs[0].rotation.x=sw*.6;legs[1].rotation.x=-sw*.6;arms[0].rotation.x=-sw*.6;arms[1].rotation.x=sw*.6;
-  if(knownFrac()>.93)unlock('karte');
+  if(++kfT%120===0&&knownFrac()>.93)unlock('karte');
   if(performance.now()-lastSave>5000){lastSave=performance.now();save()}}
 const hour=()=>(6+t/CYCLE*24)%24,isNight=()=>{const h=hour();return h>=21||h<5};
 function daylight(){const h=hour();if(h>=7&&h<19)return 1;if(h>=5&&h<7)return(h-5)/2;if(h>=19&&h<21)return 1-(h-19)/2;return 0}
@@ -434,8 +537,8 @@ function hud(){const N=[['Essen',P.food,'#3fb57f'],['Wasser',P.water,'#5bc0eb'],
   $('bars').innerHTML=N.map(([l,v,c])=>`<div class="bar"><span>${l}</span><i><b style="width:${clamp(v,0,100).toFixed(0)}%;background:${v<20?'#ff3b3b':c}"></b></i></div>`).join('');
   $('cyc').textContent=mem.cycles;const hh=hour();$('clk').textContent=String(Math.floor(hh)).padStart(2,'0')+':'+String(Math.floor(hh%1*60)).padStart(2,'0');
   const rm=Math.max(0,CYCLE-t);$('rst').textContent=Math.floor(rm/60)+':'+String(Math.floor(rm%60)).padStart(2,'0');
-  const p=paused||rafting?null:(sleeping?'Aufwachen':promptFor(nearest()));
-  $('prompt').style.display=p?'block':'none';if(p)$('prompt').innerHTML='<kbd>E</kbd>'+esc(p);$('bAct').textContent=p?'E: '+p.split(' (')[0]:'E';
+  const p=aiOn?(rafting?'fährt aufs Meer hinaus':sleeping?'schläft':ai.task?ai.task.label:'überlegt, was sie tun möchte…'):paused||rafting?null:(sleeping?'Aufwachen':promptFor(nearest()));
+  $('prompt').style.display=p?'block':'none';if(p)$('prompt').innerHTML=aiOn?'<span style="color:#3ee6ff">KI:</span> '+esc(p):'<kbd>E</kbd>'+esc(p);$('bAct').textContent=p?'E: '+p.split(' (')[0]:'E';
   $('bSleep').innerHTML=sleeping?'Aufstehen <small>(Z)</small>':'Hinlegen <small>(Z)</small>';
   if(mmDirty)drawMM()}
 const mmx=$('mmc').getContext('2d');
@@ -451,10 +554,13 @@ newWorld();newPlayer();camPos.set(P.x,P.y+zoom*.85,P.z+zoom*.8);reveal();renderI
 $('startInfo').textContent=mem.cycles>1||Object.keys(mem.mems).length?('Du erinnerst dich: '+(mem.cycles-1)+' Zyklen erlebt, '+Object.keys(mem.mems).length+' von 12 Erinnerungen gesammelt.'):'';
 if(mem.cycles>1||Object.keys(mem.mems).length)$('bStart').textContent='Weiter (Zyklus '+mem.cycles+')';
 $('bStart').onclick=()=>{closeAll();toast('Sand unter dir. Meer um dich. Niemand sagt dir, was du tun sollst.')};
+$('bStartAI').onclick=()=>{closeAll();setAI(true);setSpeed(5)};
+$('bAI').onclick=()=>setAI(!aiOn);
+$('spd').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)setSpeed(+b.dataset.s)});
 $('bWipe').onclick=()=>{if($('bWipe').dataset.sure){mem=fresh();loadKnown();try{localStorage.removeItem(KEY)}catch(e){}newWorld();newPlayer();reveal();renderInv();mmDirty=true;$('startInfo').textContent='Alles vergessen.';$('bStart').textContent='Aufwachen';delete $('bWipe').dataset.sure;$('bWipe').textContent='Neu beginnen (alles vergessen)'}
   else{$('bWipe').dataset.sure=1;$('bWipe').textContent='Sicher? Nochmal klicken'}};
 let last=performance.now(),hudT=0;
-function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!paused)update(dt*TEST);render(now);hudT+=dt;if(hudT>.1){hudT=0;hud();drawMMPlayer()}requestAnimationFrame(loop)}
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!paused){let sim=dt*TEST*(aiOn?speed:1);while(sim>1e-6&&!paused){const st=Math.min(.05,sim);update(st);sim-=st}}render(now);hudT+=dt;if(hudT>.1){hudT=0;hud();drawMMPlayer()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 addEventListener('beforeunload',save);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(!paused&&!document.querySelector('.ov.on'))open('ovMem')}});
