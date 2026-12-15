@@ -66,6 +66,7 @@ textarea{width:100%;min-height:80px;font:16px Nunito;border-radius:10px;padding:
 #pad button{position:absolute;width:50px;height:50px;padding:0;font-size:20px}
 #act{display:none}
 .touch #pad{display:block}.touch #act{display:block}.touch #toasts{bottom:180px}.touch #inv{bottom:170px}.touch #prompt{bottom:230px}
+#quest{display:none;margin-top:6px;border-top:1px solid rgba(255,255,255,.15);padding-top:5px;font-size:12px;color:#ffd76a;max-width:210px;line-height:1.35}.reich #quest{display:block}#quest b{color:#fff}#quest .bar{height:4px;background:rgba(255,255,255,.15);border-radius:2px;margin-top:3px}#quest .bar i{display:block;height:100%;background:#ffd76a;border-radius:2px}
 #fj{display:none;font-size:12px;margin-top:5px;color:#ffb36b}#rs{display:none;margin-top:6px;border-top:1px solid rgba(255,255,255,.15);padding-top:5px;font-size:12px}.reich #rs{display:block}#rs .rt{font:600 14px Fredoka,Nunito,sans-serif;color:#ffd08a}#rs .re{opacity:.85}#rs .rr{display:flex;flex-wrap:wrap;gap:2px 8px;margin-top:3px}#rs .rr b{color:#ffd08a}
 #bReich{display:none}.reich #bReich{display:block}.tag{display:inline-block;background:#163d46;border-radius:8px;padding:2px 8px;margin:2px;font-size:13px}#rRes{display:flex;flex-wrap:wrap;gap:6px}#rRes .slot{height:auto;display:flex;flex-direction:column;gap:0}#rRes small{font-size:10px;opacity:.75}
 #fade{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity 1.4s;z-index:4}
@@ -79,7 +80,7 @@ textarea{width:100%;min-height:80px;font:16px Nunito;border-radius:10px;padding:
 <canvas id="c" aria-label="3D-Ansicht der Insel"></canvas>
 <div class="hud pan" id="tl">
   <div class="top"><span><span id="cycL">Zyklus</span> <b id="cyc">1</b></span><span><b id="clk">06:00</b></span><span><span id="rstL">Reset</span> <b id="rst">6:00</b></span></div>
-  <div id="bars"></div><div id="fj"></div><div id="rs"></div>
+  <div id="bars"></div><div id="fj"></div><div id="rs"></div><div id="quest"></div>
 </div>
 <div class="hud pan" id="mm"><canvas id="mmc" width="72" height="44"></canvas></div>
 <div class="hud pan" id="prompt"></div>
@@ -109,7 +110,7 @@ textarea{width:100%;min-height:80px;font:16px Nunito;border-radius:10px;padding:
   <p>Du bist ein Android auf einer einsamen Insel – nur Stock und Stein. Dein Ziel: reich werden und aus dem Nichts ein Königreich, ein Imperium bauen. Wie weit es geht, weiß niemand.</p>
   
   <p id="modeTxt"></p>
-  <div class="keys"><kbd>WASD / Pfeile</kbd><span>laufen</span><kbd>E / Leertaste</kbd><span>benutzen, aufheben, trinken, klettern</span><kbd>C</kbd><span>basteln und bauen</span><kbd>Z</kbd><span>hinlegen und schlafen</span><kbd>M</kbd><span>Erinnerungen</span><kbd>R</kbd><span>dein Reich</span><kbd>Mausrad</kbd><span>zoomen – ganz nah ran, um die Figuren zu sehen</span><kbd>K</kbd><span>KI übernehmen lassen – mit Zeitraffer (Tasten 1–4)</span></div>
+  <div class="keys"><kbd>WASD / Pfeile</kbd><span>laufen</span><kbd>Shift</kbd><span>sprinten</span><kbd>V</kbd><span>Vogelperspektive</span><kbd>E / Leertaste</kbd><span>benutzen, aufheben, trinken, klettern</span><kbd>C</kbd><span>basteln und bauen</span><kbd>Z</kbd><span>hinlegen und schlafen</span><kbd>M</kbd><span>Erinnerungen</span><kbd>R</kbd><span>dein Reich</span><kbd>Mausrad</kbd><span>zoomen – ganz nah ran, um die Figuren zu sehen</span><kbd>K</kbd><span>KI übernehmen lassen – mit Zeitraffer (Tasten 1–4)</span></div>
   <p id="startInfo"></p>
   <div class="grid"><button class="pri" id="bStart">Aufwachen</button><button class="pri" id="bStartAI" style="background:#3ee6ff;color:#06232a">Der KI zuschauen</button><button id="bWipe">Neu beginnen (alles vergessen)</button></div>
   <div class="grid" style="margin-top:8px"><button id="bNews">📰 Zeitung <small>(N)</small></button><button id="bCard">📷 Postkarte</button><button id="bTon">🔈 Ton aus</button></div>
@@ -736,7 +737,7 @@ function friendWork(F,dt){F.mv=false;if(F.cool>0){F.cool-=dt;F.working=false;ret
   F.working=!j.rest&&!j.follow;j.t=(j.t||0)+dt;if(j.t>=j.dur){F.working=false;F.job=null;F.cool=.4+R()*.8;if(j.done){j.done();friendXp(F,.1);
     if(R()<.06&&!QUIET&&fLv(F)>=1)toast('Der Fremde: '+pick(fLv(F)<2?['Arbeit. Gut. Piep.','Fertig! Piep.','Noch mehr?']:['Fertig! Was als Nächstes?','Ich arbeite gern mit dir.','Schon '+(F.made||0)+' Sachen geschafft. Piep!','Reden ist schön. Machen ist schöner.']),'ki')}}}
 function fantasyRender(now,dl){evoRender(now,dl);
-  scene.fog.near=40;scene.fog.far=110;
+  {const zf=Math.max(0,zoom-20)*2.2;scene.fog.near=40+zf;scene.fog.far=110+zf*2}
   const k=world.storm>0?clamp(Math.min(fx.stormAge||0,world.storm)/4,0,1):0;
   if(k>0){sun.intensity*=1-.75*k;hemi.intensity*=1-.45*k;scene.background.lerp(STORM,k*.8);scene.fog.color.copy(scene.background);scene.fog.near=40-28*k;scene.fog.far=110-70*k;
     if(R()<.006*k)fx.flash=now;if(fx.flash&&now-fx.flash<110)hemi.intensity+=2.4}
@@ -1071,10 +1072,11 @@ function citizens(dt,dl){const G=RG();world.cit=world.cit||[];const want=Math.mi
     if(d<.15){c.w-=dt;if(c.w<=0){const b=pick(bs);const tx=b.x+(R()-.5)*2.6,tz=b.z+(R()-.5)*2.6;if(onNB(c.x,c.z)===onNB(tx,tz)&&(tile(tX(tx),tY(tz))>=T.SAND||onNB(tx,tz)&&nbIsl(tx,tz)>.05)){c.tx=tx;c.tz=tz}c.w=1+R()*4}}
     else{const s=Math.min(d,.75*dt);c.x+=dx/d*s;c.z+=dz/d*s;c.g.rotation.y=Math.atan2(dx,dz);c.ph+=dt*9}
     poseHuman(c.g.userData.P,c.ph,d>=.15,0);c.g.position.set(c.x,Math.max(hAt(c.x,c.z),0),c.z)}}
-function fireworks(){const G=RG(),n=360,pos=new Float32Array(n*3),vel=[];const c=G.c;for(let i=0;i<n;i++){vel.push(new THREE.Vector3(R()-.5,R()-.5,R()-.5).normalize().multiplyScalar(3+R()*3))}
-  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));const cols=new Float32Array(n*3);for(let i=0;i<n;i++){const k=new THREE.Color().setHSL(Math.floor(i/90)*.23+R()*.05,1,.6);cols.set([k.r,k.g,k.b],i*3)}
-  geo.setAttribute('color',new THREE.BufferAttribute(cols,3));const pts=new THREE.Points(geo,new THREE.PointsMaterial({size:.25,vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
-  pts.position.set(wx(c.x),9,wz(c.y));pts.userData={vel,s:performance.now()};if(fx.fw)FX.remove(fx.fw);fx.fw=pts;FX.add(pts)}
+function fwBurst(x,y,z,hue){const n=140,pos=new Float32Array(n*3),vel=[],cols=new Float32Array(n*3);for(let i=0;i<n;i++){vel.push(new THREE.Vector3(R()-.5,R()-.5,R()-.5).normalize().multiplyScalar(2.5+R()*2.5));const k=new THREE.Color().setHSL((hue+R()*.08)%1,1,.6);cols.set([k.r,k.g,k.b],i*3)}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(cols,3));
+  const pts=new THREE.Points(geo,new THREE.PointsMaterial({size:.6,vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));pts.position.set(x,y,z);pts.userData={vel,s:performance.now()};FX.add(pts);(fx.fws||(fx.fws=[])).push(pts)}
+function fireworks(){const G=RG(),pts=reichTowns(G).map(q=>[wx(q.x),wz(q.y)]);pts.push([NBC.ox,NBC.oz],[NBC.ox+4,NBC.oz-3],[NBC.ox-3,NBC.oz+4]);let k=0;
+  for(let r=0;r<3;r++)for(const [x,z] of pts){const d=k++*260+R()*200;setTimeout(()=>{fwBurst(x+(R()-.5)*3,8+R()*5,z+(R()-.5)*3,R());if(R()<.4)sndBlip&&sndBlip()},d)}}
 let rDecorKey='',rDecor=null,rLines=[],rCars=[];M.isand=mat(0xe3cf96);M.igras=mat(0x5aa83f);M.strasse=new THREE.MeshStandardMaterial({color:0x44474d,roughness:.85,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,side:THREE.DoubleSide});M.weg=new THREE.MeshStandardMaterial({color:0xc2a477,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 M.lamp=new THREE.MeshStandardMaterial({color:0xffe2a0,emissive:0xffb347,emissiveIntensity:0});
 function pathStrip(P,ax,az,bx,bz,w,curve,road,line){const L=Math.hypot(bx-ax,bz-az);if(L<.6)return;const n=Math.max(2,Math.ceil(L/.35)),nx=-(bz-az)/L,nz=(bx-ax)/L;let prev=null;
@@ -1372,7 +1374,7 @@ function reichRender(now,dl){const dt=Math.min(.1,(now-(rLast||now))/1000)*(aiOn
     if(u.smoke)for(const sm of u.smoke)sm.S.forEach(m=>{const p=(now/2600+m.userData.o)%1;m.position.set(sm.x+p*.5,sm.y+p*1.4,sm.z);m.scale.setScalar(.6+p*2.2);m.material.opacity=.45*(1-p)});
     if(u.rocket&&G.launchAt){const p=(now-G.launchAt)/1000;const rk=u.rocket;if(p>0){rk.userData.fl.visible=true;rk.userData.fl.scale.y=1+Math.sin(now/40)*.3;rk.position.y=p<1.5?Math.sin(now/30)*.02:Math.pow(p-1.5,2)*3;
       if(p>12){rk.visible=false;G.launchAt=0;G.launched=true;chron('Die Rakete ist zwischen den Sternen verschwunden. Unten auf der Insel jubeln '+G.pop+' Einwohner.');save()}}}}
-  if(fx.fw){const p=(now-fx.fw.userData.s)/1000,a=fx.fw.geometry.attributes.position,v=fx.fw.userData.vel;if(p>4){FX.remove(fx.fw);fx.fw=null}else{for(let i=0;i<a.count;i++){a.setXYZ(i,v[i].x*p,v[i].y*p-p*p*1.2,v[i].z*p)}a.needsUpdate=true;fx.fw.material.opacity=1-p/4}}}
+  if(fx.fws&&fx.fws.length)fx.fws=fx.fws.filter(fw=>{const p=(now-fw.userData.s)/1000,a=fw.geometry.attributes.position,v=fw.userData.vel;if(p>3.5){FX.remove(fw);fw.geometry.dispose();fw.material.dispose();return false}for(let i=0;i<a.count;i++){a.setXYZ(i,v[i].x*p,v[i].y*p-p*p*1.2,v[i].z*p)}a.needsUpdate=true;fw.material.opacity=1-p/3.5;return true})}
 function reichHud(){const G=RG();if(!G)return;const e=eraInfo(G.era),c=reichCalc(),r=G.res,w=reichWealth();crown.visible=G.era>=5;
   $('rs').innerHTML=`<div class="rt"><b>${esc(e.title)}</b> von ${esc(G.name)}</div><div class="re">${esc(e.name)} · ${esc(wealthWord(w))}</div>`+
    `<div class="rr">${RES.filter(k=>k!=='Erz'&&k!=='Wissen'||r[k]>0||G.era>=5).map(k=>`<span>${k} <b>${fmt(r[k])}</b></span>`).join('')}<span>Einwohner <b>${G.pop}/${c.cap}</b></span><span>Stimmung <b>${moodWord(moodOf(G))}</b></span></div>`}
@@ -1506,6 +1508,32 @@ function evoCatchUp(sec){const E=world.evo;if(!E||sec<30)return;sec=Math.min(sec
   const msg='Die Insel hat ohne dich weitergelebt'+(days?': '+days+(days===1?' Tag ist':' Tage sind')+' vergangen.':'.')+(nn?' '+nn+(nn===1?' neue Tierart ist':' neue Tierarten sind')+' entstanden oder angekommen.':'')+(ne?' '+ne+(ne===1?' Art ist':' Arten sind')+' ausgestorben.':'')+(REICH?' '+RG().name+' hat jetzt '+RG().pop+' Einwohner und '+fmt(RG().res.Taler)+' Taler.':'')+' Was genau passiert ist, steht in der Chronik.';
   chron(msg.replace(' Was genau passiert ist, steht in der Chronik.',''));setTimeout(()=>showMsg('Während du weg warst …',msg,[['Nachsehen',closeMsg]]),400);save()}
 
+// ================= Aufträge =================
+const LH=(()=>{const a=-.55,ux=NB.cx+Math.cos(a)*NB.RX,uz=NB.cz+Math.sin(a)*NB.RZ,t0=.9/nbK(ux,uz);return{x:NB.cx+Math.cos(a)*NB.RX*t0,z:NB.cz+Math.sin(a)*NB.RZ*t0}})();
+const nbCount=()=>world.built.filter(b=>b.k==='Nachbarviertel').length;
+const QDEF={
+  speer:{me:1,t:()=>'Bastle einen Speer – im Bastelmenü (C): Stein + Stock',ok:()=>cnt('Speer')>0||!!mem.recipes.Speer,r:20},
+  bruecke:{me:1,t:G=>'Lauf über die Brücke in die Nachbarstadt '+(G.nbName||''),ok:()=>onNB(P.x,P.z),r:15},
+  feuer:{t:()=>'Bau eine Feuerstelle (3 Stöcke + 2 Steine)',ok:()=>world.built.some(b=>b.k==='Feuerstelle'),r:20},
+  leucht:{me:1,t:G=>'Besuch den Leuchtturm am Hafen von '+(G.nbName||'drüben'),ok:()=>Math.hypot(P.x-LH.x,P.z-LH.z)<2.6,r:25},
+  turm:{me:1,t:()=>'Schau dir dein Reich von oben an: drück V (Vogelperspektive)',ok:()=>zoom>40,r:10},
+  nb:{s:G=>nbCount()+2,t:(G,q)=>'Lass '+q.n+' Nachbarviertel bauen',v:()=>nbCount()},
+  pop:{s:G=>G.pop+8+G.era*2,t:(G,q)=>'Erreiche '+q.n+' Einwohner',v:G=>G.pop},
+  holz:{s:G=>Math.ceil((G.res.Holz+40+G.era*25)/10)*10,t:(G,q)=>'Hab '+q.n+' Holz im Lager',v:G=>Math.floor(G.res.Holz)},
+  taler:{s:G=>Math.ceil((G.res.Taler+120+G.era*90)/50)*50,t:(G,q)=>'Spar '+q.n+' Taler',v:G=>Math.floor(G.res.Taler)},
+  era:{s:G=>G.era+1,t:(G,q)=>'Erreiche das nächste Zeitalter: '+eraInfo(q.n).name,v:G=>G.era}};
+const QSEQ=['speer','bruecke','nb','feuer','pop','leucht','turm','holz','era'],QLOOP=['nb','pop','taler','holz','era'];
+function questNext(G){const i=(G.qi||0);let id=i<QSEQ.length?QSEQ[i]:QLOOP[(i-QSEQ.length)%QLOOP.length];G.qi=i+1;const d=QDEF[id];
+  if(d.me&&aiOn)return questNext(G);if(d.ok&&d.ok(G))return questNext(G);G.quest={id,n:d.s?d.s(G):0,v0:d.v?d.v(G):0}}
+function questTick(){if(!REICH||!world||!world.reich||QUIET)return;const G=RG();if(!G.quest)questNext(G);let q=G.quest,d=QDEF[q.id];
+  if(d.me&&aiOn){questNext(G);q=G.quest;d=QDEF[q.id]}
+  const v=d.v?d.v(G):0,done=d.ok?d.ok(G):v>=q.n;
+  if(done){const rw=d.r||Math.round(25+G.era*20);reichAdd('Taler',rw,1);G.ruhm=(G.ruhm||0)+1;G.qDone=(G.qDone||0)+1;toast('🎯 Auftrag erfüllt: '+d.t(G,q)+'! +'+rw+' Taler','mem');
+    fwBurst(P.x,P.y+4,P.z,R());if(typeof sndBlip==='function')sndBlip();questNext(G);save();q=G.quest;d=QDEF[q.id]}
+  const vv=d.v?d.v(G):0,pr=d.v?clamp((vv-q.v0)/Math.max(1,q.n-q.v0),0,1):0;
+  $('quest').innerHTML='🎯 <b>Auftrag '+((G.qDone||0)+1)+':</b> '+esc(d.t(G,q))+(d.v?' <span style="opacity:.8">('+fmt(vv)+'/'+fmt(q.n)+')</span><div class="bar"><i style="width:'+Math.round(pr*100)+'%"></i></div>':'')+'<div style="opacity:.7;font-size:11px">Belohnung: '+(d.r||Math.round(25+G.era*20))+' Taler</div>'}
+setInterval(()=>{try{questTick()}catch(e){console.warn(e)}},700);
+
 // ================= Basteln =================
 let sel=[];
 function renderCraft(){const ks=Object.keys(P.inv);
@@ -1548,7 +1576,7 @@ const closeMsg=()=>closeAll();
 function renderMems(){const n=Object.keys(mem.mems).length;$('memSum').textContent=n+' von '+MEMS.length+' Erinnerungen · '+(FREE?'Tag '+day:mem.cycles+' Zyklen erlebt')+' · Klettern '+Math.round(mem.skills.klettern*100)+' · Fischen '+Math.round(mem.skills.fischen*100)+' · Insel bekannt '+Math.round(knownFrac()*100)+'%';
   $('memList').innerHTML=MEMS.map(([id,t,d])=>`<li class="${mem.mems[id]?'':'no'}"><b>${mem.mems[id]?esc(t):'???'}</b>${esc(d)}${mem.mems[id]?' <small>('+(FREE?'Tag ':'Zyklus ')+mem.mems[id]+')</small>':''}</li>`).join('');
   $('chron').innerHTML=FREE?zooHtml()+'<h3>Chronik deiner Insel</h3>'+((mem.chronik||[]).slice(-40).reverse().map(c=>`<div class="rec"><span><b>Tag ${c.d}</b> · ${esc(c.x)}</span></div>`).join('')||'<p>Noch ist nichts passiert.</p>'):''}
-$('zIn').onclick=()=>{zoom=clamp(zoom-(zoom<8?1:2.4),2.5,26)};$('zOut').onclick=()=>{zoom=clamp(zoom+(zoom<8?1:2.4),2.5,26)};
+const ZMAX=64,zStep=z=>z<8?1:z<26?2.4:6;$('zIn').onclick=()=>{zoom=clamp(zoom-zStep(zoom-.1),2.5,ZMAX)};$('zOut').onclick=()=>{zoom=clamp(zoom+zStep(zoom),2.5,ZMAX)};
 $('bReich').onclick=()=>open('ovReich');$('bClose3').onclick=closeAll;$('bSell').onclick=()=>{const g=reichSell();toast(g?'Verkauft! +'+g+' Taler.':'Nichts übrig, das sich zu verkaufen lohnt.');save();renderReich()};
 $('rBuild').addEventListener('click',e=>{const b=e.target.closest('[data-rb]');if(!b)return;if(reichBuild(b.dataset.rb))toast('Gebaut: '+b.dataset.rb.replace('W:','Wunder ')+'!','mem');renderReich()});
 $('bCraft').onclick=()=>open('ovCraft');$('bMem').onclick=()=>open('ovMem');$('bClose1').onclick=closeAll;$('bClose2').onclick=closeAll;
@@ -1564,9 +1592,10 @@ function doReset(reason){save();const lost=world.built.length;mem.cycles++;save(
 const knownFrac=()=>{let k=0,l=0;for(let i=0;i<W*H;i++)if(map[i]>=T.SAND){l++;if(known[i])k++}return k/l};
 let mmDirty=true,kfT=0;
 function reveal(){const cx=tX(P.x),cy=tY(P.z),r=6;for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){if(i*i+j*j>r*r)continue;const x=cx+i,y=cy+j;if(x<0||y<0||x>=W||y>=H)continue;if(!known[y*W+x]){known[y*W+x]=1;mmDirty=true}}}
-const KEYMAP={KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
+const KEYMAP={ShiftLeft:'sprint',ShiftRight:'sprint',KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
 addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA')return;const k=KEYMAP[e.code];if(k){keys[k]=1;e.preventDefault()}
   if(e.code==='KeyE'||e.code==='Space'||e.code==='Enter'){if(!paused){act();e.preventDefault()}}
+  if(e.code==='KeyV'){zoom=zoom>30?13:56}
   if(e.code==='KeyC'){$('ovCraft').classList.contains('on')?closeAll():(!paused||$('ovMem').classList.contains('on'))&&open('ovCraft')}
   if(e.code==='KeyM'){$('ovMem').classList.contains('on')?closeAll():(!paused||$('ovCraft').classList.contains('on'))&&open('ovMem')}
   if(e.code==='KeyR'&&REICH){$('ovReich').classList.contains('on')?closeAll():(!paused||$('ovMem').classList.contains('on')||$('ovCraft').classList.contains('on'))&&open('ovReich')}
@@ -1577,7 +1606,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA')return;const k=K
   if(e.code==='Escape'){if($('ovStart').classList.contains('on')){if(menuOpen)closeAll()}else if(document.querySelector('.ov.on'))closeAll();else openMenu()}});
 addEventListener('keyup',e=>{const k=KEYMAP[e.code];if(k)keys[k]=0});
 addEventListener('blur',()=>keys={});
-addEventListener('wheel',e=>{zoom=clamp(zoom+Math.sign(e.deltaY)*(zoom<8?.6:1.2),2.5,26)},{passive:true});
+addEventListener('wheel',e=>{zoom=clamp(zoom+Math.sign(e.deltaY)*(zoom<8?.6:zoom<26?1.2:3),2.5,ZMAX)},{passive:true});
 for(const b of document.querySelectorAll('#pad button')){const k=b.dataset.k;b.addEventListener('pointerdown',e=>{keys[k]=1;b.setPointerCapture(e.pointerId)});
   for(const ev of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>keys[k]=0)}
 addEventListener('touchstart',()=>{document.body.classList.add('touch');$('bAct').style.display='block'},{once:true,passive:true});
@@ -1602,7 +1631,7 @@ function update(dt){
   let mx=(keys.right?1:0)-(keys.left?1:0),mz=(keys.down?1:0)-(keys.up?1:0);
   if((mx||mz)&&sleeping)wake();
   if((mx||mz)&&!sleeping){const l=Math.hypot(mx,mz);mx/=l;mz/=l;const tt=tile(tX(P.x),tY(P.z));
-    const s=3.2*(tt===T.SHAL?.55:1)*(P.energy<5?.5:1)*dt,nx=P.x+mx*s,nz=P.z+mz*s;
+    const spr=keys.sprint&&P.energy>8?1.9:1;if(spr>1)P.energy=Math.max(0,P.energy-dt*.6);const s=3.2*spr*(tt===T.SHAL?.55:1)*(P.energy<5?.5:1)*dt,nx=P.x+mx*s,nz=P.z+mz*s;
     const ok=(x,z)=>{if(nbH(x,z)>-.03)return true;const t1=tile(tX(x),tY(z));if(t1===T.DEEP)return false;
       for(const o of world.objs)if(BLOCK.includes(o.kind)&&Math.hypot(wx(o.x)-x,wz(o.y)-z)<.42&&Math.hypot(wx(o.x)-P.x,wz(o.y)-P.z)>=.42)return false;return true};
     if(ok(nx,nz)){P.x=nx;P.z=nz}else if(ok(nx,P.z))P.x=nx;else if(ok(P.x,nz))P.z=nz;
