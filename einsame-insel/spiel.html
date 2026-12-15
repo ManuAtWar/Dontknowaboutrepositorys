@@ -162,10 +162,12 @@ function hAt0(px,pz){const fx=px+W/2-.5,fz=pz+H/2-.5,ix=Math.floor(fx),iz=Math.f
 
 // ---------- Nachbarinsel mit Brücke ----------
 const NB=(()=>{let bx=0,by=H>>1;for(let y=(H>>1)-5;y<=(H>>1)+5;y++)for(let x=W-1;x>0;x--)if(tile(x,y)>=T.SAND){if(x>bx){bx=x;by=y}break}
-  const ax=bx-W/2+.2,az=by-H/2+.5,R=7.5,cx=ax+7.5+R,cz=az,ex=cx-R+1.6;return{bx,by,ax,az,R,cx,cz,ex}})();
-const nbIsl=(x,z)=>{const d=Math.hypot(x-NB.cx,(z-NB.cz)*1.08),k=d/NB.R;return .62*(1-k*k)-.08+Math.sin(x*1.3)*Math.cos(z*1.1)*.04*(1-k)};
+  const ax=bx-W/2+.2,az=by-H/2+.5,RX=16,RZ=12.5,cx=ax+6.5+RX*.84,cz=az;return{bx,by,ax,az,RX,RZ,R:RX,cx,cz,ex:0}})();
+const nbK=(x,z)=>{const dx=(x-NB.cx)/NB.RX,dz=(z-NB.cz)/NB.RZ,a=Math.atan2(dz,dx);return Math.hypot(dx,dz)/(1+.06*Math.sin(3*a+.5)+.04*Math.sin(5*a+2))};
+const nbIsl=(x,z)=>{const k=nbK(x,z),k2=k*k;return .55*(1-k2*k2)-.08+Math.sin(x*1.3)*Math.cos(z*1.1)*.03*Math.max(0,1-k)};
+{let x=NB.cx-NB.RX*1.3;while(nbIsl(x,NB.cz)<.12&&x<NB.cx)x+=.05;NB.ex=x+.5}
 const nbBrH=u=>{const h0=hAt0(NB.ax,NB.az),h1=nbIsl(NB.ex,NB.cz);return Math.max(h0,.08)*(1-u)+Math.max(h1,.12)*u+Math.sin(u*Math.PI)*.55};
-function nbH(x,z){let h=-9;if(Math.abs(x-NB.cx)<NB.R+1&&Math.abs(z-NB.cz)<NB.R+1)h=nbIsl(x,z);
+function nbH(x,z){let h=-9;if(Math.abs(x-NB.cx)<NB.RX*1.3&&Math.abs(z-NB.cz)<NB.RZ*1.3)h=nbIsl(x,z);
   if(x>NB.ax-.3&&x<NB.ex+.3&&Math.abs(z-NB.az)<.62){const u=clamp((x-NB.ax)/(NB.ex-NB.ax),0,1);h=Math.max(h,nbBrH(u)+.12)}return h}
 function hAt(px,pz){const h=hAt0(px,pz);return px>NB.ax-.5?Math.max(h,nbH(px,pz)):h}
 const onNB=(x,z)=>x>NB.ax+.2&&nbH(x,z)>-.03;
@@ -265,18 +267,23 @@ const foam=(()=>{const g=new THREE.PlaneGeometry(W+6,H+6,(W+6)*4,(H+6)*4);g.rota
   Object.defineProperty(mat,'opacity',{get(){return mat.uniforms.uO.value},set(v){if(mat.uniforms)mat.uniforms.uO.value=v}});
   const im=new THREE.Mesh(g,mat);im.position.y=-.045;im.renderOrder=3;scene.add(im);return im})();
 // Nachbarinsel: Gelände, Strand, Schaum, Bäume
-{const S=NB.R*2+4,g=new THREE.PlaneGeometry(S,S,60,60);g.rotateX(-Math.PI/2);const pos=g.attributes.position,col=new Float32Array(pos.count*3),c=new THREE.Color();
-  const cS=new THREE.Color(0xe6d29a),cG=new THREE.Color(0x5fae45),cG2=new THREE.Color(0x4a9a3c),cW=new THREE.Color(0x1d5560);
+{const g=new THREE.PlaneGeometry(NB.RX*2.6,NB.RZ*2.6,120,96);g.rotateX(-Math.PI/2);const pos=g.attributes.position,col=new Float32Array(pos.count*3),c=new THREE.Color();
+  const cS=new THREE.Color(0xe6d29a),cG=new THREE.Color(0x5fae45),cG2=new THREE.Color(0x4a9a3c),cW=new THREE.Color(0x1d5560),cF=new THREE.Color(0xdcefe8);
   for(let k=0;k<pos.count;k++){const x=pos.getX(k)+NB.cx,z=pos.getZ(k)+NB.cz,h=Math.max(nbIsl(x,z),-1.3);pos.setY(k,h);
-    if(h<-.02)c.copy(cS).lerp(cW,clamp((-h-.05)*1.6,0,1));else if(h<.12)c.copy(cS);else c.copy(cS).lerp(Math.sin(x*2.1+z*1.7)>0?cG:cG2,clamp((h-.12)/.1,0,1));col.set([c.r,c.g,c.b],k*3)}
+    if(h<-.02){c.copy(cS).lerp(cW,clamp((-h-.05)*1.6,0,1));if(h>-.16)c.lerp(cF,.45*(1-Math.abs(h+.08)/.08))}else if(h<.12)c.copy(cS);else c.copy(cS).lerp(Math.sin(x*2.1+z*1.7)>0?cG:cG2,clamp((h-.12)/.1,0,1));col.set([c.r,c.g,c.b],k*3)}
   g.setAttribute('color',new THREE.BufferAttribute(col,3));g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92}));m.position.set(NB.cx,0,NB.cz);m.receiveShadow=true;scene.add(m);
-  const fr=new THREE.Mesh(new THREE.RingGeometry(NB.R*.93,NB.R*1.08,48),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.45,depthWrite:false}));fr.rotation.x=-Math.PI/2;fr.scale.set(1,1/1.08,1);fr.position.set(NB.cx,-.045,NB.cz);fr.renderOrder=3;scene.add(fr);
   const tm=new THREE.MeshStandardMaterial({color:0x2f8f3a,flatShading:true,roughness:.8}),st=new THREE.MeshStandardMaterial({color:0x8b5a2b});
-  for(let k=0;k<26;k++){const a=k/26*Math.PI*2+Math.sin(k)*.2,d=NB.R-1.6+Math.sin(k*3.7)*.5,x=NB.cx+Math.cos(a)*d,z=NB.cz+Math.sin(a)*d/1.08;if(Math.abs(z-NB.cz)<1.4&&x<NB.cx)continue;const h=nbIsl(x,z);if(h<.1)continue;
+  for(let k=0;k<90;k++){const a=k/90*Math.PI*2+Math.sin(k*7.1)*.03,ca=Math.cos(a),sa=Math.sin(a);if(Math.abs(sa)<.13&&(ca<0||ca>0))continue;const kk=.86+Math.sin(k*3.7)*.035,ux=NB.cx+ca*NB.RX,uz=NB.cz+sa*NB.RZ,t0=kk/nbK(ux,uz),x=NB.cx+ca*NB.RX*t0,z=NB.cz+sa*NB.RZ*t0;const h=nbIsl(x,z);if(h<.1)continue;
     const t=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,.7,6),st);t.position.set(x,h+.35,z);const l=new THREE.Mesh(new THREE.IcosahedronGeometry(.45+Math.abs(Math.sin(k*5))*.2,0),tm);l.position.set(x,h+.95,z);t.castShadow=l.castShadow=true;scene.add(t,l)}}
 // Bauplätze auf der Nachbarinsel – die Stadt wächst von der Brücke aus
-const NB_LOTS=(()=>{const L=[];for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const x=NB.cx+i*2.05,z=NB.cz+j*2.05;if(Math.hypot(x-NB.cx,(z-NB.cz)*1.08)>NB.R-2.4)continue;if(Math.hypot(x-NB.cx,z-NB.cz)<1.6)continue;if(Math.abs(z-NB.cz)<.9)continue;L.push({x,z})}
-  return L.sort((a,b)=>Math.hypot(a.x-NB.ex,a.z-NB.cz)-Math.hypot(b.x-NB.ex,b.z-NB.cz))})();
+const NBC=(()=>{const C=1.4,ox=NB.cx-1.5,oz=NB.cz,cells=[],streets=[];
+  for(let j=-12;j<=12;j++)for(let i=-14;i<=14;i++){if(i%3===0||j%3===0)continue;if(Math.abs(i)<=1&&Math.abs(j)<=1)continue;const x=ox+i*C,z=oz+j*C;if(nbK(x,z)>.78)continue;
+    const jm=((j%3)+3)%3;cells.push({x,z,i,j,rot:jm===1?Math.PI:0,d:Math.hypot(i,j*1.15)})}
+  cells.sort((a,b)=>a.d-b.d);
+  const run=(f,n)=>{let st=null;for(let t=-n;t<=n+.001;t+=.25){const [x,z]=f(t),in_=nbK(x,z)<.82;if(in_&&!st)st=[x,z];if((!in_||t>n-.1)&&st){const [px,pz]=in_?[x,z]:f(t-.25);if(Math.hypot(px-st[0],pz-st[1])>.8)streets.push([st[0],st[1],px,pz]);st=null}}};
+  for(let j=-12;j<=12;j+=3)if(j)run(t=>[ox+t*C,oz+j*C],14);for(let i=-12;i<=12;i+=3)run(t=>[ox+i*C,oz+t*C],12);
+  let xE=ox;while(nbIsl(xE+.1,oz)>.08)xE+=.1;
+  return{C,ox,oz,xE,streets,core:cells.filter(c=>c.d<5.6),lots:cells.filter(c=>c.d>=5.6)}})();
 
 // Wolken
 const clouds=[];{const cm=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true,emissive:0x8899aa,emissiveIntensity:.25,transparent:true,opacity:.92});
@@ -842,8 +849,8 @@ function reichFound(){const G=RG(),TS=reichTowns(G);if(G.era<2||TS.length>=7)ret
     if(g<30)continue;const sc=Math.min(md,20)+g*.25+R();if(sc>bs){bs=sc;best={x,y}}}
   if(!best){G.towns.full=1;return}const nm=TOWN_N.find(q=>!TS.some(t=>t.n===q))||('Neudorf '+TS.length);TS.push({x:best.x,y:best.y,n:nm});rOcc.add(best.y*W+best.x);rDecorKey='';
   chron('Siedler ziehen weiter: am anderen Ende der Insel entsteht das neue Dorf '+nm+'.');if(!QUIET&&!aiOn)toast('Neues Dorf gegründet: '+nm)}
-function nbSpot(){const used=world.built.filter(b=>b.k==='Nachbarviertel');const lot=NB_LOTS.find(l=>!used.some(b=>Math.hypot(b.x-l.x,b.z-l.z)<.8));if(!lot)return null;
-  return{x:NB.bx,y:NB.by,s:1,wx:lot.x,wz:lot.z,rot:Math.atan2(NB.cx-lot.x,NB.cz-lot.z)+Math.PI,tx:NB.bx,ty:NB.by,noOcc:1}}
+function nbSpot(){const used=world.built.filter(b=>b.k==='Nachbarviertel');const lot=NBC.lots.find(l=>!used.some(b=>Math.hypot(b.x-l.x,b.z-l.z)<.8));if(!lot)return null;
+  return{x:NB.bx,y:NB.by,s:1,wx:lot.x,wz:lot.z,rot:lot.rot,tx:NB.bx,ty:NB.by,noOcc:1}}
 function reichSpot(k,def){if(def.t==='nb')return nbSpot();reichFound();const s=def.s||1,t=def.t||'land',TS=reichTowns();let C=RG().c,best=null,bd=1e9;
   if(TS.length>1&&!k.startsWith('W:')&&!CAP_K.has(k)&&t!=='ring'){let bl=1e9;for(const q of TS){const l=townLoad(q)*(q===TS[0]?1.5:1)+R()*2.5;if(l<bl){bl=l;C=q}}}
   const blocked=(x,y)=>BLOCKSET.has(y*W+x)||world.objs.some(o=>o.x===x&&o.y===y&&(['quelle','hoehle','flasche'].includes(o.kind)))||world.built.some(b=>!rbDef(b.k)&&tX(b.x)===x&&tY(b.z)===y);
@@ -871,6 +878,7 @@ const fmt=n=>n>=1e6?(n/1e6).toFixed(1).replace('.',',')+' Mio.':n>=1e4?Math.roun
 function reichCalc(){const G=RG(),cnt={};for(const b of world.built)if(rbDef(b.k))cnt[b.k]=(cnt[b.k]||0)+1;
   let cap=0,jobs=0,ruhm=G.ruhm,boost=G.kanzler?1.1:1;const prod={};
   for(const [k,n] of Object.entries(cnt)){const d=rbDef(k);cap+=(d.cap||0)*n;jobs+=(d.jobs||0)*n;ruhm+=(d.ruhm||0)*n;if(d.boost)boost*=Math.pow(d.boost,n)}
+  cap+=Math.min(60,8+G.era*4);
   const emp=jobs?Math.min(1,(G.pop+1)/jobs):1;
   for(const [k,n] of Object.entries(cnt)){const d=rbDef(k);if(d.p)for(const [r,v] of Object.entries(d.p))prod[r]=(prod[r]||0)+v*n*emp*boost}
   if(G.zucht)prod.Nahrung=(prod.Nahrung||0)+4;
@@ -1074,6 +1082,13 @@ function pathStrip(P,ax,az,bx,bz,w,curve,road,line){const L=Math.hypot(bx-ax,bz-
     if(br&&!road){prev=null;continue}const h=br?.42:h0+.035;if(br&&i%4===0)BRP.push([x,z]);if(line)line.push([x,h,z]);
     const cur=[x+nx*w,h,z+nz*w,x-nx*w,h,z-nz*w];if(prev)P.push(...prev.slice(0,3),...cur.slice(0,3),...prev.slice(3),...prev.slice(3),...cur.slice(0,3),...cur.slice(3));prev=cur}}
 let BRP=[];
+// Viele kleine statische Teile zu wenigen großen Meshes zusammenfassen (weniger Draw-Calls)
+function mergeStatic(parent,list){const by=new Map();parent.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(parent.matrixWorld).invert(),mt=new THREE.Matrix4();
+  for(const o of list)o.traverse(m=>{if(!m.isMesh||m.material.transparent)return;const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();mt.multiplyMatrices(inv,m.matrixWorld);g.applyMatrix4(mt);if(!g.attributes.normal)g.computeVertexNormals();
+    const k=m.material.uuid;if(!by.has(k))by.set(k,{m:m.material,p:[],n:[],sh:m.castShadow});const e=by.get(k);e.p.push(g.attributes.position.array);e.n.push(g.attributes.normal.array)});
+  const keep=[];for(const o of list){let t=false;o.traverse(m=>{if(m.isMesh&&m.material.transparent)t=true});if(!t)parent.remove(o)}
+  for(const e of by.values()){let len=0;for(const a of e.p)len+=a.length;const P=new Float32Array(len),N=new Float32Array(len);let off=0;e.p.forEach((a,i)=>{P.set(a,off);N.set(e.n[i],off);off+=a.length});
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.computeBoundingSphere();const mm=new THREE.Mesh(g,e.m);mm.castShadow=e.sh;mm.receiveShadow=true;parent.add(mm)}}const NBT={t:new THREE.CylinderGeometry(.06,.09,.6,6),c:new THREE.IcosahedronGeometry(.36,0)};NBT.t.userData.keep=NBT.c.userData.keep=1;M.segel=new THREE.MeshStandardMaterial({color:0xf7f3ea,side:THREE.DoubleSide});
 const DG={post:new THREE.CylinderGeometry(.025,.035,.9,5),bulb:new THREE.SphereGeometry(.08,8,6),pole:new THREE.CylinderGeometry(.03,.04,1.5,5),arm:new THREE.BoxGeometry(.5,.04,.04),pil:new THREE.CylinderGeometry(.09,.12,1.6,6)};for(const g of Object.values(DG))g.userData.keep=1;
 M.kuppel=new THREE.MeshStandardMaterial({color:0x9fe8ff,transparent:true,opacity:.35,roughness:.05,metalness:.2,emissive:0x2a8fb0,emissiveIntensity:0,depthWrite:false});M.fusion=new THREE.MeshStandardMaterial({color:0xaee9ff,emissive:0x5fd8ff,emissiveIntensity:1.5});M.ubahn=new THREE.MeshStandardMaterial({color:0x2266cc,emissive:0x2a6fe0,emissiveIntensity:.8});M.tram=mat(0xf2c230);M.schiene=new THREE.MeshStandardMaterial({color:0x8d969e,metalness:.5,roughness:.4,side:THREE.DoubleSide});let rSpin=[],rBub=[],rPulse=null;
 M.pflaster=new THREE.MeshStandardMaterial({color:0x9c958a,roughness:.95,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,side:THREE.DoubleSide});
@@ -1108,7 +1123,6 @@ function reichDecor(){const G=RG();if(!G)return;const TS=reichTowns(G),bs=world.
       const dx=(ix-t0.x)/bd,dz=(iz-t0.z)/bd,ex=ix-dx*4.6,ez=iz-dz*4.6;const ln=[];pathStrip(PR,t0.x,t0.z,ex,ez,.62,0,true,ln);pathStrip(PR,ex,ez,ix-dx*.5,iz-dz*.5,.62,0,true,ln);if(ln.length>4){rLines.push(ln);tLines.push(ln)}}
     if((G.islesN||0)<NI){chron(NI===1?'Eine Brücke führt jetzt hinaus aufs Meer – zu einer neuen Insel mit eigener Stadt.':'Noch eine Insel ist mit einer Brücke ans Reich angeschlossen. Jetzt sind es '+(NI+1)+' Inseln.');G.islesN=NI}}
   for(const [x,z] of BRP)rDecor.add(mesh(DG.pil,M.stein,x,-.4,z));
-  for(const [arr,m] of[[P,M.weg],[PS,M.pflaster],[PR,M.strasse]])if(arr.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));g.computeVertexNormals();const o=new THREE.Mesh(g,m);o.receiveShadow=true;rDecor.add(o)}
   // Stadthäuser entlang der Straßen
   const fill=[];if(E>=5&&HS){const per=Math.min(16,(E-4)*3);
     tw.forEach((q,ti)=>{let n=0;const rr=mulberry(ti*991+E);for(const r of rings)for(let k=0;k<60&&n<per;k++){const a=rr()*Math.PI*2,side=rr()<.5?-1.05:1.05,x=q.x+Math.cos(a)*(r+side),z=q.z+Math.sin(a)*(r+side);
@@ -1143,18 +1157,48 @@ function reichDecor(){const G=RG();if(!G)return;const TS=reichTowns(G),bs=world.
         for(const sd of[-1,1])for(let k=-6;k<=6;k++){if(!k)continue;const j=clamp(i+k*2,0,N);C2.push(x,y+2.5,NB.az+sd*.62,pts[j][0],pts[j][1]+.05,NB.az+sd*.62)}}
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(C2,3));rDecor.add(new THREE.LineSegments(g,M.draht));for(let i=0;i<=N;i+=6)rDecor.add(mesh(DG.pil,M.stein,pts[i][0],pts[i][1]-.8,NB.az));
       for(let i=3;i<N;i+=6){const l=mesh(DG.bulb,M.lamp,pts[i][0],pts[i][1]+.75,NB.az-.6);l.castShadow=false;rDecor.add(l,mesh(DG.post,M.metall,pts[i][0],pts[i][1]+.3,NB.az-.6))}}
-    // Dorfplatz der Nachbarstadt
-    const ph=nbIsl(NB.cx,NB.cz);rDecor.add(mesh(new THREE.CylinderGeometry(1.4,1.5,.2,24),PF?M.pflaster:M.stein,NB.cx,ph+.02,NB.cz),mesh(new THREE.CylinderGeometry(.32,.35,.4,12),M.fels2,NB.cx,ph+.3,NB.cz),mesh(new THREE.CylinderGeometry(.26,.26,.42,12),M.quelle,NB.cx,ph+.31,NB.cz));
-    const fg=new THREE.Group();fg.position.set(NB.cx+1,ph,NB.cz-.9);flag(fg,0,0,1.3);rDecor.add(fg);(rDecor.userData.flags||(rDecor.userData.flags=[])).push(...(fg.userData.flags||[]));
-    // Startdorf (gehört von Anfang an zum Reich)
-    for(const [ox,oz,bg] of[[1.2,2.3,0],[-1.6,2.6,1],[2.6,-2.4,0]]){const x=NB.cx+ox,z=NB.cz+oz,hg=new THREE.Group();hg.position.set(x,nbIsl(x,z),z);hg.rotation.y=Math.atan2(NB.cx-x,NB.cz-z);hg.scale.setScalar(1.1);if(!styledHouse(hg,bg,HS,77+ox*10))house(hg,.75,.75,.5,M.lehm,M.stroh);rDecor.add(hg)}
-    // Wege und Straße auf der Insel
-    const WP=[],wm=RD?PR:PF?PS:P;pathStrip(wm,NB.ex-.2,NB.cz,NB.cx-1.3,NB.cz,RD?.62:.5,0,false);
-    for(const b of bs)if(b.k==='Nachbarviertel')pathStrip(wm,NB.cx,NB.cz,b.x,b.z,RD?.32:.26,.05);
-    if(RD){const ln=[];for(const p2 of pts)ln.push([p2[0],p2[1]+.08,p2[2]]);let t0=tw[0],bd=1e9;for(const q of tw){const d=Math.hypot(q.x-NB.ax,q.z-NB.az);if(d<bd){bd=d;t0=q}}const l2=[];pathStrip(PR,t0.x,t0.z,NB.ax-.1,NB.az,.62,0,false,l2);rLines.push([...l2,...ln]);tLines.push([...l2,...ln])}
+    // ===== Die Nachbarstadt: Straßenraster, Häuser, Rathaus, Kirche, Markt, Park, Hafen =====
+    const wm=RD?PR:PF?PS:P,C=NBC.C,ox=NBC.ox,oz=NBC.oz,ph=nbIsl(ox,oz),xE=NBC.xE;const c0=rDecor.children.length;
+    const tree=(x,z,s=1)=>{const h=nbIsl(x,z);rDecor.add(mesh(NBT.t,M.holz,x,h+.3*s,z),mesh(NBT.c,M.laub,x,h+.8*s,z))};
+    // Hauptallee von der Brücke bis zum Hafen, dann das Raster
+    const av=[];pathStrip(wm,NB.ex-.3,oz,xE+.2,oz,RD?.6:.48,0,false,av);
+    for(const st2 of NBC.streets){const ln=[];pathStrip(wm,st2[0],st2[1],st2[2],st2[3],RD?.36:.28,0,false,ln);if(RD&&ln.length>10&&(Math.abs(st2[0]-ox)<.1||Math.abs(st2[1]-oz)>4))rLines.push(ln)}
+    // Marktplatz mit Brunnen und Fahne
+    rDecor.add(mesh(new THREE.CylinderGeometry(2.05,2.15,.2,28),PF?M.pflaster:M.stein,ox,ph+.03,oz),mesh(new THREE.CylinderGeometry(.5,.55,.35,14),M.fels2,ox,ph+.25,oz),mesh(new THREE.CylinderGeometry(.42,.42,.37,14),M.quelle,ox,ph+.27,oz),mesh(new THREE.CylinderGeometry(.06,.08,.7,6),M.fels2,ox,ph+.55,oz));
+    {const fg=new THREE.Group();fg.position.set(ox+1.2,ph,oz-1.2);flag(fg,0,0,1.6);rDecor.add(fg);(rDecor.userData.flags||(rDecor.userData.flags=[])).push(...(fg.userData.flags||[]))}
+    // Rathaus (Nordost vom Platz)
+    {const x=ox+C,z=oz-C,g=new THREE.Group();g.position.set(x,nbIsl(x,z),z);
+      if(E<3){house(g,1.2,1.05,.7,M.holz,M.stroh)}
+      else if(E<8){const w=1.25,d=1.1,h=1.05;g.add(BX(w,h,d,M.putz[0],0,h/2,0),BX(w+.06,.07,d+.06,M.stein,0,h+.03,0));roof(g,w+.04,d+.04,.4,M.ziegel,h+.06);
+        g.add(BX(.42,.9,.42,M.putz[0],0,h+.6,0));roof(g,.48,.48,.45,M.ziegel,h+1.05);g.add(mesh(new THREE.CylinderGeometry(.14,.14,.03,16),M.weiss,0,h+.8,.22).rotateX(Math.PI/2));
+        for(const xx of[-.4,0,.4]){win(g,.16,.26,xx,.65,d/2+.02)}g.add(BX(.26,.42,.03,M.balken,0,.21,d/2+.02));columns(g,4,.9,.5,d/2+.12)}
+      else{const h=3.4;g.add(BX(1.15,h,1.05,M.beton[1],0,h/2,0));for(let f=0;f<8;f++){win(g,1.0,.22,0,f*.4+.35,.54,0,M.glasF);win(g,1.0,.22,0,f*.4+.35,-.54,0,M.glasF)}g.add(mesh(new THREE.CylinderGeometry(.35,.35,.04,16),M.strasse,0,h+.03,0),BX(.04,.6,.04,M.metall,.4,h+.3,.4))}
+      rDecor.add(g)}
+    // Kirche (Südwest vom Platz)
+    {const x=ox-C,z=oz+C,g=new THREE.Group();g.position.set(x,nbIsl(x,z),z);g.rotation.y=Math.PI;const sm=E<3?M.holz:M.stein;
+      g.add(BX(.75,.75,1.15,sm,0,.375,.1));roof(g,.8,1.2,.4,E<3?M.stroh:M.ziegel,.75);g.add(BX(.42,1.5,.42,sm,0,.75,-.55));const sp=mesh(new THREE.ConeGeometry(.33,.9,4),E<8?M.ziegel:M.metall,0,1.95,-.55);sp.rotation.y=Math.PI/4;g.add(sp);
+      win(g,.12,.3,0,1.15,-.77);rDecor.add(g)}
+    // Park (Nordwest) und Markt (Südost)
+    {const x=ox-C,z=oz-C,h=nbIsl(x,z);rDecor.add(mesh(new THREE.CylinderGeometry(.62,.62,.05,16),M.igras,x,h+.03,z));tree(x-.3,z-.25);tree(x+.32,z+.2,.9);tree(x+.25,z-.33,.8);rDecor.add(BX(.4,.08,.12,M.holz,x-.2,h+.16,z+.35))}
+    {const x=ox+C,z=oz+C,h=nbIsl(x,z),cl=[M.rot,M.tram,M.weiss,M.ziegel];for(let k=0;k<4;k++){const sx=x+(k%2-.5)*.62,sz=z+(Math.floor(k/2)-.5)*.62;rDecor.add(BX(.4,.22,.3,M.holz,sx,h+.11,sz),BX(.48,.05,.4,cl[k],sx,h+.48,sz));for(const q of[-1,1])rDecor.add(BX(.03,.48,.03,M.holz,sx+q*.2,h+.24,sz+.17))}}
+    // Häuser der Altstadt: wachsen mit jedem Zeitalter (Hütten → Fachwerk → Stadthäuser → Hochhäuser)
+    for(const c of NBC.core){const h=nbIsl(c.x,c.z);if((c.i*7+c.j*5)%11===0){tree(c.x-.25,c.z-.2);tree(c.x+.28,c.z+.22,.85);continue}
+      const hg=new THREE.Group();hg.position.set(c.x,h,c.z);hg.rotation.y=c.rot;hg.scale.setScalar(1.12);const big=c.d<3.2?1:0;
+      if(!styledHouse(hg,big,HS,c.i*131+c.j*17+500))house(hg,.78,.72,.5,M.lehm,M.stroh);if(HS===3&&c.d<3.4)hg.scale.y*=c.d<2.4?1.9:1.4;rDecor.add(hg)}
+    // Hafen mit Steg, Booten und Leuchtturm
+    {const hx=xE;rDecor.add(BX(3.2,.1,.7,M.holz,hx+1.4,.2,oz));for(let k=0;k<4;k++)for(const q of[-1,1])rDecor.add(mesh(new THREE.CylinderGeometry(.05,.05,1.2,5),M.holz,hx+.3+k*.9,-.35,oz+q*.33));
+      for(const [bx2,bz2] of[[hx+1.2,oz+.9],[hx+2.4,oz-.95]]){const g=new THREE.Group();g.position.set(bx2,.02,bz2);if(E<8){g.add(BX(1.0,.22,.38,M.holz,0,.06,0),mesh(new THREE.CylinderGeometry(.025,.025,.9,5),M.holz,0,.6,0));g.add(mesh(new THREE.PlaneGeometry(.4,.6),M.segel,.12,.65,0))}else{g.add(BX(1.5,.3,.5,M.weiss,0,.1,0),BX(.5,.3,.4,M.beton[1],-.2,.4,0))}rDecor.add(g);(rDecor.userData.boats||(rDecor.userData.boats=[])).push(g)}
+      const a=-.55,ux=NB.cx+Math.cos(a)*NB.RX,uz=NB.cz+Math.sin(a)*NB.RZ,t0=.9/nbK(ux,uz),lx=NB.cx+Math.cos(a)*NB.RX*t0,lz=NB.cz+Math.sin(a)*NB.RZ*t0,lh=Math.max(.05,nbIsl(lx,lz));
+      for(let k=0;k<4;k++)rDecor.add(mesh(new THREE.CylinderGeometry(.24-k*.03,.27-k*.03,.55,12),k%2?M.rot:M.weiss,lx,lh+.275+k*.55,lz));const lb=mesh(new THREE.SphereGeometry(.17,10,8),M.lamp,lx,lh+2.35,lz);lb.castShadow=false;rDecor.add(lb,mesh(new THREE.ConeGeometry(.22,.3,10),M.rot,lx,lh+2.6,lz))}
+    // Laternen entlang der Allee
+    for(let x=NB.ex+.8;x<xE-.5;x+=2.2){if(Math.abs(x-ox)<2.3)continue;for(const q of[-1,1])lantern(rDecor,x,oz+q*.75)}
+    for(let k=0;k<6;k++){const a=k/6*Math.PI*2+.5;lantern(rDecor,ox+Math.cos(a)*2.25,oz+Math.sin(a)*2.25)}
+    if(RD){const ln=[];for(const p2 of pts)ln.push([p2[0],p2[1]+.08,p2[2]]);let t0=tw[0],bd=1e9;for(const q of tw){const d=Math.hypot(q.x-NB.ax,q.z-NB.az);if(d<bd){bd=d;t0=q}}const l2=[];pathStrip(PR,t0.x,t0.z,NB.ax-.1,NB.az,.62,0,false,l2);rLines.push([...l2,...ln,...av]);tLines.push([...l2,...ln,...av])}
     else{let t0=tw[0],bd=1e9;for(const q of tw){const d=Math.hypot(q.x-NB.ax,q.z-NB.az);if(d<bd){bd=d;t0=q}}pathStrip(PF?PS:P,t0.x,t0.z,NB.ax-.1,NB.az,.42,.05,false)}
-    for(let k=0;k<4;k++){const a=k*Math.PI/2+.6;if(!STROM)lantern(rDecor,NB.cx+Math.cos(a)*1.8,NB.cz+Math.sin(a)*1.8)}
-    if(!G.nbHello){G.nbHello=1;if(!QUIET)chron('Über eine Brücke erreichst du die Nachbarinsel. Dort steht schon ein kleines Dorf: '+(G.nbName||(G.nbName=pick(['Brückenstadt','Neu-'+G.name,'Ostbucht','Sonnenhafen'])))+'. Es gehört zu deinem Reich – und es will wachsen.')}}
+    mergeStatic(rDecor,rDecor.children.slice(c0).filter(o=>!o.userData.flags&&!(rDecor.userData.boats||[]).includes(o)));
+    if(!G.nbName)G.nbName=pick(['Brückenstadt','Neu-'+G.name,'Ostbucht','Sonnenhafen','Hafenstadt']);
+    if(!G.nbCity){G.nbCity=1;if(!QUIET)chron('Über eine Brücke erreichst du die Nachbarinsel. Dort liegt die Stadt '+G.nbName+' – mit Rathaus, Kirche, Markt und Hafen. Sie gehört zu deinem Reich und wächst mit ihm.')}}
+  for(const [arr,m] of[[P,M.weg],[PS,M.pflaster],[PR,M.strasse]])if(arr.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));g.computeVertexNormals();const o=new THREE.Mesh(g,m);o.receiveShadow=true;rDecor.add(o)}
   // Energiewende
   const green=G.gruen!==0;
   if(E>=9&&green){const n=Math.min(12,(E-8)*2),cand=[];for(let y=2;y<H-2;y+=1)for(let x=2;x<W-2;x+=1){const k=tile(x,y);if(k!==T.FELS&&k!==T.GRAS)continue;if(rOcc.has(y*W+x)||BLOCKSET.has(y*W+x))continue;const X=wx(x),Z=wz(y),h=hAt(X,Z);if(h<.25)continue;cand.push([X,Z,h+R()*.15])}
