@@ -117,7 +117,7 @@ textarea{width:100%;min-height:80px;font:16px Nunito;border-radius:10px;padding:
 <div class="ov" id="ovCraft"><div class="card"><h2>Rucksack und Basteln</h2>
   <p>Wähle zwei Dinge aus und probiere, ob etwas Neues entsteht.</p>
   <div class="grid" id="cInv"></div>
-  <div class="grid" style="margin-top:10px"><button class="pri" id="bCombine" disabled>Kombinieren</button><button id="bEat">Essen</button></div>
+  <div class="grid" style="margin-top:10px"><button class="pri" id="bCombine" disabled>Kombinieren</button><button id="bEat">Essen</button><button id="bLager" style="display:none">📦 Ins Reichslager</button></div>
   <h3>Bekannte Rezepte</h3><div id="cRec"></div>
   <h3>Bauen (hier, wo du stehst)</h3><div id="cBuild"></div>
   <div style="margin-top:14px"><button id="bClose1">Schließen</button></div>
@@ -432,7 +432,7 @@ function actOn(n){if(!n)return;if(n.g){reichGather(n.g);return}if(n.b&&REICH&&rb
     else if(b.k==='Floß')startRaft(b);else fantasyUse(b);return}
   const o=n.o;
   switch(o.kind){
-    case'stock':case'stein':case'liane':case'muschel':if(REICH&&o.kind!=='liane'){o.n=0;o.mesh.visible=false;const rr={stock:'Holz',stein:'Stein',muschel:'Taler'}[o.kind];reichAdd(rr,o.kind==='muschel'?1:2);break}if(invTotal()>=10){toast('Dein Rucksack ist voll.');return}
+    case'stock':case'stein':case'liane':case'muschel':if(invTotal()>=10){if(REICH&&o.kind!=='liane'){o.n=0;o.mesh.visible=false;const rr={stock:'Holz',stein:'Stein',muschel:'Taler'}[o.kind],nn=o.kind==='muschel'?1:2;reichAdd(rr,nn);toast('Rucksack voll – direkt ins Reichslager: +'+nn+' '+rr);break}toast('Dein Rucksack ist voll.');return}
       o.n=0;o.mesh.visible=false;addInv(KIND(o.kind));break;
     case'palme':if(o.n<=0)return;if(R()<.3+mem.skills.klettern*.65){o.n--;const nm=o.mesh.userData.nuts[o.n];if(nm)nm.visible=false;
         mem.skills.klettern=clamp(mem.skills.klettern+.04,0,1);if(invTotal()<10){addInv('Kokosnuss');toast('Eine Kokosnuss! (Klettern '+Math.round(mem.skills.klettern*100)+')')}else{eat('Kokosnuss',true)}unlock('kokos')}
@@ -1510,7 +1510,7 @@ function evoCatchUp(sec){const E=world.evo;if(!E||sec<30)return;sec=Math.min(sec
 let sel=[];
 function renderCraft(){const ks=Object.keys(P.inv);
   $('cInv').innerHTML=ks.length?ks.map(k=>{const n=sel.filter(s=>s===k).length;return`<button class="slot ${n?'sel':''}" data-k="${esc(k)}">${icon(k)}<span>${esc(k)}</span><b>${P.inv[k]}</b></button>`}).join(''):'<p>Dein Rucksack ist leer. Sammle Dinge auf der Insel.</p>';
-  $('bCombine').disabled=sel.length!==2;const ed=ks.find(k=>FOOD[k]);$('bEat').disabled=!ed;$('bEat').textContent=ed?ed+' essen':'Essen';
+  $('bCombine').disabled=sel.length!==2;{const lg=REICH&&ks.some(k=>LAGER[k]);$('bLager').style.display=REICH?'':'none';$('bLager').disabled=!lg}const ed=ks.find(k=>FOOD[k]);$('bEat').disabled=!ed;$('bEat').textContent=ed?ed+' essen':'Essen';
   const rec=Object.entries(RECIPES).filter(([,r])=>mem.recipes[r]);
   $('cRec').innerHTML=rec.length?rec.map(([k,r])=>{const [a,b]=k.split('+'),ok=a===b?cnt(a)>=2:cnt(a)&&cnt(b);return`<div class="rec"><span>${esc(a)} + ${esc(b)} = <b>${esc(r)}</b></span><button data-r="${esc(k)}" ${ok?'':'disabled'}>Herstellen</button></div>`}).join(''):'<p>Noch keine. Probier einfach Dinge aus!</p>';
   $('cBuild').innerHTML=Object.entries(plansNow()).map(([p,need])=>{const kn=mem.plans[p],ok=Object.entries(need).every(([k,v])=>cnt(k)>=v),idea=kn||ok;
@@ -1524,6 +1524,9 @@ function combine(a,b){const k=pairKey(a,b),r=RECIPES[k];
     if(r==='Kette'){necklace.visible=true;if(nw)toast('Eine Muschelkette. Sie hat keinen Zweck. Du magst sie trotzdem.')}}
   else{mem.failed[k]=1;toast(a+' + '+b+' … ergibt nichts.')}sel=[];save();renderCraft()}
 $('bCombine').addEventListener('click',()=>{if(sel.length===2)combine(sel[0],sel[1])});
+const LAGER={Stock:['Holz',2],Stein:['Stein',2],Muschel:['Taler',1],Kokosnuss:['Nahrung',2],Beeren:['Nahrung',1],Fisch:['Nahrung',3]};
+$('bLager').addEventListener('click',()=>{if(!REICH)return;const got={};for(const k of Object.keys(P.inv)){const l=LAGER[k];if(!l)continue;const n=cnt(k);addInv(k,-n);got[l[0]]=(got[l[0]]||0)+l[1]*n}
+  for(const [r,n] of Object.entries(got))reichAdd(r,n,1);sel=[];toast('Ins Reichslager gebracht: '+Object.entries(got).map(([r,n])=>'+'+n+' '+r).join(', '));save();renderCraft()});
 $('bEat').addEventListener('click',()=>{const k=Object.keys(P.inv).find(k=>FOOD[k]);if(k)eat(k);renderCraft()});
 $('cRec').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;const [a,c]=b.dataset.r.split('+');combine(a,c)});
 $('cBuild').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;build(b.dataset.p)});
