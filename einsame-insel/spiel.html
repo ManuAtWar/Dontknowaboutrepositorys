@@ -67,7 +67,7 @@ textarea{width:100%;min-height:80px;font:16px Nunito;border-radius:10px;padding:
 .touch #pad{display:block}.touch #act{display:block}.touch #toasts{bottom:180px}.touch #inv{bottom:170px}.touch #prompt{bottom:230px}
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.mode{text-align:left;display:flex;flex-direction:column;gap:3px;background:#163d46;font-weight:400;padding:10px 12px}.mode b{font:600 17px Fredoka,Nunito,sans-serif}.mode span{font-size:13px;opacity:.85}.mode[aria-pressed=true]{outline:3px solid #ffd08a;background:#1d4c56}
 .modes{grid-template-columns:repeat(3,1fr)}@media(max-width:560px){.modes{grid-template-columns:1fr}}
-#rs{display:none;margin-top:6px;border-top:1px solid rgba(255,255,255,.15);padding-top:5px;font-size:12px}.reich #rs{display:block}#rs .rt{font:600 14px Fredoka,Nunito,sans-serif;color:#ffd08a}#rs .re{opacity:.85}#rs .rr{display:flex;flex-wrap:wrap;gap:2px 8px;margin-top:3px}#rs .rr b{color:#ffd08a}
+#fj{display:none;font-size:12px;margin-top:5px;color:#ffb36b}#rs{display:none;margin-top:6px;border-top:1px solid rgba(255,255,255,.15);padding-top:5px;font-size:12px}.reich #rs{display:block}#rs .rt{font:600 14px Fredoka,Nunito,sans-serif;color:#ffd08a}#rs .re{opacity:.85}#rs .rr{display:flex;flex-wrap:wrap;gap:2px 8px;margin-top:3px}#rs .rr b{color:#ffd08a}
 #bReich{display:none}.reich #bReich{display:block}.tag{display:inline-block;background:#163d46;border-radius:8px;padding:2px 8px;margin:2px;font-size:13px}#rRes{display:flex;flex-wrap:wrap;gap:6px}#rRes .slot{height:auto;display:flex;flex-direction:column;gap:0}#rRes small{font-size:10px;opacity:.75}
 #fade{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity 1.4s;z-index:4}
 @media(max-width:640px){#tl{width:180px}#mm canvas{width:120px;height:74px}.slot{width:42px;height:42px}#inv{max-width:96vw;flex-wrap:wrap;justify-content:center}}
@@ -80,7 +80,7 @@ textarea{width:100%;min-height:80px;font:16px Nunito;border-radius:10px;padding:
 <canvas id="c" aria-label="3D-Ansicht der Insel"></canvas>
 <div class="hud pan" id="tl">
   <div class="top"><span><span id="cycL">Zyklus</span> <b id="cyc">1</b></span><span><b id="clk">06:00</b></span><span><span id="rstL">Reset</span> <b id="rst">6:00</b></span></div>
-  <div id="bars"></div><div id="rs"></div>
+  <div id="bars"></div><div id="fj"></div><div id="rs"></div>
 </div>
 <div class="hud pan" id="mm"><canvas id="mmc" width="72" height="44"></canvas></div>
 <div class="hud pan" id="prompt"></div>
@@ -297,7 +297,7 @@ function nearest(){let best=null,bd=1.5;
   const cr=FREE&&!best&&nearCreature();if(cr)best={c:cr};
   if(REICH&&!best){const k=tile(tX(P.x),tY(P.z));if(k===T.WALD)best={g:'Holz'};else if(k===T.FELS)best={g:'Stein'}}
   return best}
-function promptFor(n){if(!n)return null;if(n.g)return n.g==='Holz'?'Holz schlagen ('+3*gatherMul()+')':'Stein brechen ('+3*gatherMul()+')';if(n.b&&REICH&&rbDef(n.b.k))return reichPrompt(n.b);if(n.f)return'Mit dem Fremden sprechen';if(n.c)return spOf(n.c).name+(n.c.g.shy>.3?' beobachten':' streicheln');if(n.b){const b=n.b;if(b.k==='Garten')return gardenAge(b)>=2?(b.h===day?'Heute schon geerntet':'Früchte ernten'):'Der Garten wächst noch';return{Feuerstelle:'Am Feuer ausruhen',Unterstand:'Im Unterstand schlafen','Floß':'Mit dem Floß ablegen',Leuchtturm:'Den Leuchtturm ansehen',Steinfigur:'Deine Steinfigur ansehen'}[b.k]}
+function promptFor(n){if(!n)return null;if(n.g)return n.g==='Holz'?'Holz schlagen ('+3*gatherMul()+')':'Stein brechen ('+3*gatherMul()+')';if(n.b&&REICH&&rbDef(n.b.k))return reichPrompt(n.b);if(n.f)return'Mit dem Fremden sprechen';if(n.c)return spOf(n.c).name+(n.c.g.shy>.3?' beobachten':' streicheln');if(n.b){const b=n.b;if(b.k==='Garten')return gardenAge(b)>=2?(b.h===day?'Heute schon geerntet':'Früchte ernten'):'Der Garten wächst noch';return{Feuerstelle:'Am Feuer ausruhen',Unterstand:'Im Unterstand schlafen','Floß':'Mit dem Floß ablegen',Vorrat:'Aus dem Vorrat nehmen ('+Object.values(b.store||{}).reduce((a,c)=>a+c,0)+')',Leuchtturm:'Den Leuchtturm ansehen',Steinfigur:'Deine Steinfigur ansehen'}[b.k]}
   const o=n.o;switch(o.kind){
     case'stock':case'stein':case'liane':case'muschel':return invTotal()>=10?'Rucksack voll':KIND(o.kind)+' aufheben';
     case'palme':return o.n>0?'Auf die Palme klettern ('+Math.round((.3+mem.skills.klettern*.65)*100)+'%)':'Keine Kokosnüsse mehr';
@@ -398,6 +398,7 @@ function aiDecide(){
     const c=[];const b=near(avail('busch',o=>o.n>0&&!(o.gift&&mem.berries.blau==='giftig')));if(b)c.push([dist(b),()=>goObj(b,'Pflückt Beeren')]);
     const pa=near(avail('palme',o=>o.n>0));if(pa)c.push([dist(pa)+(1-mem.skills.klettern)*8,()=>goObj(pa,'Versucht, auf eine Palme zu klettern')]);
     if(cnt('Speer')){const f=near(avail('fisch'));if(f)c.push([dist(f)+(1-mem.skills.fischen)*6,()=>goObj(f,'Fischt mit dem Speer',{dur:2})])}
+    if(FREE)for(const b of world.built)if(b.k==='Vorrat'&&Object.keys(b.store||{}).some(k=>FOOD[k]))c.push([Math.hypot(b.x-P.x,b.z-P.z)*.7,()=>setTask('Holt Essen aus dem Vorrat des Fremden',{x:tX(b.x),y:tY(b.z),adj:true},{arrive:()=>fantasyUse(b)})]);
     if(FREE)for(const b of world.built)if(b.k==='Garten'&&gardenAge(b)>=2&&b.h!==day)c.push([Math.hypot(b.x-P.x,b.z-P.z),()=>setTask('Erntet im Garten',{x:tX(b.x),y:tY(b.z),adj:true},{arrive:()=>fantasyUse(b)})]);
     c.sort((a,b)=>a[0]-b[0]);for(const [,fn] of c)if(fn())return;explore('Sucht etwas Essbares');return}
   // 3. Müdigkeit
@@ -471,6 +472,8 @@ function makeFantasy(k,g){
     const beam=new THREE.Mesh(new THREE.ConeGeometry(1.4,10,16,1,true),new THREE.MeshBasicMaterial({color:0xfff2b0,transparent:true,opacity:.16,depthWrite:false,side:THREE.DoubleSide}));
     beam.rotation.z=Math.PI/2;beam.position.x=5;const piv=new THREE.Group();piv.position.y=2.85;piv.add(beam);g.add(piv);g.userData.beam=piv;
     const l=new THREE.PointLight(0xfff0b0,0,14,2);l.position.y=2.9;g.add(l);g.userData.lamp=l}
+  else if(k==='Vorrat'){g.add(mesh(new THREE.BoxGeometry(.7,.4,.5),M.kiste,0,.2,0),mesh(new THREE.BoxGeometry(.74,.06,.54),M.holz,0,.42,0));const pile=new THREE.Group();
+    for(let i=0;i<8;i++){const m=mesh(new THREE.DodecahedronGeometry(.09),[M.stein,M.holz,M.fruit,M.muschel][i%4],-.15+(i%4)*.1,.5+Math.floor(i/4)*.1,(i%2-.5)*.15);pile.add(m)}g.add(pile);g.userData.pile=pile}
   else if(k==='Steinfigur'){const r=mulberry(Math.floor(R()*1e6));g.add(mesh(new THREE.DodecahedronGeometry(.32),M.stein,0,.2,0));
     const bd=mesh(new THREE.BoxGeometry(.38+r()*.15,.5+r()*.35,.3),M.stein,0,.7,0);bd.rotation.y=r()-.5;g.add(bd);
     const hy=1.1+r()*.2;g.add(mesh(new THREE.DodecahedronGeometry(.2+r()*.08),M.stein,0,hy,0),mesh(new THREE.SphereGeometry(.035,6,5),M.robo2,-.07,hy+.03,.19),mesh(new THREE.SphereGeometry(.035,6,5),M.robo2,.07,hy+.03,.19));
@@ -480,6 +483,7 @@ function fantasyUse(b){
     if(b.h===day){toast('Heute ist schon alles geerntet.');return}b.h=day;updateGarden(b);const n=Math.min(2,10-invTotal());if(n>0)addInv('Frucht',n);else eat('Frucht',true);
     toast('Süße Früchte aus deinem eigenen Garten!');unlock('garten');save()}
   else if(b.k==='Leuchtturm')toast('Das Licht kreist über das Meer. Vielleicht sieht es jemand.');
+  else if(b.k==='Vorrat'){const S=b.store||{},got=[];for(const k of Object.keys(S)){const n=Math.min(S[k],10-invTotal());if(n<=0)continue;addInv(k,n);S[k]-=n;if(!S[k])delete S[k];got.push(n+'× '+k)}updVorrat(b);toast(got.length?'Aus dem Vorrat genommen: '+got.join(', '):invTotal()>=10?'Dein Rucksack ist voll.':'Der Vorrat ist leer.');save()}
   else if(b.k==='Steinfigur')toast(pick(['Sie schaut aufs Meer. Wie du.','Eine Figur aus Stein. Sie wird bleiben.','Du hast ihr keinen Namen gegeben. Noch nicht.']))}
 function openCrate(o){o.n=0;o.mesh.visible=false;const r=R(),got=r<.5?['Samen',2]:r<.8?['Seil',2]:['Stock',3];const n=Math.min(got[1],10-invTotal());
   if(n>0)addInv(got[0],n);toast('In der Kiste: '+got[1]+'× '+got[0]+(n<got[1]?' (nicht alles passt in den Rucksack)':''));if(got[0]==='Samen')chron('In einer angespülten Kiste waren Samen. Etwas, das wachsen will.');save()}
@@ -494,7 +498,7 @@ function newDay(){day++;
     else if(['stock','stein','liane','muschel'].includes(o.kind)&&o.n<=0&&!o.extra&&R()<.5){o.n=1;o.mesh.visible=true}}
   if(world.reply){world.reply=false;world.replyReady=true;world.bottleGone=false;const b=world.objs.find(o=>o.kind==='flasche');if(b){b.mesh.visible=true;seeTile(b.x,b.y)}chron('Am Strand liegt eine Flasche. Diesmal ist sie nicht leer!')}
   let ripe=false;for(const b of world.built)if(b.k==='Garten'){updateGarden(b);if(gardenAge(b)===2)ripe=true}if(ripe)chron('Dein Garten trägt zum ersten Mal Früchte.');
-  if(world.friend&&world.friend.met)friendXp(world.friend,3);evoNewDay();if(REICH)reichDay();planDay();if(!QUIET)toast('Tag '+day+'. Alles ist noch da, wo du es gelassen hast.','ki');save()}
+  if(world.friend&&world.friend.met){friendXp(world.friend,3);if(QUIET&&REICH){const n=Math.round(10*(1+fLv(world.friend))*gatherMul());reichAdd(pick(['Holz','Stein']),n,1);world.friend.made=(world.friend.made||0)+n}}evoNewDay();if(REICH)reichDay();planDay();if(!QUIET)toast('Tag '+day+'. Alles ist noch da, wo du es gelassen hast.','ki');save()}
 function planDay(){world.sched=[];const pool=[['kiste',3],['sturm',2],['wal',2],['schiff',2.2],['regenbogen',1.5],['sternschnuppe',day<2?3:2],['gluehwuermchen',1.5]];
   if(!world.friend&&day>=2)pool.push(['freund',day>=4?8:2]);if(REICH)pool.push(...reichPool());
   const n=1+(R()<.65?1:0)+(R()<.3?1:0)+(REICH?1:0);
@@ -543,13 +547,13 @@ function fantasyUpdate(dt){evoStep(dt);
   if(world.storm>0){world.storm-=dt;fx.stormAge=(fx.stormAge||0)+dt;if(world.storm<=0)endStorm()}
   const F=world.friend;if(F){const dx=P.x-F.x,dz=P.z-F.z,d=Math.hypot(dx,dz);
     if(!F.met){if(d<3.2){F.met=true;F.metDay=day;F.xp=F.xp||0;unlock('freund');chron('Du triffst den Fremden. Er piept freundlich. Ab jetzt seid ihr zu zweit.');if(aiOn)think('Ich bin nicht mehr allein. Ich weiß nicht, was das bedeutet – aber es fühlt sich gut an.')}}
-    else if(d>2.3&&!sleeping){const s=Math.min(d-2.2,(d>8?4.2:2.8)*dt),nx=F.x+dx/d*s,nz=F.z+dz/d*s;if(tile(tX(nx),tY(nz))!==T.DEEP||d>12){F.x=nx;F.z=nz}F.rot=Math.atan2(dx,dz);F.walk+=dt*9}
+    else if(d>30){F.x=P.x+1;F.z=P.z;F.job=null}else friendWork(F,dt);
     F.y+=(Math.max(hgt(tX(F.x),tY(F.z)),-.3)-F.y)*Math.min(1,dt*10);
-    F.talk-=dt;if(F.met&&F.talk<=0&&d<6){F.talk=70+R()*70;toast('Der Fremde: '+friendLine(F),'ki')}}}
+    F.talk-=dt;if(F.met&&F.talk<=0&&d<6&&!F.working){F.talk=200+R()*200;toast('Der Fremde: '+friendLine(F),'ki')}}}
 const fLv=F=>F.xp<4?0:F.xp<10?1:2;
 function friendLine(F){const L=fLv(F);if(L===0)return pick(FRIEND0);if(L===1)return pick(FRIEND1);const ex=[];
   if(world.built.some(b=>b.k==='Garten'))ex.push('Dein Garten riecht nach morgen.');if(world.built.some(b=>b.k==='Leuchtturm'))ex.push('Ich mag dein Licht in der Nacht. Dann finde ich dich immer.');
-  if(mem.bottle)ex.push('Was hast du in die Flasche geschrieben? Du musst es nicht sagen.');if(day-(F.metDay||day)>=2)ex.push('Wir sind jetzt schon '+(day-F.metDay)+' Tage zusammen.');if(REICH){const G=RG();ex.push('Kanzlerbericht: '+fmt(G.res.Taler)+' Taler in der Schatzkammer. Piep!','Die Leute nennen dich '+eraInfo(G.era).title+'. Ich nenne dich Freund.','Brauchen wir wirklich noch mehr? … Ja. Piep.')}return pick(FRIEND.concat(ex))}
+  if(mem.bottle)ex.push('Was hast du in die Flasche geschrieben? Du musst es nicht sagen.');if(F.made)ex.push('Ich habe schon '+F.made+' Sachen erarbeitet. Und du?','Reden ist schön – aber jetzt muss ich wieder los. Piep!');if(day-(F.metDay||day)>=2)ex.push('Wir sind jetzt schon '+(day-F.metDay)+' Tage zusammen.');if(REICH){const G=RG();ex.push('Kanzlerbericht: '+fmt(G.res.Taler)+' Taler in der Schatzkammer. Piep!','Die Leute nennen dich '+eraInfo(G.era).title+'. Ich nenne dich Freund.','Brauchen wir wirklich noch mehr? … Ja. Piep.')}return pick(FRIEND.concat(ex))}
 function friendXp(F,n){const a=fLv(F);F.xp=(F.xp||0)+n;const b=fLv(F);
   if(b===1&&a<1)chron('Der Fremde hat sein erstes Wort gesagt: »Freund«. Er hat es von dir.');
   if(b===2&&a<2){chron('Der Fremde spricht jetzt in ganzen Sätzen. Er hat sie alle von dir gelernt.');unlock('sprechen')}}
@@ -561,11 +565,60 @@ function endStorm(){world.storm=0;const fragile=world.built.filter(b=>['Untersta
 function aiFantasy(v,avail,goObj,near){
   const kis=near(avail('kiste',o=>o.n>0));if(kis)v('neugier',1.6,()=>goObj(kis,'Öffnet die angespülte Kiste'));
   const kr=near(avail('kristall',o=>o.n>0));if(kr&&invTotal()<10)v('neugier',1.8,()=>goObj(kr,'Hebt den leuchtenden Kristall auf',{done:()=>think('Ein Stück vom Himmel. Es summt. Vielleicht kann es leuchten.')}));
-  const F=world.friend;if(F&&F.met&&F.talk>20&&(F.aiCd||0)<day*CYCLE+t){v('reden',fLv(F)<2?1.1:.7,()=>setTask('Spricht mit dem Fremden',{x:clamp(tX(F.x),0,W-1),y:clamp(tY(F.z),0,H-1),adj:true},{dur:1.5,arrive:()=>{F.aiCd=day*CYCLE+t+CYCLE*.3;talkFriend()}}))}
+  const F=world.friend;if(F&&F.met&&F.talk>20&&(F.aiCd||0)<day*CYCLE+t){v('reden',fLv(F)<2?.45:.25,()=>setTask('Spricht mit dem Fremden',{x:clamp(tX(F.x),0,W-1),y:clamp(tY(F.z),0,H-1),adj:true},{dur:1.5,arrive:()=>{F.aiCd=day*CYCLE+t+CYCLE*.3;talkFriend()}}))}
   if(world.evo){const u=world.evo.cr.find(c=>!c.dead&&!spOf(c).seen&&Math.hypot(c.x-P.x,c.z-P.z)<16&&known[tY(c.z)*W+tX(c.x)]);if(u)v('neugier',1.7,()=>setTask('Beobachtet ein unbekanntes Tier',{x:clamp(tX(u.x),0,W-1),y:clamp(tY(u.z),0,H-1),adj:true},{dur:2}))}
   if(F&&!F.met)v('neugier',2.2,()=>setTask('Geht zu dem Fremden',{x:clamp(tX(F.x),0,W-1),y:clamp(tY(F.z),0,H-1),adj:true},{dur:2}));
+  {const vb=world.built.find(b=>b.k==='Vorrat'&&Object.keys(b.store||{}).length);if(vb&&invTotal()<6)v('vorrat',.9,()=>setTask('Schaut, was der Fremde gesammelt hat',{x:tX(vb.x),y:tY(vb.z),adj:true},{arrive:()=>fantasyUse(vb)}))}
   for(const b of world.built)if(b.k==='Garten'&&gardenAge(b)>=2&&b.h!==day&&invTotal()<9){v('gärtnern',1.2,()=>setTask('Erntet im Garten',{x:tX(b.x),y:tY(b.z),adj:true},{arrive:()=>fantasyUse(b)}));break}}
 const _v=new THREE.Vector3();
+// ---------- Der Fremde arbeitet ----------
+const fStash=F=>Object.values(F.stash||{}).reduce((a,b)=>a+b,0);
+function fTile(F,cond){const fx=tX(F.x),fy=tY(F.z);let best=null,bd=1e9;for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!known[y*W+x]||!walkT(x,y)||!cond(x,y))continue;const d=Math.hypot(x-fx,y-fy)+R()*3;if(d<bd){bd=d;best={x,y}}}return best?{tx:wx(best.x),tz:wz(best.y)}:null}
+function fObj(F,kind,f=()=>true){let best=null,bd=1e9;for(const o of world.objs){if(o.kind!==kind||!known[o.y*W+o.x]||!f(o))continue;const d=Math.hypot(wx(o.x)-F.x,wz(o.y)-F.z);if(d<bd){bd=d;best=o}}return best}
+function updVorrat(b){const p=b.mesh.userData.pile;if(!p)return;const n=Object.values(b.store||{}).reduce((a,c)=>a+c,0);p.children.forEach((m,i)=>m.visible=i<Math.min(8,Math.ceil(n/3)))}
+function fGive(F){const S=F.stash||{},got=[];for(const k of Object.keys(S)){const n=Math.min(S[k],10-invTotal());if(n<=0)continue;addInv(k,n);S[k]-=n;if(!S[k])delete S[k];got.push(n+'× '+k)}
+  if(got.length)toast('Der Fremde bringt dir: '+got.join(', ')+(fLv(F)>=1?' – '+pick(['Für dich. Piep.','Gern geschehen!','Hab ich selbst gesammelt.']):' Piep!'),'ki');
+  else{const k=Object.keys(S).find(k=>FOOD[k]);if(k&&P.food<85){S[k]--;if(!S[k])delete S[k];eat(k,true);toast('Dein Rucksack ist voll – der Fremde reicht dir direkt etwas zu essen: '+k+'.','ki')}else F.full=day*CYCLE+t+40}}
+function friendPick(F){const L=fLv(F),mul=.45+.2*L,add=(n)=>{F.made=(F.made||0)+n};
+  if(isNight()||world.storm>0){const sh=REICH?shelterB():world.built.find(b=>b.k==='Unterstand');const p=sh?{x:sh.x+.9,z:sh.z+.5}:{x:P.x+1.2,z:P.z};return{label:world.storm>0?'wartet den Sturm ab':'schläft',tx:p.x,tz:p.z,dur:20,r:.8,rest:true}}
+  if(REICH){const G=RG(),tg=reichTarget(),amt=Math.max(1,Math.round(3*gatherMul()*mul));if(!tg)return null;const [k,d]=tg,nm=k.startsWith('W:')?k.slice(2):k;
+    if(canPay(d.c)&&(!d.pop||G.pop>=d.pop)){const C=G.c;return{label:'baut '+nm,tx:wx(C.x),tz:wz(C.y),dur:4,done:()=>{if(reichBuild(k,null,true)){add(5);if(rCount(k)===1)chron('Der Fremde hat selbst gebaut: '+nm+'. Ganz allein. Piep!')}}}}
+    const need=missingRes(d.c)||'Holz',job=(label,p,r,n,dur=3)=>p&&{label,tx:p.tx,tz:p.tz,dur,done:()=>{reichAdd(r,n,1);add(n)}};
+    const bjob=(names,label,r,n)=>{const b=world.built.find(b=>names.includes(b.k));return b&&{label,tx:b.x+.8,tz:b.z+.8,dur:4,done:()=>{reichAdd(r,n,1);add(n)}}};
+    let j=null;
+    if(need==='Stein')j=job('bricht Stein',fTile(F,(x,y)=>tile(x,y)===T.FELS),'Stein',amt);
+    else if(need==='Nahrung')j=bjob(['Feld','Gewächshaus'],'erntet auf dem Feld','Nahrung',amt+1)||job('sammelt Kokosnüsse',fTile(F,(x,y)=>tile(x,y)===T.SAND),'Nahrung',amt);
+    else if(need==='Erz')j=bjob(['Tiefbau','Mine'],'schürft Erz','Erz',Math.max(1,Math.round(amt*.7)));
+    else if(need==='Wissen')j=bjob(['Akademie','Bibliothek','Sternwarte'],'studiert Bücher','Wissen',Math.max(1,Math.round(amt*.6)))||{label:'rechnet nach',tx:F.x,tz:F.z,dur:5,done:()=>{reichAdd('Wissen',1,1);add(1)}};
+    else if(need==='Taler'){const mk=world.built.find(b=>b.k==='Markt');if(mk&&(G.res.Holz>50||G.res.Stein>50))j={label:'verkauft Waren auf dem Markt',tx:mk.x+.8,tz:mk.z+.8,dur:3,done:()=>{const g=reichSell();add(g)}};
+      else{const ms=fObj(F,'muschel',o=>o.n>0);if(ms)j={label:'sammelt Muscheln',tx:wx(ms.x),tz:wz(ms.y),dur:1.2,done:()=>{if(ms.n>0){ms.n=0;ms.mesh.visible=false;reichAdd('Taler',1,1);add(1)}}}}}
+    return j||job('fällt Holz',fTile(F,(x,y)=>tile(x,y)===T.WALD),'Holz',amt)}
+  // Fantasie-Insel: sammeln, fischen, ernten – und dir bringen
+  const S=F.stash||(F.stash={}),put=(k,n)=>{S[k]=(S[k]||0)+n;add(n)},hasFood=Object.keys(S).some(k=>FOOD[k]);
+  if((fStash(F)>=4||(hasFood&&P.food<55))&&(F.full||0)<day*CYCLE+t)return{label:'bringt dir, was er gesammelt hat',follow:true,r:1.8,dur:.6,done:()=>fGive(F)};
+  const has=k=>S[k]||0,spotP=()=>{const a=R()*6.28;return{x:P.x+Math.cos(a)*1.8,z:P.z+Math.sin(a)*1.8}};
+  if(has('Stock')>=3&&has('Stein')>=2&&!world.built.some(b=>b.k==='Feuerstelle')){const q=spotP();return{label:'baut dir eine Feuerstelle',tx:q.x,tz:q.z,dur:4,done:()=>{S.Stock-=3;S.Stein-=2;placeBuilt('Feuerstelle',F.x,F.z,0,day,0);chron('Der Fremde hat dir eine Feuerstelle gebaut. Ganz von allein.');save()}}}
+  if(has('Stein')>=4&&world.built.filter(b=>b.k==='Steinfigur').length<4){const q=spotP();return{label:'baut eine Steinfigur',tx:q.x,tz:q.z,dur:5,done:()=>{S.Stein-=4;placeBuilt('Steinfigur',F.x,F.z,R()*6,day,0);chron('Der Fremde hat eine Steinfigur gebaut. Sie sieht ein bisschen aus wie du.');save()}}}
+  if(fStash(F)>=5&&(F.full||0)>=day*CYCLE+t){let vb=world.built.find(b=>b.k==='Vorrat');const sh=world.built.find(b=>b.k==='Unterstand');
+    const tx=vb?vb.x:(sh?sh.x+1.3:wx(START.x)+1),tz=vb?vb.z:(sh?sh.z+.6:wz(START.y)-2);
+    return{label:vb?'bringt alles in sein Vorratslager':'baut ein Vorratslager',tx,tz,r:vb?1:.6,dur:vb?1.5:4,done:()=>{if(!vb){vb=placeBuilt('Vorrat',F.x,F.z,R()*6,day,0);vb.store={};chron('Der Fremde hat ein Vorratslager gebaut. Dort legt er alles hin, was er für dich sammelt.')}
+      for(const k of Object.keys(S)){vb.store[k]=(vb.store[k]||0)+S[k];delete S[k]}updVorrat(vb);save()}}}
+  if(fStash(F)>=8)return{label:'begleitet dich mit vollen Taschen',follow:true,r:2.3,dur:5};
+  for(const b of world.built)if(has('Frucht')<4&&b.k==='Garten'&&gardenAge(b)>=2&&b.h!==day)return{label:'erntet deinen Garten',tx:b.x+.7,tz:b.z,dur:3,done:()=>{if(b.h!==day){b.h=day;updateGarden(b);put('Frucht',2)}}};
+  if(P.food<65&&has('Fisch')<3&&R()<.6){const f=fObj(F,'fisch');if(f)return{label:'fischt mit bloßen Händen',tx:wx(f.x),tz:wz(f.y),r:1.2,dur:5,done:()=>{if(R()<.45+L*.2)put('Fisch',1)}}}
+  const kinds=['stock','stein','liane','muschel'].sort(()=>R()-.5);for(const kd of kinds){if(has(KIND(kd))>=4)continue;const o=fObj(F,kd,o=>o.n>0&&Math.hypot(wx(o.x)-F.x,wz(o.y)-F.z)<22);
+    if(o)return{label:'sammelt '+KIND(kd),tx:wx(o.x),tz:wz(o.y),dur:1.3,done:()=>{if(o.n>0){o.n=0;o.mesh.visible=false;put(KIND(kd),1)}}}}
+  const pa=fObj(F,'palme',o=>o.n>0);if(pa&&has('Kokosnuss')<3&&R()<.5)return{label:'klettert auf eine Palme',tx:wx(pa.x)+.6,tz:wz(pa.y),dur:3,done:()=>{if(pa.n>0){pa.n--;const nm=pa.mesh.userData.nuts[pa.n];if(nm)nm.visible=false;put('Kokosnuss',1)}}};
+  return{label:'begleitet dich',follow:true,r:2.3,dur:4}}
+function friendWork(F,dt){if(F.cool>0){F.cool-=dt;F.working=false;return}
+  if(!F.job){F.job=friendPick(F);if(!F.job){F.cool=3;return}}
+  const j=F.job;if(j.follow){j.tx=P.x;j.tz=P.z}
+  if(j.rest&&!isNight()&&world.storm<=0){F.job=null;return}
+  const dx=j.tx-F.x,dz=j.tz-F.z,d=Math.hypot(dx,dz);
+  if(d>(j.r||.6)){F.working=false;const s=Math.min(d,(d>8?3.6:2.6)*dt),nx=F.x+dx/d*s,nz=F.z+dz/d*s;
+    if(tile(tX(nx),tY(nz))===T.DEEP&&!j.follow){F.job=null;F.cool=2;return}F.x=nx;F.z=nz;F.rot=Math.atan2(dx,dz);F.walk+=dt*9;j.w=(j.w||0)+dt;if(j.w>60)F.job=null;return}
+  F.working=!j.rest&&!j.follow;j.t=(j.t||0)+dt;if(j.t>=j.dur){F.working=false;F.job=null;F.cool=.4+R()*.8;if(j.done){j.done();friendXp(F,.1);
+    if(R()<.06&&!QUIET&&fLv(F)>=1)toast('Der Fremde: '+pick(fLv(F)<2?['Arbeit. Gut. Piep.','Fertig! Piep.','Noch mehr?']:['Fertig! Was als Nächstes?','Ich arbeite gern mit dir.','Schon '+(F.made||0)+' Sachen geschafft. Piep!','Reden ist schön. Machen ist schöner.']),'ki')}}}
 function fantasyRender(now,dl){evoRender(now,dl);
   scene.fog.near=40;scene.fog.far=110;
   const k=world.storm>0?clamp(Math.min(fx.stormAge||0,world.storm)/4,0,1):0;
@@ -576,7 +629,7 @@ function fantasyRender(now,dl){evoRender(now,dl);
   if(fx.rain){if(world.storm<=0){FX.remove(fx.rain);fx.rain=null}else{fx.rain.position.set(P.x,0,P.z);const a=fx.rain.geometry.attributes.position;for(let i=0;i<a.count;i++){let y=a.getY(i)-.45;if(y<-1)y=18;a.setY(i,y);a.setX(i,a.getX(i)-.05)}for(let i=0;i<a.count;i++)if(a.getX(i)<-20)a.setX(i,20);a.needsUpdate=true}}
   for(const b of world.built){const u=b.mesh.userData;if(u.beam){u.lamp.intensity=(1-dl)*3+.2;u.beam.rotation.y=now/1400;u.beam.visible=dl<.75||k>.3}}
   for(const o of world.objs)if(o.extra&&o.mesh.userData.spin){o.mesh.userData.spin.rotation.y=now/600;o.mesh.userData.spin.position.y=.4+Math.sin(now/500)*.06}
-  const F=world.friend;if(F){F.g.position.set(F.x,F.y+(F.met?Math.abs(Math.sin(F.walk))*.05:0),F.z);F.g.rotation.y=F.met?F.rot:Math.sin(now/700)*.8}
+  const F=world.friend;if(F){F.g.position.set(F.x,F.y+(F.met?Math.abs(Math.sin(F.walk))*.05:0),F.z);F.g.rotation.y=F.met?F.rot:Math.sin(now/700)*.8;F.g.rotation.x=F.working?Math.sin(now/110)*.22:0}
   if(fx.whale){const p=(now-fx.whale.s)/9000,g=fx.whale.g;if(p>=1){FX.remove(g);fx.whale=null}else{_v.copy(g.userData.t).multiplyScalar((p-.5)*10).add(g.userData.c);g.position.set(_v.x,-1.7+Math.sin(p*Math.PI)*2,_v.z);g.rotation.z=Math.cos(p*Math.PI)*.45}}
   if(fx.ship){const p=(now-fx.ship.s)/40000,g=fx.ship.g;if(p>=1){FX.remove(g);fx.ship=null}else{const a=fx.ship.a0+p*1.1;g.position.set(Math.cos(a)*52,0,Math.sin(a)*36);g.rotation.y=-a}}
   if(fx.rainbow){const p=(now-fx.rainbow.s)/25000;if(p>=1){FX.remove(fx.rainbow.g);fx.rainbow=null}else fx.rainbow.g.children.forEach(m=>m.material.opacity=Math.sin(p*Math.PI)*.42)}
@@ -586,20 +639,20 @@ function fantasyRender(now,dl){evoRender(now,dl);
   if(fx.flies){const p=(now-fx.flies.s)/30000,g=fx.flies.g;if(p>=1){FX.remove(g);fx.flies=null}else{g.material.opacity=Math.min(1,Math.sin(p*Math.PI)*2)*(1-dl*.7);const a=g.geometry.attributes.position,b=g.userData.base;
     for(let i=0;i<a.count;i++){a.setX(i,b[i*3]+Math.sin(now/900+i)*.6);a.setY(i,b[i*3+1]+Math.sin(now/600+i*1.7)*.3);a.setZ(i,b[i*3+2]+Math.cos(now/1100+i)*.6)}a.needsUpdate=true}}}
 function snapshot(){return{day,t,storm:world.storm,at:Date.now(),evo:evoSave(),reich:world.reich||null,
-  built:world.built.map(b=>({k:b.k,x:b.x,z:b.z,r:b.mesh.rotation.y,d:b.d,h:b.h})),
+  built:world.built.map(b=>({k:b.k,x:b.x,z:b.z,r:b.mesh.rotation.y,d:b.d,h:b.h,s:b.store})),
   objs:world.objs.filter(o=>!o.extra&&!o.id.startsWith('treib')).map(o=>[o.id,o.n]),extra:world.objs.filter(o=>o.extra&&o.n>0).map(o=>[o.kind,o.x,o.y]),
-  friend:world.friend?{met:world.friend.met,xp:world.friend.xp,metDay:world.friend.metDay}:null,reply:world.reply,replyReady:world.replyReady,bottleGone:world.bottleGone,markMade:world.markMade,sched:world.sched,
+  friend:world.friend?{met:world.friend.met,xp:world.friend.xp,metDay:world.friend.metDay,stash:world.friend.stash||{},made:world.friend.made||0}:null,reply:world.reply,replyReady:world.replyReady,bottleGone:world.bottleGone,markMade:world.markMade,sched:world.sched,
   P:{x:P.x,z:P.z,rot:P.rot,food:P.food,water:P.water,energy:P.energy,health:P.health,inv:P.inv}}}
 function restoreWorld(s){day=s.day||1;t=s.t||0;const byId=new Map(s.objs||[]);if(REICH)reichLoad(s.reich);
   for(const o of world.objs){if(!byId.has(o.id))continue;o.n=byId.get(o.id);
     if(o.kind==='palme')o.mesh.userData.nuts.forEach((m,i)=>m.visible=i<o.n);else if(o.kind==='busch')o.mesh.userData.berries.forEach((m,i)=>m.visible=i<Math.ceil(o.n*1.5));
     else if(o.n<=0&&!['quelle','hoehle','fisch','flasche'].includes(o.kind))o.mesh.visible=false}
   for(const [k,x,y] of s.extra||[])spawnObj(k,x,y);
-  for(const b of s.built||[])placeBuilt(b.k,b.x,b.z,b.r,b.d,b.h);if(REICH)reichOccRebuild();
+  for(const b of s.built||[]){const nb=placeBuilt(b.k,b.x,b.z,b.r,b.d,b.h);if(b.s){nb.store=b.s;updVorrat(nb)}}if(REICH)reichOccRebuild();
   Object.assign(world,{reply:!!s.reply,replyReady:!!s.replyReady,bottleGone:!!s.bottleGone,markMade:!!s.markMade,sched:s.sched||[],storm:s.storm||0});
   const fl=world.objs.find(o=>o.kind==='flasche');if(fl&&world.bottleGone)fl.mesh.visible=false;
   if(s.P){Object.assign(P,s.P);P.y=hgt(tX(P.x),tY(P.z));if(P.inv.Kette)necklace.visible=true}
-  if(s.friend){spawnFriend(false);Object.assign(world.friend,{met:s.friend.met,xp:s.friend.xp||0,metDay:s.friend.metDay||day})}
+  if(s.friend){spawnFriend(false);Object.assign(world.friend,{met:s.friend.met,xp:s.friend.xp||0,metDay:s.friend.metDay||day,stash:s.friend.stash||{},made:s.friend.made||0})}
   evoLoad(s.evo);if(!world.sched.length)planDay()}
 
 
@@ -1151,6 +1204,7 @@ function hud(){const N=[['Essen',P.food,'#3fb57f'],['Wasser',P.water,'#5bc0eb'],
   const p=aiOn?(rafting?'fährt aufs Meer hinaus':sleeping?'schläft':ai.task?ai.task.label:'überlegt, was sie tun möchte…'):paused||rafting?null:(sleeping?'Aufwachen':promptFor(nearest()));
   $('prompt').style.display=p?'block':'none';if(p)$('prompt').innerHTML=aiOn?'<span style="color:#3ee6ff">KI:</span> '+esc(p):'<kbd>E</kbd>'+esc(p);$('bAct').textContent=p?'E: '+p.split(' (')[0]:'E';
   $('bSleep').innerHTML=sleeping?'Aufstehen <small>(Z)</small>':'Hinlegen <small>(Z)</small>';
+  {const F=FREE&&world.friend;const on=!!(F&&F.met);$('fj').style.display=on?'block':'none';if(on)$('fj').textContent='Der Fremde '+(F.job?F.job.label:'macht kurz Pause')+(F.made?' · '+fmt(F.made)+' erarbeitet':'')}
   if(REICH)reichHud();
   if(mmDirty)drawMM()}
 const mmx=$('mmc').getContext('2d');
