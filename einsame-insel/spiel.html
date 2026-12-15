@@ -455,9 +455,9 @@ function eat(k,direct){const f=FOOD[k];if(!f)return false;if(!direct){if(!cnt(k)
 function cave(){if(aiOn){aiCave();return}if(mem.mark&&mem.mark.c<mem.cycles&&!world.markMade){showMsg('Die Höhle','Du suchst dein Zeichen von Zyklus '+mem.mark.c+' an der Wand. Es ist weg. Der Fels ist glatt, als wäre nie jemand hier gewesen.',[['Ein neues Zeichen ritzen',()=>{mem.mark={c:mem.cycles};world.markMade=true;closeMsg();save()}],['Gehen',closeMsg]]);unlock('vergessen');return}
   if(world.markMade){toast('Dein Zeichen ist noch da. Noch.');return}
   showMsg('Die Höhle','Dunkel und still. Du hörst nur dich selbst. Mit einem Stein könntest du ein Zeichen in die Wand ritzen.',[['Zeichen ritzen',()=>{mem.mark={c:mem.cycles};world.markMade=true;closeMsg();toast('Ein Zeichen für Zyklus '+mem.cycles+'. Ob es bleibt?');save()}],['Gehen',closeMsg]])}
-function bottle(o){if(FREE&&world.replyReady){readReply(o);return}if(aiOn){aiBottle(o);return}if(mem.bottle&&mem.bottle.c<mem.cycles){showMsg('Die Flaschenpost','Die Flasche liegt wieder am Strand. Leer. Deine Nachricht aus Zyklus '+mem.bottle.c+' – „'+mem.bottle.x+'“ – ist fort.',[['Neue Nachricht schreiben',()=>writeBottle(o)],['Liegen lassen',closeMsg]]);unlock('vergessen');return}
+function bottle(o){if(FREE&&world.replyReady){readReply(o);return}if(aiOn){aiBottle(o);return}if(REICH){showMsg('Die Flaschenpost','Eine Flasche mit Korken. Man sagt, das Meer erfüllt manche Wünsche – wenn man das richtige Wort hineinschreibt. ('+((RG().words||[]).length)+'/'+WORDS.length+' Zauberwörter gefunden)',[['Nachricht schreiben',()=>writeBottle(o)],['Liegen lassen',closeMsg]]);return}if(mem.bottle&&mem.bottle.c<mem.cycles){showMsg('Die Flaschenpost','Die Flasche liegt wieder am Strand. Leer. Deine Nachricht aus Zyklus '+mem.bottle.c+' – „'+mem.bottle.x+'“ – ist fort.',[['Neue Nachricht schreiben',()=>writeBottle(o)],['Liegen lassen',closeMsg]]);unlock('vergessen');return}
   showMsg('Die Flaschenpost','Eine Flasche mit Korken. Sie ist leer. Du könntest selbst eine Nachricht hineinlegen und sie ins Meer werfen.',[['Nachricht schreiben',()=>writeBottle(o)],['Liegen lassen',closeMsg]])}
-function writeBottle(o){showMsg('Deine Nachricht','An wen auch immer:','',[['Ins Meer werfen',()=>{const v=($('bTxt').value||'Hallo?').slice(0,140);mem.bottle={c:mem.cycles,x:v};if(FREE)chron('Du hast eine Flaschenpost ins Meer geworfen.');world.bottleGone=true;o.mesh.visible=false;closeMsg();toast('Die Flasche treibt davon.');save()}],['Abbrechen',closeMsg]],true)}
+function writeBottle(o){showMsg('Deine Nachricht','An wen auch immer:','',[['Ins Meer werfen',()=>{const v=($('bTxt').value||'Hallo?').slice(0,140);mem.bottle={c:mem.cycles,x:v};const mg=bottleMagic(v);if(REICH&&!mg)setTimeout(()=>toast('Die Flasche treibt davon … nichts passiert. Vielleicht ein anderes Wort?'),1800);if(FREE)chron('Du hast eine Flaschenpost ins Meer geworfen.');world.bottleGone=true;o.mesh.visible=false;closeMsg();toast('Die Flasche treibt davon.');save()}],['Abbrechen',closeMsg]],true)}
 function sleep(shelter){if(sleeping)return;sleeping=true;P.shelter=!!shelter;toast(shelter?'Du legst dich unter das Dach. (E oder Laufen = aufwachen)':'Du legst dich in den Sand. (E oder Laufen = aufwachen)')}
 function wake(){if(!sleeping)return;sleeping=false;if(P.shelter&&P.energy>80){unlock('dach')}toast('Ausgeruht.')}
 function startRaft(b){const dx=b.x,dz=b.z,l=Math.hypot(dx,dz)||1;rafting={b,t:0,dx:dx/l,dz:dz/l};world.built=world.built.filter(x=>x!==b);world.root.remove(b.mesh);raftMesh.visible=true;toast('Du stößt dich vom Ufer ab…')}
@@ -880,7 +880,7 @@ const fmt=n=>n>=1e6?(n/1e6).toFixed(1).replace('.',',')+' Mio.':n>=1e4?Math.roun
 function reichCalc(){const G=RG(),cnt={};for(const b of world.built)if(rbDef(b.k))cnt[b.k]=(cnt[b.k]||0)+1;
   let cap=0,jobs=0,ruhm=G.ruhm,boost=G.kanzler?1.1:1;const prod={};
   for(const [k,n] of Object.entries(cnt)){const d=rbDef(k);cap+=(d.cap||0)*n;jobs+=(d.jobs||0)*n;ruhm+=(d.ruhm||0)*n;if(d.boost)boost*=Math.pow(d.boost,n)}
-  cap+=Math.min(60,8+G.era*4);
+  cap+=Math.min(60,8+G.era*4);if(G.era>=1){prod.Taler=(prod.Taler||0)+3+G.era*2;prod.Nahrung=(prod.Nahrung||0)+4+G.era}
   const emp=jobs?Math.min(1,(G.pop+1)/jobs):1;
   for(const [k,n] of Object.entries(cnt)){const d=rbDef(k);if(d.p)for(const [r,v] of Object.entries(d.p))prod[r]=(prod[r]||0)+v*n*emp*boost}
   if(G.zucht)prod.Nahrung=(prod.Nahrung||0)+4;
@@ -911,6 +911,7 @@ function reichEra(n,k){const G=RG();G.era=n;const e=eraInfo(n),nm=G.name;
     else setTimeout(()=>showMsg(e.name,x+' Dein Titel: '+e.title+'.',[['Weiter regieren',closeMsg]]),800)}}
 // Tageswechsel: Steuern, Erträge, Hunger, Siedler
 function reichDay(){const G=RG(),c=reichCalc(),r=G.res,t0=r.Taler;
+  if(world.bottleGone&&G.bottleDay!==undefined&&day>G.bottleDay){world.bottleGone=false;const b=world.objs.find(o=>o.kind==='flasche');if(b){b.mesh.visible=true;b.n=1}if(!QUIET)toast('Eine neue leere Flasche liegt am Strand.')}
   for(const [k,v] of Object.entries(c.prod))r[k]=(r[k]||0)+v;r.Taler+=c.tax;
   if(c.cnt['Münze']){const e=Math.min(6,r.Erz);r.Erz-=e;r.Taler+=e*5}
   r.Nahrung-=G.pop;
@@ -1367,7 +1368,7 @@ function lifeDay(){const G=RG();if(!G||QUIET&&R()<.5)return;
   else if(G.kolonie&&R()<.25){const i=G.kolMsg=(G.kolMsg||0);if(i<COLONY.length){chron(COLONY[i]);G.kolMsg=i+1}}}
 
 function reichRender(now,dl){const dt=Math.min(.1,(now-(rLast||now))/1000)*(aiOn?Math.min(speed,5):1);rLast=now;const G=RG();if(!G)return;
-  M.fenster.emissiveIntensity=(1-dl)*1.6;M.glasF.emissiveIntensity=(1-dl)*.75;M.kuppel.emissiveIntensity=(1-dl)*.9;citizens(dt,dl);seaTick(dt);siteTick(dt);lifeTick(now,dt,dl);for(const r of rSpin)r.rotation.z+=dt*2.2;for(const b of rBub){const p=(now/2600+b.o)%1;b.m.position.y=-.9+p*1.1;b.m.visible=p<.95}if(rPulse)M.fusion.emissiveIntensity=1.2+Math.sin(now/300)*.6;reichDecor();for(const c of rCars){const ln=c.ln,N=ln.length-1;c.u+=c.dir*c.sp*dt/.35;if(c.loop){c.u=(c.u%N+N)%N}else{if(c.u>=N){c.u=N-.01;c.dir=-1}if(c.u<=0){c.u=.01;c.dir=1}}const i=Math.floor(c.u),f=c.u-i,a=ln[i],b=ln[Math.min(N,i+1)],side=c.dir*(c.side!==undefined?c.side:.2),dx=b[0]-a[0],dz=b[2]-a[2],dl2=Math.hypot(dx,dz)||1;c.g.position.set(a[0]+dx*f+dz/dl2*side,a[1]+(b[1]-a[1])*f,a[2]+dz*f-dx/dl2*side);c.g.rotation.y=Math.atan2(dx*c.dir,dz*c.dir)}M.lamp.emissiveIntensity=Math.max(0,1-dl*1.4)*2.2;if(rDecor&&rDecor.userData.flags)rDecor.userData.flags.forEach((f,i)=>{f.rotation.y=Math.sin(now/300+i)*.35});
+  M.fenster.emissiveIntensity=(1-dl)*1.6;M.glasF.emissiveIntensity=(1-dl)*.75;M.kuppel.emissiveIntensity=(1-dl)*.9;citizens(dt,dl);seaTick(dt);tradeTick(dt);fxTick(dt);if(RG().skull&&!skullG)skullMake();siteTick(dt);lifeTick(now,dt,dl);for(const r of rSpin)r.rotation.z+=dt*2.2;for(const b of rBub){const p=(now/2600+b.o)%1;b.m.position.y=-.9+p*1.1;b.m.visible=p<.95}if(rPulse)M.fusion.emissiveIntensity=1.2+Math.sin(now/300)*.6;reichDecor();for(const c of rCars){const ln=c.ln,N=ln.length-1;c.u+=c.dir*c.sp*dt/.35;if(c.loop){c.u=(c.u%N+N)%N}else{if(c.u>=N){c.u=N-.01;c.dir=-1}if(c.u<=0){c.u=.01;c.dir=1}}const i=Math.floor(c.u),f=c.u-i,a=ln[i],b=ln[Math.min(N,i+1)],side=c.dir*(c.side!==undefined?c.side:.2),dx=b[0]-a[0],dz=b[2]-a[2],dl2=Math.hypot(dx,dz)||1;c.g.position.set(a[0]+dx*f+dz/dl2*side,a[1]+(b[1]-a[1])*f,a[2]+dz*f-dx/dl2*side);c.g.rotation.y=Math.atan2(dx*c.dir,dz*c.dir)}M.lamp.emissiveIntensity=Math.max(0,1-dl*1.4)*2.2;if(rDecor&&rDecor.userData.flags)rDecor.userData.flags.forEach((f,i)=>{f.rotation.y=Math.sin(now/300+i)*.35});
   for(const b of world.built){const u=b.mesh.userData;if(!rbDef(b.k))continue;
     if(u.flags)u.flags.forEach((f,i)=>{f.rotation.y=Math.sin(now/300+i+b.x)*.35});
     if(u.spin2)u.spin2.rotation.z=now/700;if(u.spin){u.spin.rotation.y=now/700;u.spin.position.y+=Math.sin(now/500)*.002}
@@ -1513,7 +1514,7 @@ function evoCatchUp(sec){const E=world.evo;if(!E||sec<30)return;sec=Math.min(sec
 let boat=null;const BOATM=(()=>{const g=new THREE.Group(),w=mat(0x7a4a28),w2=mat(0x5a351c);g.add(mesh(new THREE.BoxGeometry(.7,.22,1.5),w,0,.05,0),mesh(new THREE.BoxGeometry(.72,.06,1.52),w2,0,.18,0),mesh(new THREE.BoxGeometry(.5,.24,.4),w,0,.05,.85).rotateY(Math.PI/4));
   g.add(mesh(new THREE.CylinderGeometry(.035,.035,1.5,6),w2,0,.9,.15));const sl=mesh(new THREE.PlaneGeometry(.8,1.1),new THREE.MeshStandardMaterial({color:0xf4efe4,side:THREE.DoubleSide}),0,1.0,-.15);sl.rotation.y=Math.PI/2;g.add(sl);g.visible=false;scene.add(g);return g})();
 const PIER=()=>({x:NBC.xE+3.3,z:NBC.oz+.9});
-const isWater=(x,z)=>hAt(x,z)<-.06&&Math.abs(x)<120&&Math.abs(z)<95;
+const isWater=(x,z)=>hAt(x,z)<-.06&&Math.abs(x)<120&&Math.abs(z)<95&&!(typeof SKULL!=='undefined'&&RG()&&RG().skull&&Math.hypot(x-SKULL.x,z-SKULL.z)<SKULL.r+.6);
 let parked=null;
 function boatEnter(x,z){boat={x,z,rot:P.rot,ph:0};P.x=x;P.z=z;BOATM.visible=true;parked=null;toast('Leinen los! Mit WASD fahren, Shift für volle Fahrt, E an der Küste zum Aussteigen.');unlock('horizont')}
 function boatLeave(){if(!boat)return false;let spot=null;for(let r=.6;r<=2.4&&!spot;r+=.3)for(let a=0;a<6.28&&!spot;a+=.4){const x=P.x+Math.sin(P.rot+a)*r,z=P.z+Math.cos(P.rot+a)*r;if(hAt(x,z)>.06&&(nbH(x,z)>-.03||tile(tX(x),tY(z))>=T.SAND))spot=[x,z]}
@@ -1559,15 +1560,89 @@ function talkCit(c){const G=RG();citProfile(c);c.tx=c.x;c.tz=c.z;c.w=4;
 function nearCit(){let b=null,bd=1.3;for(const c of world.cit||[]){if(!c.g.visible)continue;const d=Math.hypot(c.x-P.x,c.z-P.z);if(d<bd){bd=d;b=c}}return b}
 // Nähe-Aktionen für E
 function extraNear(){if(!REICH)return null;
-  if(boat)return{x:{label:'Aussteigen',act:boatLeave},d:0};
+  if(boat&&!(RG().skull===1&&Math.hypot(P.x-SKULL.x,P.z-SKULL.z)<SKULL.r+3))return{x:{label:'Aussteigen',act:boatLeave},d:0};
   if(pir&&pir.ph==='anker'&&!aiOn&&Math.hypot(P.x-pir.lx,P.z-pir.lz)<5)return{x:{label:'☠️ Kanone abfeuern! ('+pir.hits+'/3)',act:()=>{pirPuff(pir.lx,.8,pir.lz);pirHit(true)}},d:.1};
   const q=PIER();if(Math.hypot(P.x-(NBC.xE+.2),P.z-NBC.oz)<1.6||Math.hypot(P.x-q.x,P.z-q.z)<1.6)return{x:{label:'⛵ Boot fahren',act:()=>boatEnter(q.x,q.z)},d:.2};
   if(parked&&Math.hypot(P.x-parked.x,P.z-parked.z)<2)return{x:{label:'⛵ Ins Boot steigen',act:()=>boatEnter(parked.x,parked.z)},d:.2};
+  if(RG().skull===1&&boat&&Math.hypot(P.x-SKULL.x,P.z-SKULL.z)<SKULL.r+3)return{x:{label:'💀 Den Schatz ausgraben!',act:skullTreasure},d:0};
+  const nf=nbFinds();if(nf)return nf;
   const c=nearCit();if(c){citProfile(c);return{x:{label:'Mit '+c.nm+' reden'+(c.req?' (wünscht '+c.req.k+')':''),act:()=>talkCit(c)},d:.5}}return null}
 function seaTick(dt){driftInit();pirTick(dt);const now=performance.now()/1000;
   BOATM.visible=!!(boat||parked);const bp=boat||parked;if(bp){BOATM.position.set(bp.x,-.08+Math.sin(now*2)*.04,bp.z);BOATM.rotation.y=bp.rot;BOATM.rotation.z=Math.sin(now*1.3)*.05}
   for(const d of DRIFT){d.g.position.y=Math.sin(now*1.5+d.ph)*.08;d.g.rotation.y+=dt*.5;if(boat&&Math.hypot(boat.x-d.x,boat.z-d.z)<1.4){const G=RG(),g=Math.round(15+G.era*12+R()*10);G.res.Taler+=g;G.drift=(G.drift||0)+1;toast('🛢️ Treibgut aufgefischt: +'+g+' Taler','mem');if(typeof sndBlip==='function')sndBlip();const [x,z]=driftSpot();d.x=x;d.z=z;d.g.position.set(x,0,z)}}}
 
+// ================= Nachbarstadt: Handelshafen, Geheimnisse, Schatzinsel =================
+const SKULL={x:NB.cx+34,z:NB.cz+19,r:3.2};let skullG=null;
+function skullMake(){if(skullG)return;const g=new THREE.Group();g.position.set(SKULL.x,0,SKULL.z);
+  g.add(mesh(new THREE.CylinderGeometry(SKULL.r,SKULL.r+.8,.5,20),M.isand,0,-.1,0));const sk=mat(0xe8e2d0);g.add(mesh(new THREE.SphereGeometry(1.1,14,10),sk,-.6,1.1,-.6));
+  for(const x of[-.35,.35])g.add(mesh(new THREE.SphereGeometry(.26,10,8),M.dunkel,-.6+x,1.25,.35));g.add(mesh(new THREE.ConeGeometry(.12,.25,3),M.dunkel,-.6,.95,.42));
+  g.add(mesh(new THREE.CylinderGeometry(.07,.1,1.8,6),M.holz,1.2,.9,.4));const lf=mat(0x3d9a40,{side:THREE.DoubleSide});for(let i=0;i<5;i++){const l=mesh(new THREE.PlaneGeometry(1.2,.35),lf,1.2+Math.cos(i*1.26)*.5,1.85,.4+Math.sin(i*1.26)*.5);l.rotation.y=-i*1.26;l.rotation.z=-.4;g.add(l)}
+  const ch=new THREE.Group();ch.position.set(.6,.15,1.2);ch.add(mesh(new THREE.BoxGeometry(.6,.38,.4),M.holz,0,.19,0),mesh(new THREE.BoxGeometry(.64,.08,.44),M.gold,0,.4,0));g.add(ch);g.userData.chest=ch;scene.add(g);skullG=g}
+// Brunnen, Kirche, Leuchtturm: Dinge, die man in der Nachbarstadt finden kann
+function nbFinds(){if(!REICH||boat)return null;const G=RG(),C=NBC.C;
+  if(Math.hypot(P.x-LH.x,P.z-LH.z)<1.6)return{x:{label:G.skull?'🔭 Vom Leuchtturm schauen':'🔭 Den Leuchtturm hinaufsteigen',act:lhClimb},d:.05};
+  if(Math.hypot(P.x-NBC.ox,P.z-NBC.oz)<1.3)return{x:{label:'🪙 Münze in den Brunnen werfen (1 Taler)',act:wishWell},d:.05};
+  const kx=NBC.ox-C,kz=NBC.oz+C;if(Math.hypot(P.x-kx,P.z-kz)<1.4)return{x:{label:G.krypta?'⛪ Die Kirche':'⛪ Die Kirche untersuchen',act:crypt},d:.05};
+  return null}
+function lhClimb(){const G=RG();zoom=40;setTimeout(()=>{if(zoom===40)zoom=13},5000);
+  if(!G.skull){G.skull=1;skullMake();chron('Vom Leuchtturm aus siehst du weit draußen eine kleine Insel mit einem Felsen, der aussieht wie ein Totenkopf. Dort muss etwas versteckt sein! Mit dem Boot vom Hafensteg kommst du hin.');
+    showMsg('Der Totenkopf-Felsen!','Weit draußen im Südosten liegt eine winzige Insel. Ein Felsen wie ein Totenkopf, eine einzelne Palme – und etwas Goldenes blitzt im Sand. Nimm das Boot vom Hafensteg!',[['Los geht\'s',closeMsg]]);unlock('horizont')}
+  else toast(G.skull===2?'Der Totenkopf-Felsen liegt still im Meer. Seinen Schatz hast du schon.':'Dort draußen im Südosten: der Totenkopf-Felsen. Nimm das Boot!')}
+function wishWell(){const G=RG();if(G.res.Taler<1){toast('Du hast keinen Taler übrig.');return}G.res.Taler-=1;const r=R();
+  if(r<.06){const g=Math.round(60+G.era*40);G.res.Taler+=g;toast('✨ Der Brunnen funkelt – ein Wunsch wird wahr: +'+g+' Taler!','mem');fwBurst(NBC.ox,3,NBC.oz,.13)}
+  else if(r<.3){moodAdd(G,3);toast('Plopp. Ein Kind jubelt. Die Stimmung steigt.')}
+  else toast(pick(['Plopp. Die Münze sinkt.','Plopp. Vielleicht morgen.','Plopp. Der Brunnen schweigt.','Plopp. Irgendwo kichert jemand.']))}
+function crypt(){const G=RG();if(G.krypta){toast('Unter der Kirche ist es jetzt ruhig. Der goldene Roboter steht im Museum.');return}G.krypta=1;const w=40+G.era*15,e=10+G.era*5;G.res.Wissen=(G.res.Wissen||0)+w;G.res.Erz=(G.res.Erz||0)+e;G.ruhm+=2;
+  showMsg('Die Krypta','Hinter dem Altar ist eine Steinplatte locker. Darunter führt eine Treppe in die Tiefe. Unten, im Fackellicht: ein goldener Roboter – genau wie du, nur uralt. Auf seiner Brust steht: »Ich war zuerst hier.« Daneben liegen Schriftrollen und Erzbrocken.',[['Unglaublich',closeMsg]]);
+  chron('In der Krypta von '+(G.nbName||'der Nachbarstadt')+' liegt ein uralter goldener Roboter. Wer war vor dir auf diesen Inseln? +'+w+' Wissen, +'+e+' Erz, Ruhm +2.')}
+function skullTreasure(){const G=RG();G.skull=2;const g=Math.round(150+G.era*80);G.res.Taler+=g;G.ruhm+=3;if(skullG)skullG.userData.chest.visible=false;fwBurst(SKULL.x,4,SKULL.z,.12);if(typeof sndBlip==='function')sndBlip();
+  showMsg('Der Schatz des Totenkopf-Felsens!','Du gräbst im Sand – und triffst auf eine Truhe voller Gold: '+fmt(g)+' Taler! Darunter eine Notiz: »Wer das findet, hat mehr Mut als wir. – Die Piraten«',[['Juhu!',closeMsg]]);chron('Der Schatz vom Totenkopf-Felsen: '+fmt(g)+' Taler!')}
+// Handelsschiff im Hafen der Nachbarstadt
+let trade=null;function tradeTick(dt){if(!REICH)return;const G=RG();if(G.era<1)return;if(!trade){const g=makeShip();g.scale.setScalar(.6);g.visible=false;FX.add(g);trade={g,t:R()*30}}
+  trade.t+=dt;const T0=70,u=trade.t%T0,px=NBC.xE+4.2,pz=NBC.oz-1.4,fx0=px+40,g=trade.g;g.visible=true;
+  if(u<15){const k=u/15;g.position.set(fx0+(px-fx0)*k,0,pz);g.rotation.y=Math.PI}else if(u<40){g.position.set(px,0,pz);if(u-dt<15&&!QUIET){const ta=Math.round(4+G.era*3);G.res.Taler+=ta;toast('⚓ Ein Handelsschiff legt in '+(G.nbName||'der Nachbarstadt')+' an: +'+ta+' Taler')}}else{const k=(u-40)/30;g.position.set(px+(fx0-px)*k,0,pz);g.rotation.y=0}
+  g.rotation.z=Math.sin(trade.t*1.4)*.04}
+
+// ================= Flaschenpost: Zauberwörter =================
+let fxObj=[];function fxAdd(o,life,upd){scene.add(o);fxObj.push({o,t:0,life,upd})}
+function fxTick(dt){for(const f of fxObj){f.t+=dt;if(f.upd)f.upd(f.o,f.t,dt)}fxObj=fxObj.filter(f=>{if(f.t>=f.life){scene.remove(f.o);return false}return true})}
+function makeUFO(){const g=new THREE.Group(),m=mat(0xb8c4cc,{metalness:.7,roughness:.25});const d=mesh(new THREE.SphereGeometry(1.6,20,10),m);d.scale.y=.28;g.add(d);
+  g.add(mesh(new THREE.SphereGeometry(.7,16,10,0,6.3,0,1.6),new THREE.MeshStandardMaterial({color:0x8ff8ff,emissive:0x40e0ff,emissiveIntensity:.8,transparent:true,opacity:.7}),0,.25,0));
+  for(let i=0;i<8;i++)g.add(mesh(new THREE.SphereGeometry(.12,8,6),new THREE.MeshStandardMaterial({color:0xffee88,emissive:0xffcc33,emissiveIntensity:2}),Math.cos(i*.785)*1.45,0,Math.sin(i*.785)*1.45));
+  const beam=mesh(new THREE.ConeGeometry(1.4,6,20,1,true),new THREE.MeshBasicMaterial({color:0x9ff9ff,transparent:true,opacity:.25,depthWrite:false,side:THREE.DoubleSide}),0,-3,0);beam.castShadow=false;g.add(beam);g.userData.beam=beam;return g}
+function makeDragon(){const g=new THREE.Group(),m=mat(0xc0392b,{roughness:.6}),w=mat(0x8e2a20,{side:THREE.DoubleSide});const b=mesh(new THREE.SphereGeometry(.9,12,8),m);b.scale.set(1,.8,2.2);g.add(b);
+  g.add(mesh(new THREE.SphereGeometry(.5,10,8),m,0,.5,2.1),mesh(new THREE.ConeGeometry(.3,2.2,8),m,0,0,-2.6).rotateX(-Math.PI/2));for(const x of[-.2,.2])g.add(mesh(new THREE.ConeGeometry(.08,.4,5),M.weiss,x,.95,2.1));
+  const wl=new THREE.Group(),wr=new THREE.Group();for(const [wg,sx] of[[wl,-1],[wr,1]]){const p=mesh(new THREE.PlaneGeometry(3,1.6),w,sx*1.5,0,0);p.rotation.x=-Math.PI/2;wg.add(p);wg.position.set(sx*.6,.3,.3);g.add(wg)}g.userData.w=[wl,wr];return g}
+function makeKraken(){const g=new THREE.Group(),m=mat(0x8e44ad,{roughness:.5});g.add(mesh(new THREE.SphereGeometry(1.4,14,10),m,0,.4,0));for(const x of[-.5,.5])g.add(mesh(new THREE.SphereGeometry(.28,10,8),mat(0xfff3a0,{emissive:0xffe066,emissiveIntensity:.8}),x,.9,1.05));
+  const T=[];for(let i=0;i<6;i++){const a=i/6*6.28,t=new THREE.Group();t.position.set(Math.cos(a)*2.4,0,Math.sin(a)*2.4);for(let k=0;k<6;k++){const s=mesh(new THREE.SphereGeometry(.32-k*.04,8,6),m,0,k*.45,0);t.add(s)}g.add(t);T.push(t)}g.userData.T=T;return g}
+function snowFall(sec){const n=900,pos=new Float32Array(n*3);for(let i=0;i<n;i++)pos.set([(R()-.5)*60,R()*25,(R()-.5)*50],i*3);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const pts=new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:.22,transparent:true,opacity:.9,depthWrite:false}));fxAdd(pts,sec,(o,t,dt)=>{o.position.set(P.x,0,P.z);const a=o.geometry.attributes.position;for(let i=0;i<a.count;i++){let y=a.getY(i)-dt*2.2;if(y<0)y+=25;a.setY(i,y);a.setX(i,a.getX(i)+Math.sin(t+i)*.01)}a.needsUpdate=true})}
+const WORDS=[
+ [['hilfe','rettung','sos'],G=>{const n=Math.min(6,Math.max(1,reichCalc().cap-G.pop));G.pop+=n;G.res.Nahrung+=50;return['Ein Rettungsschiff!','Ein weißes Schiff hat deinen Hilferuf gefunden. Es bringt 50 Nahrung – und '+n+' Leute, die bleiben wollen.']}],
+ [['schatz','gold','reich'],G=>{fireEvent('kiste');G.res.Taler+=20;return['Eine Schatzkarte!','Die Strömung bringt eine zweite Flasche zurück – mit einer Karte. Am Strand liegt jetzt eine Kiste. +20 Taler Finderlohn.']}],
+ [['pirat','piraten','arr'],G=>{setTimeout(piratRaid,4000);return['Oh oh …','Ein Pirat hat deine Nachricht gelesen. Er fand sie … einladend. Ein schwarzes Segel erscheint am Horizont!']}],
+ [['liebe','herz','love'],G=>{moodAdd(G,30);for(let i=0;i<6;i++)setTimeout(()=>fwBurst(P.x+(R()-.5)*6,5+R()*3,P.z+(R()-.5)*6,.93+R()*.05),i*300);return['Liebe liegt in der Luft','Rosa Funken steigen über der Insel auf. Alle lächeln. Stimmung +30.']}],
+ [['pizza','hunger','essen'],G=>{G.res.Nahrung+=90;return['Lieferung!','Ein kleines Boot mit einem Pizza-Schild legt an. „Eine Margherita für »'+G.name+'«?“ Es sind 90 Portionen. +90 Nahrung.']}],
+ [['wal','wale','ozean'],G=>{fireEvent('wal');const g=Math.round(20+G.era*12);G.res.Taler+=g;return['Der Wal antwortet','Ein riesiger Wal taucht auf und singt. Touristen kommen von überall: +'+g+' Taler.']}],
+ [['feuerwerk','party','fest'],G=>{fireworks();moodAdd(G,15);G.ruhm+=1;return['Party!','Das ganze Reich feiert! Raketen über allen Städten. Stimmung +15, Ruhm +1.']}],
+ [['regen','sturm','gewitter'],G=>{fireEvent('sturm');G.res.Nahrung+=30;return['Du hast es so gewollt','Dunkle Wolken ziehen auf. Ein Sturm! Aber die Felder freuen sich: +30 Nahrung.']}],
+ [['sonne','sommer','urlaub'],G=>{world.storm=0;P.energy=100;P.health=100;moodAdd(G,10);return['Sonnenschein','Die Wolken verschwinden. Du fühlst dich wie im Urlaub: volle Energie und Gesundheit.']}],
+ [['ufo','alien','aliens','außerirdische'],G=>{const u=makeUFO(),ux=P.x+3,uz=P.z-3;u.position.set(ux,14,uz-30);const w=60+G.era*20;G.res.Wissen=(G.res.Wissen||0)+w;
+   fxAdd(u,22,(o,t)=>{const k=Math.min(1,t/5);if(t<16){o.position.set(ux,9-k*3+Math.sin(t*2)*.3,uz-30+k*30);o.rotation.y+=.05;o.userData.beam.visible=t>5&&t<14}else{o.position.y+=.6;o.position.x+=.9}});
+   return['Sie haben geantwortet!','Ein UFO schwebt direkt über dir! Ein Lichtstrahl, ein Summen – und plötzlich wissen alle viel mehr. +'+w+' Wissen.']}],
+ [['roboter','robot','freund'],G=>{if(!world.friend){spawnFriend(true);return['Ein Freund!','Ein zweiter Roboter watet aus dem Meer. Er hat deine Nachricht in der Hand und lächelt.']}
+   const res=G.res,old={...res};Object.assign(res,{Holz:res.Holz+999,Taler:res.Taler+999});const ok=reichBuild('Nachbarviertel');res.Holz=old.Holz;res.Taler=old.Taler;return['Roboter-Hilfe','Hundert kleine Roboter kommen über die Brücke und bauen über Nacht '+(ok?'ein ganzes Nachbarviertel – gratis!':'… nichts, denn alles ist voll. Sie winken und gehen.')]}],
+ [['drache','drachen','dragon'],G=>{const d=makeDragon(),dx=P.x,dz=P.z;const e=30+G.era*10;G.res.Erz=(G.res.Erz||0)+e;fxAdd(d,24,(o,t)=>{const a=t*.35;o.position.set(dx+Math.cos(a)*10,8+Math.sin(t)*1.2,dz+Math.sin(a)*8);o.rotation.y=-a;const f=Math.sin(t*6)*.6;o.userData.w[0].rotation.z=f;o.userData.w[1].rotation.z=-f});
+   return['Ein Drache!','Ein roter Drache kreist über der Insel. Er schaut neugierig – und lässt glitzernde Erzbrocken fallen. +'+e+' Erz.']}],
+ [['krake','kraken','monster'],G=>{const k=makeKraken();const x=NBC.xE+5,z=NBC.oz+5;const g=Math.round(50+G.era*30);G.res.Taler+=g;
+   fxAdd(k,16,(o,t)=>{const up=t<3?t/3:t>13?(16-t)/3:1;o.position.set(x,-2.2+up*1.8,z);o.userData.T.forEach((tt,i)=>{tt.rotation.x=Math.sin(t*2+i)*.6;tt.rotation.z=Math.cos(t*1.7+i)*.6})});
+   return['Die Krake!','Vor dem Hafen hebt sich das Wasser – eine riesige lila Krake! Sie legt eine Truhe vom Meeresgrund auf den Steg und taucht wieder ab. +'+g+' Taler.']}],
+ [['schnee','winter','weihnachten'],G=>{snowFall(70);moodAdd(G,8);return['Es schneit!','Mitten auf der Tropeninsel fallen Schneeflocken. Die Kinder bauen Sand-Schneemänner. Stimmung +8.']}],
+ [['geld','handel','taler'],G=>{const h=Math.floor(G.res.Holz),st=Math.floor(G.res.Stein),g=Math.max(40+G.era*10,h*3+st*3);G.res.Holz-=h;G.res.Stein-=st;G.res.Taler+=g;return['Ein Händler!','Ein reicher Händler kauft dir alles Holz und allen Stein ab – zum dreifachen Preis: +'+fmt(g)+' Taler.']}]];
+function bottleMagic(txt){if(!REICH)return false;const G=RG(),w=txt.toLowerCase().replace(/[^a-zäöüß ]/g,' ').split(/\s+/);
+  for(const [keys,fn] of WORDS)if(keys.some(k=>w.includes(k))){const found=G.words||(G.words=[]);const id=keys[0];const [t,p]=fn(G);if(!found.includes(id)){found.push(id);chron('Flaschenpost-Geheimnis entdeckt ('+found.length+'/'+WORDS.length+'): »'+id+'«')}
+    setTimeout(()=>showMsg(t,p+' ('+found.length+'/'+WORDS.length+' Zauberwörter gefunden)',[['Wow',closeMsg]]),1600);G.bottleDay=day;save();return true}
+  G.bottleDay=day;return false}
 // ================= Aufträge =================
 const LH=(()=>{const a=-.55,ux=NB.cx+Math.cos(a)*NB.RX,uz=NB.cz+Math.sin(a)*NB.RZ,t0=.9/nbK(ux,uz);return{x:NB.cx+Math.cos(a)*NB.RX*t0,z:NB.cz+Math.sin(a)*NB.RZ*t0}})();
 const nbCount=()=>world.built.filter(b=>b.k==='Nachbarviertel').length;
