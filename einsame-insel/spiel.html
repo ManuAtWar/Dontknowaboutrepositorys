@@ -85,6 +85,7 @@ textarea{width:100%;min-height:80px;font:16px Nunito;border-radius:10px;padding:
 <div class="hud" id="toasts"></div>
 <div class="hud" id="inv"></div>
 <div class="hud" id="btns">
+  <button id="bMenu">☰ Menü <small>(Esc)</small></button>
   <div id="spd" aria-label="Zeitraffer"><button data-s="1" aria-pressed="true">1×</button><button data-s="5">5×</button><button data-s="20">20×</button><button data-s="60">60×</button></div>
   <button id="bAI">KI zuschauen <small>(K)</small></button>
   <button id="bAct" class="pri" style="display:none">E</button>
@@ -1262,7 +1263,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA')return;const k=K
   if(e.code==='KeyZ'&&!paused&&!aiOn){sleeping?wake():sleep(false)}
   if(e.code==='KeyK'&&!$('ovStart').classList.contains('on'))setAI(!aiOn);
   if(aiOn&&/^Digit[1-4]$/.test(e.code))setSpeed([1,5,20,60][+e.code.slice(5)-1]);
-  if(e.code==='Escape'&&!$('ovStart').classList.contains('on'))closeAll()});
+  if(e.code==='Escape'){if($('ovStart').classList.contains('on')){if(menuOpen)closeAll()}else if(document.querySelector('.ov.on'))closeAll();else openMenu()}});
 addEventListener('keyup',e=>{const k=KEYMAP[e.code];if(k)keys[k]=0});
 addEventListener('blur',()=>keys={});
 addEventListener('wheel',e=>{zoom=clamp(zoom+Math.sign(e.deltaY)*(zoom<8?.6:1.2),2.5,26)},{passive:true});
@@ -1360,11 +1361,14 @@ function startMode(m){REICH=m==='reich';FREE=m==='frei'||REICH;MEMS=REICH?MEMS_R
   $('startInfo').textContent=has?(REICH&&world.reich?eraInfo(RG().era).title+' von '+RG().name+': Tag '+day+', '+RG().pop+' Einwohner, '+fmt(RG().res.Taler)+' Taler.':FREE?'Deine Fantasie-Insel wartet: Tag '+day+', '+n+' von '+MEMS.length+' Erinnerungen.':'Du erinnerst dich: '+(mem.cycles-1)+' Zyklen erlebt, '+n+' von '+MEMS.length+' Erinnerungen gesammelt.'):'';
   $('bStart').textContent=has?(FREE?'Weiter (Tag '+day+')':'Weiter (Zyklus '+mem.cycles+')'):'Aufwachen'}
 startMode('reich');resize();
-$('bStart').onclick=()=>{closeAll();toast(REICH?'Stock und Stein. Mehr hast du nicht. Noch nicht.':'Sand unter dir. Meer um dich. Niemand sagt dir, was du tun sollst.')};
-$('bStartAI').onclick=()=>{closeAll();setAI(true);setSpeed(5)};
+let menuOpen=false;
+function openMenu(){menuOpen=true;const G=RG();$('startInfo').textContent=G?eraInfo(G.era).title+' von '+G.name+': Tag '+day+', '+G.pop+' Einwohner, '+fmt(G.res.Taler)+' Taler.':'';$('bStart').textContent='Weiter spielen (Tag '+day+')';delete $('bWipe').dataset.sure;$('bWipe').textContent='Neu beginnen (alles vergessen)';open('ovStart')}
+$('bMenu').onclick=openMenu;
+$('bStart').onclick=()=>{menuOpen=false;closeAll();if(day>1||world.built.length)return;toast(REICH?'Stock und Stein. Mehr hast du nicht. Noch nicht.':'Sand unter dir. Meer um dich. Niemand sagt dir, was du tun sollst.')};
+$('bStartAI').onclick=()=>{menuOpen=false;closeAll();setAI(true);setSpeed(5)};
 $('bAI').onclick=()=>setAI(!aiOn);
 $('spd').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)setSpeed(+b.dataset.s)});
-$('bWipe').onclick=()=>{if($('bWipe').dataset.sure){try{localStorage.removeItem(keyNow())}catch(e){}startMode('reich');$('startInfo').textContent='Alles vergessen.';delete $('bWipe').dataset.sure;$('bWipe').textContent='Neu beginnen (alles vergessen)'}
+$('bWipe').onclick=()=>{if($('bWipe').dataset.sure){if(aiOn)setAI(false);try{localStorage.removeItem(keyNow())}catch(e){}startMode('reich');rDecorKey='';$('startInfo').textContent='Neues Spiel: wieder nur Stock und Stein. Drück auf Aufwachen oder lass die KI spielen.';delete $('bWipe').dataset.sure;$('bWipe').textContent='Neu beginnen (alles vergessen)'}
   else{$('bWipe').dataset.sure=1;$('bWipe').textContent='Sicher? Nochmal klicken'}};
 let last=performance.now(),hudT=0;
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!paused){let sim=dt*TEST*(aiOn?speed:1);while(sim>1e-6&&!paused){const st=Math.min(.05,sim);update(st);sim-=st}}render(now);hudT+=dt;if(hudT>.1){hudT=0;hud();drawMMPlayer()}requestAnimationFrame(loop)}
