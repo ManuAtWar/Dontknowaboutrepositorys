@@ -158,7 +158,17 @@ const HS=new Float32Array(W*H);{let a=new Float32Array(W*H);for(let y=0;y<H;y++)
   for(let pass=0;pass<3;pass++){const b=new Float32Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++){let s=0,w=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const X=x+i,Y=y+j,q=(i?1:2)*(j?1:2);s+=q*((X<0||Y<0||X>=W||Y>=H)?-1.3:a[Y*W+X]);w+=q}b[y*W+x]=s/w}a=b}
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const t=map[y*W+x],i=y*W+x;let h=a[i];if(t>=T.SAND)h=Math.max(h,t===T.SAND?.06:.14);if(t===T.FELS)h=Math.max(h,hgtRaw(x,y)*.8);if(t===T.SHAL)h=Math.min(Math.max(h,-.5),-.14);HS[i]=h}}
 const hgt=(x,y)=>(x<0||y<0||x>=W||y>=H)?-1.3:HS[y*W+x];
-function hAt(px,pz){const fx=px+W/2-.5,fz=pz+H/2-.5,ix=Math.floor(fx),iz=Math.floor(fz),u=fx-ix,v=fz-iz,a=hgt(ix,iz),b=hgt(ix+1,iz),c=hgt(ix,iz+1),d=hgt(ix+1,iz+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
+function hAt0(px,pz){const fx=px+W/2-.5,fz=pz+H/2-.5,ix=Math.floor(fx),iz=Math.floor(fz),u=fx-ix,v=fz-iz,a=hgt(ix,iz),b=hgt(ix+1,iz),c=hgt(ix,iz+1),d=hgt(ix+1,iz+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
+
+// ---------- Nachbarinsel mit Brücke ----------
+const NB=(()=>{let bx=0,by=H>>1;for(let y=(H>>1)-5;y<=(H>>1)+5;y++)for(let x=W-1;x>0;x--)if(tile(x,y)>=T.SAND){if(x>bx){bx=x;by=y}break}
+  const ax=bx-W/2+.2,az=by-H/2+.5,R=7.5,cx=ax+7.5+R,cz=az,ex=cx-R+1.6;return{bx,by,ax,az,R,cx,cz,ex}})();
+const nbIsl=(x,z)=>{const d=Math.hypot(x-NB.cx,(z-NB.cz)*1.08),k=d/NB.R;return .62*(1-k*k)-.08+Math.sin(x*1.3)*Math.cos(z*1.1)*.04*(1-k)};
+const nbBrH=u=>{const h0=hAt0(NB.ax,NB.az),h1=nbIsl(NB.ex,NB.cz);return Math.max(h0,.08)*(1-u)+Math.max(h1,.12)*u+Math.sin(u*Math.PI)*.55};
+function nbH(x,z){let h=-9;if(Math.abs(x-NB.cx)<NB.R+1&&Math.abs(z-NB.cz)<NB.R+1)h=nbIsl(x,z);
+  if(x>NB.ax-.3&&x<NB.ex+.3&&Math.abs(z-NB.az)<.62){const u=clamp((x-NB.ax)/(NB.ex-NB.ax),0,1);h=Math.max(h,nbBrH(u)+.12)}return h}
+function hAt(px,pz){const h=hAt0(px,pz);return px>NB.ax-.5?Math.max(h,nbH(px,pz)):h}
+const onNB=(x,z)=>x>NB.ax+.2&&nbH(x,z)>-.03;
 let objBase=[],REICH=false;
 (function place(){const r=mulberry(99),used=new Set(),list=[];
   const put=(kind,n,cond,extra)=>{let tries=0,c=0;while(c<n&&tries<6000){tries++;const x=Math.floor(r()*W),y=Math.floor(r()*H);
@@ -223,7 +233,7 @@ const M={stamm:mat(0x8b5a2b),blatt:mat(0x2f8f3a),nuss:mat(0x6b4423),busch:mat(0x
 // Gelände als durchgehende, weiche Landschaft
 {const SUB=3,NX=W*SUB+1,NZ=H*SUB+1,x0=-W/2,z0=-H/2,geo=new THREE.PlaneGeometry(W,H,W*SUB,H*SUB);geo.rotateX(-Math.PI/2);
  const pos=geo.attributes.position,cols=new Float32Array(pos.count*3),C=[0x1d5560,0xd8c18e,0xf2dca4,0x79c25a,0x3f8a45,0x9a948a].map(h=>new THREE.Color(h)),c=new THREE.Color(),c2=new THREE.Color(),nz=mulberry(5);
- for(let k=0;k<pos.count;k++){const px=pos.getX(k),pz=pos.getZ(k),h=hAt(px,pz);pos.setY(k,h);
+ for(let k=0;k<pos.count;k++){const px=pos.getX(k),pz=pos.getZ(k),h=hAt0(px,pz);pos.setY(k,h);
    const fx=px+W/2-.5,fz=pz+H/2-.5,ix=Math.floor(fx),iz=Math.floor(fz),u=fx-ix,v=fz-iz;c.setRGB(0,0,0);
    for(const [di,dj,w] of[[0,0,(1-u)*(1-v)],[1,0,u*(1-v)],[0,1,(1-u)*v],[1,1,u*v]]){const t=tile(ix+di,iz+dj);c2.copy(C[t]);const X=ix+di,Y=iz+dj;if(t===T.GRAS&&X>=0&&Y>=0&&X<W&&Y<H)c2.offsetHSL((tint[Y*W+X]-.5)*.04,0,(tint[Y*W+X]-.5)*.06);c.r+=c2.r*w;c.g+=c2.g*w;c.b+=c2.b*w}
    if(h<0)c.lerp(C[1],clamp(-h*2,0,1)*.4).lerp(C[0],clamp((-h-.45)*1.5,0,1));
@@ -247,13 +257,27 @@ const waterMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:t
 const water=new THREE.Mesh(new THREE.PlaneGeometry(400,400),waterMat);water.rotation.x=-Math.PI/2;water.position.y=-.06;water.renderOrder=2;scene.add(water);
 // Brandung an den Stränden
 const foam=(()=>{const g=new THREE.PlaneGeometry(W+6,H+6,(W+6)*4,(H+6)*4);g.rotateX(-Math.PI/2);const P=g.attributes.position,F=new Float32Array(P.count);
-  for(let i=0;i<P.count;i++){const h=hAt(P.getX(i),P.getZ(i)),d=h+.06;F[i]=d>.05?0:Math.max(0,1-Math.abs(d+.03)/.17)}
+  for(let i=0;i<P.count;i++){const h=hAt0(P.getX(i),P.getZ(i)),d=h+.06;F[i]=d>.05?0:Math.max(0,1-Math.abs(d+.03)/.17)}
   g.setAttribute('aF',new THREE.BufferAttribute(F,1));
   const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uO:{value:.5},uT:{value:0}},
    vertexShader:'attribute float aF;varying float vF;varying vec2 vP;void main(){vF=aF;vP=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
    fragmentShader:'uniform float uO,uT;varying float vF;varying vec2 vP;void main(){float w=.55+.45*sin(vF*9.-uT*1.7+sin(vP.x*.7+vP.y*.5)*1.5);float a=smoothstep(.05,.6,vF)*w*uO;if(a<.01)discard;gl_FragColor=vec4(vec3(1.),a);}'});
   Object.defineProperty(mat,'opacity',{get(){return mat.uniforms.uO.value},set(v){if(mat.uniforms)mat.uniforms.uO.value=v}});
   const im=new THREE.Mesh(g,mat);im.position.y=-.045;im.renderOrder=3;scene.add(im);return im})();
+// Nachbarinsel: Gelände, Strand, Schaum, Bäume
+{const S=NB.R*2+4,g=new THREE.PlaneGeometry(S,S,60,60);g.rotateX(-Math.PI/2);const pos=g.attributes.position,col=new Float32Array(pos.count*3),c=new THREE.Color();
+  const cS=new THREE.Color(0xe6d29a),cG=new THREE.Color(0x5fae45),cG2=new THREE.Color(0x4a9a3c),cW=new THREE.Color(0x3d8f8a);
+  for(let k=0;k<pos.count;k++){const x=pos.getX(k)+NB.cx,z=pos.getZ(k)+NB.cz,h=Math.max(nbIsl(x,z),-1.3);pos.setY(k,h);
+    if(h<-.02)c.copy(cW).lerp(cS,clamp((h+.5)/.48,0,1));else if(h<.12)c.copy(cS);else c.copy(cS).lerp(Math.sin(x*2.1+z*1.7)>0?cG:cG2,clamp((h-.12)/.1,0,1));col.set([c.r,c.g,c.b],k*3)}
+  g.setAttribute('color',new THREE.BufferAttribute(col,3));g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92}));m.position.set(NB.cx,0,NB.cz);m.receiveShadow=true;scene.add(m);
+  const fr=new THREE.Mesh(new THREE.RingGeometry(NB.R*.93,NB.R*1.08,48),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.45,depthWrite:false}));fr.rotation.x=-Math.PI/2;fr.scale.set(1,1/1.08,1);fr.position.set(NB.cx,-.045,NB.cz);fr.renderOrder=3;scene.add(fr);
+  const tm=new THREE.MeshStandardMaterial({color:0x2f8f3a,flatShading:true,roughness:.8}),st=new THREE.MeshStandardMaterial({color:0x8b5a2b});
+  for(let k=0;k<26;k++){const a=k/26*Math.PI*2+Math.sin(k)*.2,d=NB.R-1.6+Math.sin(k*3.7)*.5,x=NB.cx+Math.cos(a)*d,z=NB.cz+Math.sin(a)*d/1.08;if(Math.abs(z-NB.cz)<1.4&&x<NB.cx)continue;const h=nbIsl(x,z);if(h<.1)continue;
+    const t=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,.7,6),st);t.position.set(x,h+.35,z);const l=new THREE.Mesh(new THREE.IcosahedronGeometry(.45+Math.abs(Math.sin(k*5))*.2,0),tm);l.position.set(x,h+.95,z);t.castShadow=l.castShadow=true;scene.add(t,l)}}
+// Bauplätze auf der Nachbarinsel – die Stadt wächst von der Brücke aus
+const NB_LOTS=(()=>{const L=[];for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const x=NB.cx+i*2.05,z=NB.cz+j*2.05;if(Math.hypot(x-NB.cx,(z-NB.cz)*1.08)>NB.R-2.4)continue;if(Math.hypot(x-NB.cx,z-NB.cz)<1.6)continue;if(Math.abs(z-NB.cz)<.9)continue;L.push({x,z})}
+  return L.sort((a,b)=>Math.hypot(a.x-NB.ex,a.z-NB.cz)-Math.hypot(b.x-NB.ex,b.z-NB.cz))})();
+
 // Wolken
 const clouds=[];{const cm=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true,emissive:0x8899aa,emissiveIntensity:.25,transparent:true,opacity:.92});
   for(let i=0;i<14;i++){const g=new THREE.Group();const n=3+Math.floor(Math.random()*4);for(let k=0;k<n;k++){const s=new THREE.Mesh(new THREE.IcosahedronGeometry(1.4+Math.random()*1.6,1),cm);s.position.set(k*1.8-n*.9,Math.random()*.8,(Math.random()-.5)*1.6);s.scale.y=.6;g.add(s)}
@@ -762,6 +786,7 @@ const RB={
  'Mine':{e:3,c:{Holz:30,Taler:40},p:{Erz:3,Taler:4},jobs:3,s:1,max:3,t:'fels',d:'+3 Erz und +4 Gold am Tag.'},
  'Rathaus':{e:3,c:{Stein:60,Holz:40,Taler:80},pop:16,s:2,max:1,adv:4,d:'Steuern +50 %.'},
  'Münze':{e:4,c:{Stein:40,Taler:100,Erz:10},jobs:2,s:1,max:1,d:'Prägt Erz zu Talern (6 Erz → 30 Taler am Tag).'},
+ 'Nachbarviertel':{e:1,c:{Holz:30,Taler:15},cap:8,p:{Taler:3},jobs:1,s:1,max:99,t:'nb',d:'Ein neues Viertel in der Stadt auf der Nachbarinsel: Wohnraum für 8, +3 Taler am Tag.'},
  'Tempel':{e:4,c:{Stein:60,Taler:60},s:2,max:1,ruhm:3,d:'Schützt vor Seuchen. Ruhm +3.'},
  'Stadtmauer':{e:4,c:{Stein:80,Taler:40},s:1,max:6,ruhm:1,t:'ring',d:'Hält Piraten fern.'},
  'Burg':{e:4,c:{Stein:150,Holz:60,Taler:250},pop:28,s:3,max:1,adv:5,ruhm:5,d:'Mit der Burg kommt die Krone.'},
@@ -802,7 +827,7 @@ function reichNew(){const hue=Math.floor(R()*360);return{name:pick(['Korallia','
 function reichCenter(){let best=null,bs=-1e9;for(let y=3;y<H-3;y++)for(let x=3;x<W-3;x++){if(tile(x,y)!==T.GRAS||BLOCKSET.has(y*W+x))continue;let n=0;
   for(let j=-4;j<=4;j++)for(let i=-4;i<=4;i++){const k=tile(x+i,y+j);if(k===T.GRAS||k===T.SAND)n++}const s=n-Math.hypot(x-START.x,y-START.y)*.6;if(s>bs){bs=s;best={x,y}}}return best||{x:START.x,y:START.y-4}}
 let rOcc=new Set();
-function reichOccRebuild(){rOcc=new Set();for(const b of world.built){const d=rbDef(b.k);if(!d)continue;const s=d.s||1,x0=Math.round(b.x-(s-1)/2+W/2-.5),y0=Math.round(b.z-(s-1)/2+H/2-.5);
+function reichOccRebuild(){rOcc=new Set();for(const b of world.built){const d=rbDef(b.k);if(!d||d.t==='nb')continue;const s=d.s||1,x0=Math.round(b.x-(s-1)/2+W/2-.5),y0=Math.round(b.z-(s-1)/2+H/2-.5);
   for(let j=0;j<s;j++)for(let i=0;i<s;i++)rOcc.add((y0+j)*W+x0+i)}}
 function reichInit(){world.reich=reichNew();M.flagge.color.setHSL(world.reich.hue/360,.75,.5);reichOccRebuild()}
 function reichLoad(r){world.reich=Object.assign(reichNew(),r||{});world.reich.hStage=-1;world.reich.res=Object.assign({Taler:0,Holz:0,Stein:0,Nahrung:0,Erz:0,Wissen:0},world.reich.res);M.flagge.color.setHSL(world.reich.hue/360,.75,.5);reichOccRebuild()}
@@ -817,7 +842,9 @@ function reichFound(){const G=RG(),TS=reichTowns(G);if(G.era<2||TS.length>=7)ret
     if(g<30)continue;const sc=Math.min(md,20)+g*.25+R();if(sc>bs){bs=sc;best={x,y}}}
   if(!best){G.towns.full=1;return}const nm=TOWN_N.find(q=>!TS.some(t=>t.n===q))||('Neudorf '+TS.length);TS.push({x:best.x,y:best.y,n:nm});rOcc.add(best.y*W+best.x);rDecorKey='';
   chron('Siedler ziehen weiter: am anderen Ende der Insel entsteht das neue Dorf '+nm+'.');if(!QUIET&&!aiOn)toast('Neues Dorf gegründet: '+nm)}
-function reichSpot(k,def){reichFound();const s=def.s||1,t=def.t||'land',TS=reichTowns();let C=RG().c,best=null,bd=1e9;
+function nbSpot(){const used=world.built.filter(b=>b.k==='Nachbarviertel');const lot=NB_LOTS.find(l=>!used.some(b=>Math.hypot(b.x-l.x,b.z-l.z)<.8));if(!lot)return null;
+  return{x:NB.bx,y:NB.by,s:1,wx:lot.x,wz:lot.z,rot:Math.atan2(NB.cx-lot.x,NB.cz-lot.z)+Math.PI,tx:NB.bx,ty:NB.by,noOcc:1}}
+function reichSpot(k,def){if(def.t==='nb')return nbSpot();reichFound();const s=def.s||1,t=def.t||'land',TS=reichTowns();let C=RG().c,best=null,bd=1e9;
   if(TS.length>1&&!k.startsWith('W:')&&!CAP_K.has(k)&&t!=='ring'){let bl=1e9;for(const q of TS){const l=townLoad(q)*(q===TS[0]?1.5:1)+R()*2.5;if(l<bl){bl=l;C=q}}}
   const blocked=(x,y)=>BLOCKSET.has(y*W+x)||world.objs.some(o=>o.x===x&&o.y===y&&(['quelle','hoehle','flasche'].includes(o.kind)))||world.built.some(b=>!rbDef(b.k)&&tX(b.x)===x&&tY(b.z)===y);
   for(let y=1;y<H-s;y++)for(let x=1;x<W-s;x++){let ok=true,shore=false,wald=false,fels=false;
@@ -858,7 +885,7 @@ function reichAdd(r,n,quiet){const G=RG();G.res[r]=(G.res[r]||0)+n;if(r==='Taler
 function reichBuild(k,spot,silent){const G=RG(),def=k.startsWith('W:')?wonderDef(G.era).def:RB[k];if(!def||!canPay(def.c))return false;
   const sp=spot||reichSpot(k,def);if(!sp){G.full[k]=1;if(!silent)toast('Für '+k+' ist auf der Insel kein Platz mehr.');return false}
   for(const [r,n] of Object.entries(def.c))G.res[r]-=n;
-  const b=placeBuilt(k,sp.wx,sp.wz,sp.rot,day,0);startSite(b,sp.s);if(!QUIET)sndBlip(440);for(let j=0;j<sp.s;j++)for(let i=0;i<sp.s;i++)rOcc.add((sp.y+j)*W+sp.x+i);seeTile(sp.tx,sp.ty);mmDirty=true;
+  const b=placeBuilt(k,sp.wx,sp.wz,sp.rot,day,0);startSite(b,sp.s);if(!QUIET)sndBlip(440);if(!sp.noOcc)for(let j=0;j<sp.s;j++)for(let i=0;i<sp.s;i++)rOcc.add((sp.y+j)*W+sp.x+i);seeTile(sp.tx,sp.ty);mmDirty=true;
   if(k==='Raketenstartplatz'&&!QUIET){G.launchAt=performance.now()+3500}
   const first=rCount(k)===1;if(first&&!def.adv)chron((QUIET?'Deine Baumeister haben ':'')+(QUIET?'gebaut: ':'Neu im Reich: ')+(k.startsWith('W:')?k.slice(2):k)+'. '+(def.d||''));
   if(def.adv&&def.adv>G.era)reichEra(def.adv,k);save();return true}
@@ -976,6 +1003,7 @@ function styledHouse(g,big,stage,seed){const G=world&&world.reich;const st=stage
   for(const x of[-.2,.2]){const p=BX(.32,.03,.5,M.solar,x,h+.16,0);p.rotation.x=-.35;g.add(p)}g.add(BX(.16,.12,.16,M.metall,.3,h+.12,.3));return true}
 function makeReich(k,g){
   switch(k){
+  case'Nachbarviertel':{const st=world&&world.reich?houseStage(world.reich.era):0;let k=0;for(const [x,z,bg] of[[-.42,-.28,0],[.42,.3,1]]){const h=new THREE.Group();h.position.set(x,0,z);h.scale.setScalar(.72);if(!styledHouse(h,bg,st,Math.floor(R()*1e9)))house(h,.75,.75,.5,M.lehm,M.stroh);g.add(h);k++}g.add(BX(.25,.02,1.6,M.erde,0,.01,0));break}
   case'Hütte':if(!styledHouse(g,0))house(g,.75,.75,.5,M.lehm,M.stroh);break;
   case'Feld':g.add(BX(1.8,.06,1.8,M.acker,0,.03,0));for(let i=-3;i<=3;i++)g.add(BX(1.6,.16,.1,M.korn,0,.12,i*.24));break;
   case'Fischerhütte':house(g,.7,.6,.45,M.holz,M.stroh,0,-.15);g.add(BX(.25,.05,1,M.holz,.2,.08,.6));for(const z of[.3,.9])g.add(mesh(new THREE.CylinderGeometry(.03,.03,.5,5),M.holz,.32,-.1,z));break;
@@ -1032,7 +1060,7 @@ function citizens(dt,dl){const G=RG();world.cit=world.cit||[];const want=Math.mi
   while(world.cit.length<want&&bs.length){const g=randHuman(G.era);g.traverse(m=>{if(m.isMesh&&m.geometry!==HG.to&&m.geometry!==HG.th)m.castShadow=false});const b=pick(bs);const c={g,x:b.x+(R()-.5)*2,z:b.z+(R()-.5)*2,tx:0,tz:0,w:0,ph:R()*6};c.tx=c.x;c.tz=c.z;world.root.add(g);world.cit.push(c)}
   while(world.cit.length>want){const c=world.cit.pop();world.root.remove(c.g)}
   for(const c of world.cit){c.g.visible=dl>.12;if(!c.g.visible)continue;const dx=c.tx-c.x,dz=c.tz-c.z,d=Math.hypot(dx,dz);
-    if(d<.15){c.w-=dt;if(c.w<=0){const b=pick(bs);const tx=b.x+(R()-.5)*2.6,tz=b.z+(R()-.5)*2.6;if(tile(tX(tx),tY(tz))>=T.SAND){c.tx=tx;c.tz=tz}c.w=1+R()*4}}
+    if(d<.15){c.w-=dt;if(c.w<=0){const b=pick(bs);const tx=b.x+(R()-.5)*2.6,tz=b.z+(R()-.5)*2.6;if(onNB(c.x,c.z)===onNB(tx,tz)&&(tile(tX(tx),tY(tz))>=T.SAND||onNB(tx,tz)&&nbIsl(tx,tz)>.05)){c.tx=tx;c.tz=tz}c.w=1+R()*4}}
     else{const s=Math.min(d,.75*dt);c.x+=dx/d*s;c.z+=dz/d*s;c.g.rotation.y=Math.atan2(dx,dz);c.ph+=dt*9}
     poseHuman(c.g.userData.P,c.ph,d>=.15,0);c.g.position.set(c.x,Math.max(hAt(c.x,c.z),0),c.z)}}
 function fireworks(){const G=RG(),n=360,pos=new Float32Array(n*3),vel=[];const c=G.c;for(let i=0;i<n;i++){vel.push(new THREE.Vector3(R()-.5,R()-.5,R()-.5).normalize().multiplyScalar(3+R()*3))}
@@ -1058,7 +1086,7 @@ function decoFree(x,z,others){const tx=tX(x),ty=tY(z),k=tile(tx,ty);if(!(k===T.G
   for(const o of world.objs)if(o.mesh&&Math.abs(wx(o.x)-x)<.7&&Math.abs(wz(o.y)-z)<.7&&['quelle','hoehle'].includes(o.kind))return false;return true}
 function reichDecor(){const G=RG();if(!G)return;const TS=reichTowns(G),bs=world.built.filter(b=>rbDef(b.k)),E=G.era,HS=houseStage(E);
   const RD=E>=8,PF=E>=3,STROM=E>=8,NI=E>=10?Math.min(4,1+Math.floor((E-10)/2)):0,key=bs.length+'|'+TS.length+'|'+E+'|'+NI;if(key===rDecorKey&&rDecor&&rDecor.parent===world.root)return;rDecorKey=key;
-  if(G.hStage!==HS){G.hStage=HS;for(const b of world.built){if(b.k!=='Hütte'&&b.k!=='Steinhaus')continue;const nm=makeBuilt(b.k);nm.position.copy(b.mesh.position);nm.rotation.copy(b.mesh.rotation);world.root.remove(b.mesh);world.root.add(nm);b.mesh=nm}
+  if(G.hStage!==HS){G.hStage=HS;for(const b of world.built){if(b.k!=='Hütte'&&b.k!=='Steinhaus'&&b.k!=='Nachbarviertel')continue;const nm=makeBuilt(b.k);nm.position.copy(b.mesh.position);nm.rotation.copy(b.mesh.rotation);world.root.remove(b.mesh);world.root.add(nm);b.mesh=nm}
     if(HS&&!QUIET)chron(['','Die Hütten werden zu Fachwerkhäusern mit Ziegeldach.','Die Häuser bekommen Stockwerke, Putz und Fenster – richtige Stadthäuser.','Moderne Wohnhäuser mit Glasfenstern und Solardächern wachsen in die Höhe.'][HS])}
   if(rDecor){rDecor.parent&&rDecor.parent.remove(rDecor);rDecor.traverse(m=>{if((m.isMesh||m.isLineSegments)&&!m.geometry.userData.keep)m.geometry.dispose()})}rDecor=new THREE.Group();world.root.add(rDecor);
   const tLines=[];rSpin=[];rBub=[];rPulse=null;const once=(f,msg)=>{if(!G[f]){G[f]=1;if(!QUIET)chron(msg)}};const P=[],PR=[],PS=[],tw=TS.map(q=>({x:wx(q.x),z:wz(q.y)})),MAIN=RD?PR:PF?PS:P;BRP=[];rLines=[];const lampPts=[];
@@ -1069,9 +1097,9 @@ function reichDecor(){const G=RG();if(!G)return;const TS=reichTowns(G),bs=world.
   for(const q of tw){for(const r of rings){const pts=circleLine(q.x,q.z,r,Math.round(r*5)),ln=[];polyRoad(MAIN,pts,RD?.5:.4,ln);if(ln.length>8&&ln.every(p=>p[1]>-.01)){ln.ring=1;rLines.push(ln)}}
     if(rings.length>1)for(let k=0;k<(E>=9?6:4);k++){const a=k/(E>=9?6:4)*Math.PI*2+.4,R2=rings[rings.length-1],ln=[];pathStrip(MAIN,q.x,q.z,q.x+Math.cos(a)*R2,q.z+Math.sin(a)*R2,RD?.5:.4,0,false,ln);if(ln.length>6&&ln.every(p=>p[1]>-.01))rLines.push(ln)}}
   // Wege zu den Gebäuden
-  for(const b of bs){if(['Hafen','Flotte'].includes(b.k))continue;let t0=tw[0],bd=1e9;for(const q of tw){const d=Math.hypot(q.x-b.x,q.z-b.z);if(d<bd){bd=d;t0=q}}if(bd>1.2&&bd<14)pathStrip(RD?PR:PF?PS:P,t0.x,t0.z,b.x,b.z,RD?.3:.26,((b.x*7+b.z*3)%1>.5?1:-1)*.06)}
+  for(const b of bs){if(['Hafen','Flotte','Nachbarviertel'].includes(b.k))continue;let t0=tw[0],bd=1e9;for(const q of tw){const d=Math.hypot(q.x-b.x,q.z-b.z);if(d<bd){bd=d;t0=q}}if(bd>1.2&&bd<14)pathStrip(RD?PR:PF?PS:P,t0.x,t0.z,b.x,b.z,RD?.3:.26,((b.x*7+b.z*3)%1>.5?1:-1)*.06)}
   // neue Inseln mit Brücken
-  if(NI){const SP=[[W/2+11,-4],[-W/2-11,5],[6,H/2+10],[-8,-H/2-10]];
+  if(NI){const SP=[[-W/2-11,5],[6,H/2+10],[-8,-H/2-10],[-W/2-11,-13]];
     for(let i=0;i<NI;i++){const [ix,iz]=SP[i],ig=new THREE.Group();ig.position.set(ix,0,iz);const r=mulberry(i*733+11);
       const sand=mesh(new THREE.CylinderGeometry(5.6,6.6,1.2,28),M.isand,0,-.5,0),gr=mesh(new THREE.CylinderGeometry(4.6,5.4,.5,28),M.igras,0,.2,0);sand.castShadow=gr.castShadow=false;ig.add(sand,gr);
       for(let k=0;k<8+i*2;k++){const a=k/(8+i*2)*6.28+r()*.3,d=1.2+r()*2.4,hg=new THREE.Group();styledHouse(hg,r()<.4?1:0,3,i*100+k);hg.position.set(Math.cos(a)*d,.45,Math.sin(a)*d);hg.rotation.y=-a+Math.PI/2;hg.scale.setScalar(1.2);ig.add(hg)}
@@ -1101,6 +1129,32 @@ function reichDecor(){const G=RG();if(!G)return;const TS=reichTowns(G),bs=world.
   M.lamp.emissive.setHex(STROM?0xdff1ff:0xffb347);M.lamp.color.setHex(STROM?0xffffff:0xffe2a0);
   if(PF&&!G.pfl){G.pfl=1;if(!QUIET)chron('Die Wege werden gepflastert. Aus Trampelpfaden werden Straßen.')}
   if(E>=4&&!G.ring){G.ring=1;if(!QUIET)chron('Um die Dorfplätze entstehen Ringstraßen. Die Dörfer wachsen zu Städten.')}
+  // Nachbarinsel: Brücke, Dorfplatz, Wege, Startdorf
+  {const st=E<4?0:E<8?1:2,N=40,pts=[];for(let i=0;i<=N;i++){const u=i/N,x=NB.ax+(NB.ex-NB.ax)*u;pts.push([x,nbBrH(u),NB.az])}const L=NB.ex-NB.ax,seg=L/N;
+    const dm=st===0?M.holz:st===1?M.stein:M.strasse,rm=st===0?M.holz:st===1?M.fels2:M.metall;
+    for(let i=0;i<N;i++){const a=pts[i],b=pts[i+1],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,ang=Math.atan2(b[1]-a[1],b[0]-a[0]);const d=BX(seg*1.04,st===0?.06:.14,1.25,dm,mx,my,NB.az);d.rotation.z=ang;d.castShadow=st>0;rDecor.add(d);
+      if(st===0&&i%3===0){for(const sd of[-1,1])rDecor.add(mesh(new THREE.CylinderGeometry(.03,.03,.5,5),M.holz,mx,my+.25,NB.az+sd*.58))}
+      if(st===1){for(const sd of[-1,1]){const w=BX(seg*1.04,.22,.1,rm,mx,my+.15,NB.az+sd*.6);w.rotation.z=ang;rDecor.add(w)}}
+      if(st===2){for(const sd of[-1,1]){const w=BX(seg*1.04,.05,.05,rm,mx,my+.4,NB.az+sd*.6);w.rotation.z=ang;rDecor.add(w)}}}
+    if(st===0){for(let i=2;i<N;i+=5){const [x,y]=pts[i];for(const sd of[-1,1])rDecor.add(mesh(new THREE.CylinderGeometry(.07,.08,y+1.4,6),M.holz,x,(y-1.4)/2,NB.az+sd*.5))}
+      const R2=[];for(const sd of[-1,1])for(let i=0;i<N;i+=3){const a=pts[i],b=pts[Math.min(N,i+3)];R2.push(a[0],a[1]+.45,NB.az+sd*.58,b[0],b[1]+.45,NB.az+sd*.58)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(R2,3));rDecor.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xc9a46b})))}
+    if(st===1){for(let i=4;i<N;i+=8){const [x,y]=pts[i];rDecor.add(BX(.7,y+1.3,1.2,M.stein,x,(y-1.3)/2,NB.az));const ar=mesh(new THREE.TorusGeometry(1.1,.18,6,16,Math.PI),M.stein,x+1.6,y-1.15,NB.az);ar.scale.set(1,.55,1);rDecor.add(ar)}}
+    if(st===2){const C2=[];for(const u of[.3,.7]){const i=Math.round(u*N),[x,y]=pts[i];for(const sd of[-1,1]){rDecor.add(BX(.16,2.8,.16,M.rot,x,y+1.2-.2,NB.az+sd*.62))}rDecor.add(BX(.16,.16,1.4,M.rot,x,y+2.5,NB.az));
+        for(const sd of[-1,1])for(let k=-6;k<=6;k++){if(!k)continue;const j=clamp(i+k*2,0,N);C2.push(x,y+2.5,NB.az+sd*.62,pts[j][0],pts[j][1]+.05,NB.az+sd*.62)}}
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(C2,3));rDecor.add(new THREE.LineSegments(g,M.draht));for(let i=0;i<=N;i+=6)rDecor.add(mesh(DG.pil,M.stein,pts[i][0],pts[i][1]-.8,NB.az));
+      for(let i=3;i<N;i+=6){const l=mesh(DG.bulb,M.lamp,pts[i][0],pts[i][1]+.75,NB.az-.6);l.castShadow=false;rDecor.add(l,mesh(DG.post,M.metall,pts[i][0],pts[i][1]+.3,NB.az-.6))}}
+    // Dorfplatz der Nachbarstadt
+    const ph=nbIsl(NB.cx,NB.cz);rDecor.add(mesh(new THREE.CylinderGeometry(1.4,1.5,.2,24),PF?M.pflaster:M.stein,NB.cx,ph+.02,NB.cz),mesh(new THREE.CylinderGeometry(.32,.35,.4,12),M.fels2,NB.cx,ph+.3,NB.cz),mesh(new THREE.CylinderGeometry(.26,.26,.42,12),M.quelle,NB.cx,ph+.31,NB.cz));
+    const fg=new THREE.Group();fg.position.set(NB.cx+1,ph,NB.cz-.9);flag(fg,0,0,1.3);rDecor.add(fg);(rDecor.userData.flags||(rDecor.userData.flags=[])).push(...(fg.userData.flags||[]));
+    // Startdorf (gehört von Anfang an zum Reich)
+    for(const [ox,oz,bg] of[[1.2,2.3,0],[-1.6,2.6,1],[2.6,-2.4,0]]){const x=NB.cx+ox,z=NB.cz+oz,hg=new THREE.Group();hg.position.set(x,nbIsl(x,z),z);hg.rotation.y=Math.atan2(NB.cx-x,NB.cz-z);hg.scale.setScalar(1.1);if(!styledHouse(hg,bg,HS,77+ox*10))house(hg,.75,.75,.5,M.lehm,M.stroh);rDecor.add(hg)}
+    // Wege und Straße auf der Insel
+    const WP=[],wm=RD?PR:PF?PS:P;pathStrip(wm,NB.ex-.2,NB.cz,NB.cx-1.3,NB.cz,RD?.62:.5,0,false);
+    for(const b of bs)if(b.k==='Nachbarviertel')pathStrip(wm,NB.cx,NB.cz,b.x,b.z,RD?.32:.26,.05);
+    if(RD){const ln=[];for(const p2 of pts)ln.push([p2[0],p2[1]+.08,p2[2]]);let t0=tw[0],bd=1e9;for(const q of tw){const d=Math.hypot(q.x-NB.ax,q.z-NB.az);if(d<bd){bd=d;t0=q}}const l2=[];pathStrip(PR,t0.x,t0.z,NB.ax-.1,NB.az,.62,0,false,l2);rLines.push([...l2,...ln]);tLines.push([...l2,...ln])}
+    else{let t0=tw[0],bd=1e9;for(const q of tw){const d=Math.hypot(q.x-NB.ax,q.z-NB.az);if(d<bd){bd=d;t0=q}}pathStrip(PF?PS:P,t0.x,t0.z,NB.ax-.1,NB.az,.42,.05,false)}
+    for(let k=0;k<4;k++){const a=k*Math.PI/2+.6;if(!STROM)lantern(rDecor,NB.cx+Math.cos(a)*1.8,NB.cz+Math.sin(a)*1.8)}
+    if(!G.nbHello){G.nbHello=1;if(!QUIET)chron('Über eine Brücke erreichst du die Nachbarinsel. Dort steht schon ein kleines Dorf: '+(G.nbName||(G.nbName=pick(['Brückenstadt','Neu-'+G.name,'Ostbucht','Sonnenhafen'])))+'. Es gehört zu deinem Reich – und es will wachsen.')}}
   // Energiewende
   const green=G.gruen!==0;
   if(E>=9&&green){const n=Math.min(12,(E-8)*2),cand=[];for(let y=2;y<H-2;y+=1)for(let x=2;x<W-2;x+=1){const k=tile(x,y);if(k!==T.FELS&&k!==T.GRAS)continue;if(rOcc.has(y*W+x)||BLOCKSET.has(y*W+x))continue;const X=wx(x),Z=wz(y),h=hAt(X,Z);if(h<.25)continue;cand.push([X,Z,h+R()*.15])}
@@ -1502,7 +1556,7 @@ function update(dt){
   if((mx||mz)&&sleeping)wake();
   if((mx||mz)&&!sleeping){const l=Math.hypot(mx,mz);mx/=l;mz/=l;const tt=tile(tX(P.x),tY(P.z));
     const s=3.2*(tt===T.SHAL?.55:1)*(P.energy<5?.5:1)*dt,nx=P.x+mx*s,nz=P.z+mz*s;
-    const ok=(x,z)=>{const t1=tile(tX(x),tY(z));if(t1===T.DEEP)return false;
+    const ok=(x,z)=>{if(nbH(x,z)>-.03)return true;const t1=tile(tX(x),tY(z));if(t1===T.DEEP)return false;
       for(const o of world.objs)if(BLOCK.includes(o.kind)&&Math.hypot(wx(o.x)-x,wz(o.y)-z)<.42&&Math.hypot(wx(o.x)-P.x,wz(o.y)-P.z)>=.42)return false;return true};
     if(ok(nx,nz)){P.x=nx;P.z=nz}else if(ok(nx,P.z))P.x=nx;else if(ok(P.x,nz))P.z=nz;
     const want=Math.atan2(mx,mz);let d=want-P.rot;d=Math.atan2(Math.sin(d),Math.cos(d));P.rot+=d*Math.min(1,dt*12);
