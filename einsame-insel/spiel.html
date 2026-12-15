@@ -46,6 +46,7 @@ button:disabled{opacity:.4;cursor:default}
 button:focus-visible{outline:3px solid #ffd08a;outline-offset:2px}
 .ov{position:fixed;inset:0;display:none;place-items:center;background:rgba(3,18,22,.55);z-index:5;padding:16px}
 .ov.on{display:grid}
+.news{background:#f6efdc!important;color:#2b2118!important;font-family:Georgia,'Times New Roman',serif;max-width:720px}.news .nwhead{text-align:center;border-bottom:3px double #2b2118;padding-bottom:6px;margin-bottom:10px}.news h2{font:700 38px Georgia,serif;letter-spacing:1px;margin:0;color:#2b2118}.news #nwD{font-size:13px;font-style:italic}.news h3{font:700 24px/1.2 Georgia,serif;margin:6px 0 10px;color:#2b2118}.nwcols{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}.nwcols ul{margin:0;padding-left:18px;font-size:15px;line-height:1.45}.nwcols li{margin-bottom:6px}.nwbox{border:1px solid #2b2118;padding:8px 10px;font-size:14px;line-height:1.6}.news button{color:#fff}@media(max-width:560px){.nwcols{grid-template-columns:1fr}}
 .card{background:#0e2a31;border-radius:16px;padding:20px 22px;width:min(560px,100%);max-height:88vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.4)}
 .card h2{font:600 26px/1.1 Fredoka,Nunito,sans-serif;margin:0 0 10px}
 .card h3{font:600 17px Fredoka,Nunito,sans-serif;margin:16px 0 6px}
@@ -111,6 +112,7 @@ textarea{width:100%;min-height:80px;font:16px Nunito;border-radius:10px;padding:
   <div class="keys"><kbd>WASD / Pfeile</kbd><span>laufen</span><kbd>E / Leertaste</kbd><span>benutzen, aufheben, trinken, klettern</span><kbd>C</kbd><span>basteln und bauen</span><kbd>Z</kbd><span>hinlegen und schlafen</span><kbd>M</kbd><span>Erinnerungen</span><kbd>R</kbd><span>dein Reich</span><kbd>Mausrad</kbd><span>zoomen – ganz nah ran, um die Figuren zu sehen</span><kbd>K</kbd><span>KI übernehmen lassen – mit Zeitraffer (Tasten 1–4)</span></div>
   <p id="startInfo"></p>
   <div class="grid"><button class="pri" id="bStart">Aufwachen</button><button class="pri" id="bStartAI" style="background:#3ee6ff;color:#06232a">Der KI zuschauen</button><button id="bWipe">Neu beginnen (alles vergessen)</button></div>
+  <div class="grid" style="margin-top:8px"><button id="bNews">📰 Zeitung <small>(N)</small></button><button id="bCard">📷 Postkarte</button><button id="bTon">🔈 Ton aus</button></div>
 </div></div>
 <div class="ov" id="ovCraft"><div class="card"><h2>Rucksack und Basteln</h2>
   <p>Wähle zwei Dinge aus und probiere, ob etwas Neues entsteht.</p>
@@ -124,6 +126,8 @@ textarea{width:100%;min-height:80px;font:16px Nunito;border-radius:10px;padding:
   <div style="margin-top:14px"><button id="bClose2">Schließen</button></div></div></div>
 <div class="ov" id="ovReich"><div class="card"><h2 id="rT"></h2><p id="rP"></p><div id="rRes"></div><h3>Nächstes Ziel</h3><p id="rGoal"></p><h3>Bauen</h3><div id="rBuild"></div><h3>Dein Reich</h3><div id="rHave"></div>
   <div class="grid" style="margin-top:14px"><button id="bSell">Überschuss auf dem Markt verkaufen</button><button id="bClose3">Schließen</button></div></div></div>
+<div class="ov" id="ovCard"><div class="card" style="max-width:760px"><h2>Deine Postkarte</h2><img id="pcImg" alt="Postkarte deines Reichs" style="width:100%;border-radius:8px;display:block"><p style="font-size:13px;opacity:.85">Zum Speichern auf den Knopf tippen – oder das Bild gedrückt halten / Rechtsklick → „Bild speichern“.</p><div class="grid"><a id="pcDl" class="pri" style="display:inline-flex;align-items:center;justify-content:center;padding:10px 16px;border-radius:12px;background:#ff7a59;color:#fff;font-weight:700;text-decoration:none">Bild speichern</a><button id="bPcClose">Schließen</button></div></div></div>
+<div class="ov" id="ovNews"><div class="card news"><div class="nwhead"><h2 id="nwT"></h2><div id="nwD"></div></div><h3 id="nwH"></h3><div class="nwcols"><ul id="nwL"></ul><div class="nwbox" id="nwS"></div></div><div class="grid" style="margin-top:12px"><button class="pri" id="bNwClose">Zeitung zuklappen</button></div></div></div>
 <div class="ov" id="ovMsg"><div class="card"><h2 id="msgT"></h2><p id="msgP"></p><div id="msgX"></div><div class="grid" style="margin-top:12px" id="msgB"></div></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -663,7 +667,7 @@ function fGive(F){const S=F.stash||{},got=[];for(const k of Object.keys(S)){cons
 function friendPick(F){const L=fLv(F),mul=.45+.2*L,add=(n)=>{F.made=(F.made||0)+n};
   if(isNight()||world.storm>0){const sh=REICH?shelterB():world.built.find(b=>b.k==='Unterstand');const p=sh?{x:sh.x+.9,z:sh.z+.5}:{x:P.x+1.2,z:P.z};return{label:world.storm>0?'wartet den Sturm ab':'schläft',tx:p.x,tz:p.z,dur:20,r:.8,rest:true}}
   if(REICH){const G=RG(),tg=reichTarget(),amt=Math.max(1,Math.round(3*gatherMul()*mul));if(!tg)return null;const [k,d]=tg,nm=k.startsWith('W:')?k.slice(2):k;
-    if(canPay(d.c)&&(!d.pop||G.pop>=d.pop)){const C=G.c;return{label:'baut '+nm,tx:wx(C.x),tz:wz(C.y),dur:4,done:()=>{if(reichBuild(k,null,true)){add(5);if(rCount(k)===1)chron('Der Fremde hat selbst gebaut: '+nm+'. Ganz allein. Piep!')}}}}
+    if(canPay(d.c)&&(!d.pop||G.pop>=d.pop)){const C=(G.fremdDorf!=null&&G.towns&&G.towns[G.fremdDorf])||G.c;return{label:'baut '+nm,tx:wx(C.x),tz:wz(C.y),dur:4,done:()=>{if(reichBuild(k,null,true)){add(5);if(rCount(k)===1)chron('Der Fremde hat selbst gebaut: '+nm+'. Ganz allein. Piep!')}}}}
     const need=missingRes(d.c)||'Holz',job=(label,p,r,n,dur=3)=>p&&{label,tx:p.tx,tz:p.tz,dur,done:()=>{reichAdd(r,n,1);add(n)}};
     const bjob=(names,label,r,n)=>{const b=world.built.find(b=>names.includes(b.k));return b&&{label,tx:b.x+.8,tz:b.z+.8,dur:4,done:()=>{reichAdd(r,n,1);add(n)}}};
     let j=null;
@@ -844,7 +848,7 @@ function reichCalc(){const G=RG(),cnt={};for(const b of world.built)if(rbDef(b.k
   for(const [k,n] of Object.entries(cnt)){const d=rbDef(k);if(d.p)for(const [r,v] of Object.entries(d.p))prod[r]=(prod[r]||0)+v*n*emp*boost}
   if(G.zucht)prod.Nahrung=(prod.Nahrung||0)+4;
   const rate=G.era<=10?[0,.5,.6,1,1.4,2,2.6,3.2,4,5,6][G.era]:G.era*.7;
-  const tax=G.pop*rate*(cnt['Markt']?1.5:1)*(cnt['Rathaus']?1.5:1)*boost+G.trib;
+  const tax=G.pop*rate*(cnt['Markt']?1.5:1)*(cnt['Rathaus']?1.5:1)*boost*(G.steuer||1)*(.7+moodOf(G)/200)+(G.trib||0);
   return{cnt,cap,jobs,emp,prod,tax,ruhm,boost}}
 function reichWealth(){const G=RG(),r=G.res;let v=r.Taler+r.Holz+r.Stein*1.5+r.Erz*5+r.Nahrung*.5+r.Wissen*3;
   for(const b of world.built){const d=RB[b.k]||(b.k.startsWith('W:')?wonderDef(ERAS.length-1).def:null);if(d)v+=Object.entries(d.c).reduce((a,[k,n])=>a+n*({Taler:1,Holz:1,Stein:1.5,Erz:5,Nahrung:.5,Wissen:3}[k]||1),0)}return v}
@@ -854,7 +858,7 @@ function reichAdd(r,n,quiet){const G=RG();G.res[r]=(G.res[r]||0)+n;if(r==='Taler
 function reichBuild(k,spot,silent){const G=RG(),def=k.startsWith('W:')?wonderDef(G.era).def:RB[k];if(!def||!canPay(def.c))return false;
   const sp=spot||reichSpot(k,def);if(!sp){G.full[k]=1;if(!silent)toast('Für '+k+' ist auf der Insel kein Platz mehr.');return false}
   for(const [r,n] of Object.entries(def.c))G.res[r]-=n;
-  const b=placeBuilt(k,sp.wx,sp.wz,sp.rot,day,0);for(let j=0;j<sp.s;j++)for(let i=0;i<sp.s;i++)rOcc.add((sp.y+j)*W+sp.x+i);seeTile(sp.tx,sp.ty);mmDirty=true;
+  const b=placeBuilt(k,sp.wx,sp.wz,sp.rot,day,0);startSite(b,sp.s);if(!QUIET)sndBlip(440);for(let j=0;j<sp.s;j++)for(let i=0;i<sp.s;i++)rOcc.add((sp.y+j)*W+sp.x+i);seeTile(sp.tx,sp.ty);mmDirty=true;
   if(k==='Raketenstartplatz'&&!QUIET){G.launchAt=performance.now()+3500}
   const first=rCount(k)===1;if(first&&!def.adv)chron((QUIET?'Deine Baumeister haben ':'')+(QUIET?'gebaut: ':'Neu im Reich: ')+(k.startsWith('W:')?k.slice(2):k)+'. '+(def.d||''));
   if(def.adv&&def.adv>G.era)reichEra(def.adv,k);save();return true}
@@ -879,6 +883,9 @@ function reichDay(){const G=RG(),c=reichCalc(),r=G.res,t0=r.Taler;
   for(const k of RES)r[k]=Math.max(0,Math.round(r[k]*10)/10);
   if(!G.kanzler&&G.era>=2&&world.friend&&world.friend.met){G.kanzler=true;chron('Der Fremde wird dein Kanzler. Er zählt jeden Taler zweimal. Piep! (Alle Erträge +10 %)');unlock('kanzler')}
   if(!G.zucht&&G.era>=3&&world.evo){const s=world.evo.cr.find(c=>!c.dead&&c.g.shy<.3&&!c.g.wing);if(s){G.zucht=spOf(s).name;chron('Deine Bürger halten jetzt '+G.zucht+' als Nutztiere. +4 Nahrung am Tag.')}}
+  {const c2=reichCalc(),m=moodOf(G),goal=50+Math.min(25,c2.ruhm*1.5)+(r.Nahrung>G.pop*2?5:-5)-((G.steuer||1)-1)*40;G.mood=clamp(m+(goal-m)*.15,0,100);
+   if(G.mood<20&&G.pop>4&&R()<.5){const n=Math.ceil(G.pop*.05);G.pop-=n;chron('Die Bürger sind wütend. '+n+' Einwohner packen ihre Sachen und segeln davon.')}}
+  if(G.era>=1&&R()<(QUIET?.1:.3)){if(QUIET)reichDecide();else setTimeout(reichDecide,900)}lifeDay();
   if(G.pop>=100)unlock('hundert');const w=reichWealth();G.best=Math.max(G.best||0,w);if(w>=10000)unlock('reich');
   if(QUIET){for(let i=0;i<2;i++){const tg=reichTarget();if(tg&&canPay(tg[1].c))reichBuild(tg[0],null,true);else break}}
   else if(!aiOn||speed<20)toast('Tag '+day+' in '+G.name+': +'+fmt(r.Taler-t0)+' Taler · '+G.pop+' Einwohner','ki')}
@@ -1040,12 +1047,13 @@ function pathStrip(P,ax,az,bx,bz,w,curve,road,line){const L=Math.hypot(bx-ax,bz-
     const cur=[x+nx*w,h,z+nz*w,x-nx*w,h,z-nz*w];if(prev)P.push(...prev.slice(0,3),...cur.slice(0,3),...prev.slice(3),...prev.slice(3),...cur.slice(0,3),...cur.slice(3));prev=cur}}
 let BRP=[];
 const DG={post:new THREE.CylinderGeometry(.025,.035,.9,5),bulb:new THREE.SphereGeometry(.08,8,6),pole:new THREE.CylinderGeometry(.03,.04,1.5,5),arm:new THREE.BoxGeometry(.5,.04,.04),pil:new THREE.CylinderGeometry(.09,.12,1.6,6)};for(const g of Object.values(DG))g.userData.keep=1;
+M.kuppel=new THREE.MeshStandardMaterial({color:0x9fe8ff,transparent:true,opacity:.35,roughness:.05,metalness:.2,emissive:0x2a8fb0,emissiveIntensity:0,depthWrite:false});M.fusion=new THREE.MeshStandardMaterial({color:0xaee9ff,emissive:0x5fd8ff,emissiveIntensity:1.5});M.ubahn=new THREE.MeshStandardMaterial({color:0x2266cc,emissive:0x2a6fe0,emissiveIntensity:.8});M.tram=mat(0xf2c230);M.schiene=new THREE.MeshStandardMaterial({color:0x8d969e,metalness:.5,roughness:.4,side:THREE.DoubleSide});let rSpin=[],rBub=[],rPulse=null;
 M.pflaster=new THREE.MeshStandardMaterial({color:0x9c958a,roughness:.95,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,side:THREE.DoubleSide});
 M.draht=new THREE.LineBasicMaterial({color:0x1a1a1a});
 function lantern(g,x,z){const h=hAt(x,z);if(h<0)return;g.add(mesh(DG.post,M.dunkel||M.holz,x,h+.45,z));const l=mesh(DG.bulb,M.lamp,x,h+.95,z);l.castShadow=false;g.add(l)}
 function circleLine(cx,cz,r,n){const L=[];for(let i=0;i<=n;i++){const a=i/n*Math.PI*2;L.push([cx+Math.cos(a)*r,cz+Math.sin(a)*r])}return L}
 function polyRoad(P,pts,w,line){for(let i=0;i<pts.length-1;i++)pathStrip(P,pts[i][0],pts[i][1],pts[i+1][0],pts[i+1][1],w,0,false,line)}
-function freeSpot(x,z,others){const tx=tX(x),ty=tY(z),k=tile(tx,ty);if(!(k===T.GRAS||k===T.SAND)||BLOCKSET.has(ty*W+tx)||rOcc.has(ty*W+tx)||hAt(x,z)<.06)return false;
+function decoFree(x,z,others){const tx=tX(x),ty=tY(z),k=tile(tx,ty);if(!(k===T.GRAS||k===T.SAND)||BLOCKSET.has(ty*W+tx)||rOcc.has(ty*W+tx)||hAt(x,z)<.06)return false;
   for(const b of world.built)if(Math.hypot(b.x-x,b.z-z)<1.5)return false;for(const o of others)if(Math.hypot(o[0]-x,o[1]-z)<1.25)return false;
   for(const o of world.objs)if(o.mesh&&Math.abs(wx(o.x)-x)<.7&&Math.abs(wz(o.y)-z)<.7&&['quelle','hoehle'].includes(o.kind))return false;return true}
 function reichDecor(){const G=RG();if(!G)return;const TS=reichTowns(G),bs=world.built.filter(b=>rbDef(b.k)),E=G.era,HS=houseStage(E);
@@ -1053,12 +1061,12 @@ function reichDecor(){const G=RG();if(!G)return;const TS=reichTowns(G),bs=world.
   if(G.hStage!==HS){G.hStage=HS;for(const b of world.built){if(b.k!=='Hütte'&&b.k!=='Steinhaus')continue;const nm=makeBuilt(b.k);nm.position.copy(b.mesh.position);nm.rotation.copy(b.mesh.rotation);world.root.remove(b.mesh);world.root.add(nm);b.mesh=nm}
     if(HS&&!QUIET)chron(['','Die Hütten werden zu Fachwerkhäusern mit Ziegeldach.','Die Häuser bekommen Stockwerke, Putz und Fenster – richtige Stadthäuser.','Moderne Wohnhäuser mit Glasfenstern und Solardächern wachsen in die Höhe.'][HS])}
   if(rDecor){rDecor.parent&&rDecor.parent.remove(rDecor);rDecor.traverse(m=>{if((m.isMesh||m.isLineSegments)&&!m.geometry.userData.keep)m.geometry.dispose()})}rDecor=new THREE.Group();world.root.add(rDecor);
-  const P=[],PR=[],PS=[],tw=TS.map(q=>({x:wx(q.x),z:wz(q.y)})),MAIN=RD?PR:PF?PS:P;BRP=[];rLines=[];const lampPts=[];
+  const tLines=[];rSpin=[];rBub=[];rPulse=null;const once=(f,msg)=>{if(!G[f]){G[f]=1;if(!QUIET)chron(msg)}};const P=[],PR=[],PS=[],tw=TS.map(q=>({x:wx(q.x),z:wz(q.y)})),MAIN=RD?PR:PF?PS:P;BRP=[];rLines=[];const lampPts=[];
   // Verbindungen zwischen Dörfern
-  for(let i=1;i<tw.length;i++){let j=0,bd=1e9;for(let k=0;k<i;k++){const d=Math.hypot(tw[k].x-tw[i].x,tw[k].z-tw[i].z);if(d<bd){bd=d;j=k}}const ln=[];pathStrip(MAIN,tw[j].x,tw[j].z,tw[i].x,tw[i].z,RD?.62:PF?.5:.42,.12,RD,ln);if(ln.length>4)rLines.push(ln)}
+  for(let i=1;i<tw.length;i++){let j=0,bd=1e9;for(let k=0;k<i;k++){const d=Math.hypot(tw[k].x-tw[i].x,tw[k].z-tw[i].z);if(d<bd){bd=d;j=k}}const ln=[];pathStrip(MAIN,tw[j].x,tw[j].z,tw[i].x,tw[i].z,RD?.62:PF?.5:.42,.12,RD,ln);if(ln.length>4){rLines.push(ln);tLines.push(ln)}}
   // Ringstraßen und Speichen – die Dörfer wachsen zu Städten
   const rings=E>=4?(E>=6?(E>=9?[4.5,8,11.5]:[4.5,8]):[4.5]):[];
-  for(const q of tw){for(const r of rings){const pts=circleLine(q.x,q.z,r,Math.round(r*5)),ln=[];polyRoad(MAIN,pts,RD?.5:.4,ln);if(ln.length>8&&ln.every(p=>p[1]>-.01))rLines.push(ln)}
+  for(const q of tw){for(const r of rings){const pts=circleLine(q.x,q.z,r,Math.round(r*5)),ln=[];polyRoad(MAIN,pts,RD?.5:.4,ln);if(ln.length>8&&ln.every(p=>p[1]>-.01)){ln.ring=1;rLines.push(ln)}}
     if(rings.length>1)for(let k=0;k<(E>=9?6:4);k++){const a=k/(E>=9?6:4)*Math.PI*2+.4,R2=rings[rings.length-1],ln=[];pathStrip(MAIN,q.x,q.z,q.x+Math.cos(a)*R2,q.z+Math.sin(a)*R2,RD?.5:.4,0,false,ln);if(ln.length>6&&ln.every(p=>p[1]>-.01))rLines.push(ln)}}
   // Wege zu den Gebäuden
   for(const b of bs){if(['Hafen','Flotte'].includes(b.k))continue;let t0=tw[0],bd=1e9;for(const q of tw){const d=Math.hypot(q.x-b.x,q.z-b.z);if(d<bd){bd=d;t0=q}}if(bd>1.2&&bd<14)pathStrip(RD?PR:PF?PS:P,t0.x,t0.z,b.x,b.z,RD?.3:.26,((b.x*7+b.z*3)%1>.5?1:-1)*.06)}
@@ -1069,14 +1077,14 @@ function reichDecor(){const G=RG();if(!G)return;const TS=reichTowns(G),bs=world.
       for(let k=0;k<8+i*2;k++){const a=k/(8+i*2)*6.28+r()*.3,d=1.2+r()*2.4,hg=new THREE.Group();styledHouse(hg,r()<.4?1:0,3,i*100+k);hg.position.set(Math.cos(a)*d,.45,Math.sin(a)*d);hg.rotation.y=-a+Math.PI/2;hg.scale.setScalar(1.2);ig.add(hg)}
       for(let k=0;k<6;k++){const a=r()*6.28,d=3.6+r()*.8;ig.add(mesh(new THREE.IcosahedronGeometry(.35,0),M.busch,Math.cos(a)*d,.75,Math.sin(a)*d))}
       rDecor.add(ig);let t0=tw[0],bd=1e9;for(const q of tw){const d=Math.hypot(q.x-ix,q.z-iz);if(d<bd){bd=d;t0=q}}
-      const dx=(ix-t0.x)/bd,dz=(iz-t0.z)/bd,ex=ix-dx*4.6,ez=iz-dz*4.6;const ln=[];pathStrip(PR,t0.x,t0.z,ex,ez,.62,0,true,ln);pathStrip(PR,ex,ez,ix-dx*.5,iz-dz*.5,.62,0,true,ln);if(ln.length>4)rLines.push(ln)}
+      const dx=(ix-t0.x)/bd,dz=(iz-t0.z)/bd,ex=ix-dx*4.6,ez=iz-dz*4.6;const ln=[];pathStrip(PR,t0.x,t0.z,ex,ez,.62,0,true,ln);pathStrip(PR,ex,ez,ix-dx*.5,iz-dz*.5,.62,0,true,ln);if(ln.length>4){rLines.push(ln);tLines.push(ln)}}
     if((G.islesN||0)<NI){chron(NI===1?'Eine Brücke führt jetzt hinaus aufs Meer – zu einer neuen Insel mit eigener Stadt.':'Noch eine Insel ist mit einer Brücke ans Reich angeschlossen. Jetzt sind es '+(NI+1)+' Inseln.');G.islesN=NI}}
   for(const [x,z] of BRP)rDecor.add(mesh(DG.pil,M.stein,x,-.4,z));
   for(const [arr,m] of[[P,M.weg],[PS,M.pflaster],[PR,M.strasse]])if(arr.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));g.computeVertexNormals();const o=new THREE.Mesh(g,m);o.receiveShadow=true;rDecor.add(o)}
   // Stadthäuser entlang der Straßen
   const fill=[];if(E>=5&&HS){const per=Math.min(16,(E-4)*3);
     tw.forEach((q,ti)=>{let n=0;const rr=mulberry(ti*991+E);for(const r of rings)for(let k=0;k<60&&n<per;k++){const a=rr()*Math.PI*2,side=rr()<.5?-1.05:1.05,x=q.x+Math.cos(a)*(r+side),z=q.z+Math.sin(a)*(r+side);
-      if(!freeSpot(x,z,fill))continue;fill.push([x,z]);n++;const hg=new THREE.Group();styledHouse(hg,rr()<.35?1:0,HS,Math.floor(rr()*1e9));hg.position.set(x,hAt(x,z),z);hg.rotation.y=Math.atan2(q.x-x,q.z-z);hg.scale.setScalar(1.25);
+      if(!decoFree(x,z,fill))continue;fill.push([x,z]);n++;const hg=new THREE.Group();styledHouse(hg,rr()<.35?1:0,HS,Math.floor(rr()*1e9));hg.position.set(x,hAt(x,z),z);hg.rotation.y=Math.atan2(q.x-x,q.z-z);hg.scale.setScalar(1.25);
         hg.add(mesh(new THREE.BoxGeometry(.95,.5,.95),M.fels2,0,-.24,0));rDecor.add(hg)}})}
   // Dorfplätze, Laternen
   tw.forEach((q,i)=>{const h=hAt(q.x,q.z);if(i>0){const pl=mesh(new THREE.CylinderGeometry(1.1,1.2,.2,20),PF?M.pflaster:M.stein,q.x,h+.02,q.z);pl.castShadow=false;rDecor.add(pl);
@@ -1093,6 +1101,38 @@ function reichDecor(){const G=RG();if(!G)return;const TS=reichTowns(G),bs=world.
   M.lamp.emissive.setHex(STROM?0xdff1ff:0xffb347);M.lamp.color.setHex(STROM?0xffffff:0xffe2a0);
   if(PF&&!G.pfl){G.pfl=1;if(!QUIET)chron('Die Wege werden gepflastert. Aus Trampelpfaden werden Straßen.')}
   if(E>=4&&!G.ring){G.ring=1;if(!QUIET)chron('Um die Dorfplätze entstehen Ringstraßen. Die Dörfer wachsen zu Städten.')}
+  // Energiewende
+  const green=G.gruen!==0;
+  if(E>=9&&green){const n=Math.min(12,(E-8)*2),cand=[];for(let y=2;y<H-2;y+=1)for(let x=2;x<W-2;x+=1){const k=tile(x,y);if(k!==T.FELS&&k!==T.GRAS)continue;if(rOcc.has(y*W+x)||BLOCKSET.has(y*W+x))continue;const X=wx(x),Z=wz(y),h=hAt(X,Z);if(h<.25)continue;cand.push([X,Z,h+R()*.15])}
+    cand.sort((a,b)=>b[2]-a[2]);const pl=[];for(const c of cand){if(pl.length>=n)break;if(pl.some(q=>Math.hypot(q[0]-c[0],q[1]-c[1])<4))continue;if(world.built.some(b=>Math.hypot(b.x-c[0],b.z-c[1])<1.8)||fill.some(f=>Math.hypot(f[0]-c[0],f[1]-c[1])<1.5))continue;pl.push(c)}
+    for(const [x,z] of pl){const h=hAt(x,z),g=new THREE.Group();g.position.set(x,h,z);g.add(mesh(new THREE.CylinderGeometry(.06,.11,3.2,8),M.weiss,0,1.6,0),BX(.22,.2,.45,M.weiss,0,3.25,0));const rot=new THREE.Group();rot.position.set(0,3.25,.27);
+      for(let i=0;i<3;i++){const b=new THREE.Group();b.rotation.z=i*2.094;b.add(BX(.08,1.4,.03,M.weiss,0,.7,0));rot.add(b)}g.add(rot);g.rotation.y=-.6+R()*.4;rDecor.add(g);rSpin.push(rot);fill.push([x,z])}
+    once('fWind','Auf den Hügeln drehen sich die ersten Windräder. Sauberer Strom für '+G.name+'.')}
+  if(E>=8&&!green){for(const [ox,oz] of[[3.2,-3.4],[4,-2.6]]){const x=tw[0].x+ox,z=tw[0].z+oz,h=hAt(x,z);if(h<.05)continue;rDecor.add(mesh(new THREE.CylinderGeometry(.18,.25,2.6,10),M.ziegel,x,h+1.3,z),BX(1,.7,.8,M.fels2,x-.4,h+.35,z+.4))}}
+  const freeArea=(cx,cz,r)=>{for(let k=0;k<40;k++){const a=R()*Math.PI*2,d=r+R()*3,x=cx+Math.cos(a)*d,z=cz+Math.sin(a)*d;let ok=true;for(const [i,j] of[[-1,-1],[1,-1],[-1,1],[1,1],[0,0]])if(!decoFree(x+i,z+j,fill)){ok=false;break}if(ok)return[x,z]}return null};
+  if(E>=11&&green){for(let t=0;t<Math.min(tw.length,1+Math.floor((E-11)/2));t++){const sp=freeArea(tw[t].x,tw[t].z,9);if(!sp)continue;const [x0,z0]=sp;fill.push(sp);
+      for(let i=0;i<4;i++)for(let j=0;j<3;j++){const x=x0-.9+i*.6,z=z0-.6+j*.6,h=hAt(x,z);const pn=BX(.5,.03,.4,M.solar,x,h+.32,z);pn.rotation.x=-.5;pn.castShadow=false;rDecor.add(pn,BX(.04,.3,.04,M.metall,x,h+.15,z))}}
+    once('fSolar','Solarfelder glitzern in der Sonne. Das Reich bekommt Strom vom Himmel.')}
+  if(E>=13){const sp=G.fusPos||(G.fusPos=freeArea(tw[0].x,tw[0].z,7));if(sp){const [x,z]=sp,h=hAt(x,z);fill.push(sp);rDecor.add(mesh(new THREE.CylinderGeometry(1.2,1.3,.3,20),M.fels2,x,h+.15,z));
+      const d=mesh(new THREE.SphereGeometry(1,20,12,0,Math.PI*2,0,Math.PI/2),M.weiss,x,h+.3,z);rDecor.add(d);const tor=mesh(new THREE.TorusGeometry(1.25,.12,8,32),M.fusion,x,h+.75,z);tor.rotation.x=Math.PI/2;tor.castShadow=false;rDecor.add(tor);rPulse=tor;
+      once('fFusion','Der Fusionsreaktor läuft! Eine kleine Sonne mitten in '+G.name+'. Strom für tausend Jahre.')}}
+  // Unterwasserstadt
+  if(E>=12){const n=Math.min(3,E-11),pts=[];const cand=[];for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){if(tile(x,y)!==T.SHAL)continue;let land=0;for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++)if(tile(x+i,y+j)>=T.SAND)land++;if(land)continue;const X=wx(x),Z=wz(y);cand.push([X,Z,Math.min(...tw.map(q=>Math.hypot(q.x-X,q.z-Z)))])}
+    cand.sort((a,b)=>a[2]-b[2]);for(const c of cand){if(pts.length>=n)break;if(pts.some(q=>Math.hypot(q[0]-c[0],q[1]-c[1])<7))continue;pts.push(c)}
+    for(const [x,z] of pts){const g=new THREE.Group();g.position.set(x,-1.15,z);g.add(mesh(new THREE.CylinderGeometry(1.6,1.7,.2,24),M.fels2,0,0,0));
+      for(let i=0;i<5;i++){const a=i*1.256,d=i?.8:0,hh=.6+(i?R()*.5:.9);const t2=BX(.35,hh,.35,i%2?M.weiss:M.beton[0],Math.cos(a)*d,.1+hh/2,Math.sin(a)*d);g.add(t2);win(g,.25,.08,Math.cos(a)*d,.1+hh*.7,Math.sin(a)*d+.18,0,M.glasF)}
+      const dm=mesh(new THREE.SphereGeometry(1.55,20,12,0,Math.PI*2,0,Math.PI/2),M.kuppel,0,.1,0);dm.castShadow=false;g.add(dm);rDecor.add(g);
+      for(let k=0;k<6;k++){const b=mesh(new THREE.SphereGeometry(.05,5,4),M.kuppel,x+(R()-.5)*1.6,-.6,z+(R()-.5)*1.6);b.castShadow=false;rDecor.add(b);rBub.push({m:b,o:R()})}}
+    if(pts.length)once('fUnter','Unter dem Meer entsteht eine Stadt unter Glaskuppeln. Abends leuchten ihre Fenster durchs Wasser.')}
+  // U-Bahn-Eingänge
+  if(E>=10){tw.forEach(q=>{const x=q.x+1.9,z=q.z+.7,h=hAt(x,z);if(h<.03)return;rDecor.add(BX(.7,.06,.45,M.fels2,x,h+.03,z),BX(.6,.3,.04,M.metall,x,h+.15,z-.2),mesh(new THREE.CylinderGeometry(.025,.025,1,5),M.metall,x+.35,h+.5,z+.2));
+      const sg=BX(.22,.22,.05,M.ubahn,x+.35,h+1.05,z+.2);sg.castShadow=false;rDecor.add(sg)});once('fU','Die erste U-Bahn fährt! Unter den Straßen verbinden Tunnel alle Stadtteile.')}
+  // Schwebebahn
+  const mLines=[];if(E>=11&&tLines.length){const MR=[];for(const ln of tLines){const ml=ln.filter((p,i)=>i%2===0).map(p=>[p[0],Math.max(p[1],0)+2.35,p[2]]);if(ml.length<3)continue;mLines.push(ml);
+      for(let i=0;i<ml.length-1;i++){const a=ml[i],b=ml[i+1],dx=b[0]-a[0],dz=b[2]-a[2],dl=Math.hypot(dx,dz)||1,nx=-dz/dl*.09,nz=dx/dl*.09;MR.push(a[0]+nx,a[1],a[2]+nz,b[0]+nx,b[1],b[2]+nz,a[0]-nx,a[1],a[2]-nz,a[0]-nx,a[1],a[2]-nz,b[0]+nx,b[1],b[2]+nz,b[0]-nx,b[1],b[2]-nz);
+        if(i%4===0){const gh=hAt(a[0],a[2]),y0=gh<0?-1:gh;rDecor.add(mesh(new THREE.CylinderGeometry(.07,.09,a[1]-y0,6),M.beton[1],a[0],(a[1]+y0)/2,a[2]))}}}
+    if(MR.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(MR,3));g.computeVertexNormals();const o=new THREE.Mesh(g,M.schiene);rDecor.add(o);const o2=o.clone();o2.position.y=-.08;rDecor.add(o2)}
+    once('fSchwebe','Eine Schwebebahn gleitet jetzt hoch über den Straßen von Stadt zu Stadt.')}
   // Gärten
   for(const b of bs){if(!['Hütte','Steinhaus','Taverne','Turmhaus'].includes(b.k))continue;let r=mulberry(Math.floor(b.x*97+b.z*13)>>>0);
     for(let k=0;k<3;k++){const a=r()*6.28,x=b.x+Math.cos(a)*1.1,z=b.z+Math.sin(a)*1.1,h=hAt(x,z);if(h<.02)continue;const bu=mesh(new THREE.IcosahedronGeometry(.16+r()*.08,0),M.busch,x,h+.1,z);bu.castShadow=false;rDecor.add(bu);
@@ -1101,9 +1141,132 @@ function reichDecor(){const G=RG();if(!G)return;const TS=reichTowns(G),bs=world.
   rCars.forEach(c=>c.g.parent&&c.g.parent.remove(c.g));rCars=[];if(RD&&rLines.length){const n=Math.min(28,rLines.length*2+4);for(let i=0;i<n;i++){const ln=rLines[i%rLines.length],g=new THREE.Group();
     const col=M.stand[i%M.stand.length];g.add(BX(.36,.14,.7,col,0,.13,0),BX(.3,.13,.34,M.glas,0,.26,-.04));for(const [x,z] of[[-.17,-.22],[.17,-.22],[-.17,.22],[.17,.22]]){const w=mesh(new THREE.CylinderGeometry(.07,.07,.05,8),M.dunkel,x,.07,z);w.rotation.z=Math.PI/2;g.add(w)}
     for(const x of[-.11,.11]){const l=mesh(new THREE.SphereGeometry(.035,5,4),M.lamp,x,.15,.36);l.castShadow=false;g.add(l)}
-    rDecor.add(g);rCars.push({g,ln,u:R()*(ln.length-1),dir:R()<.5?1:-1,sp:2+R()*2.5})}}}
+    rDecor.add(g);rCars.push({g,ln,u:R()*(ln.length-1),dir:R()<.5?1:-1,sp:2+R()*2.5})}}
+  if(E>=9){const rl=rLines.filter(l=>l.ring);for(let i=0;i<Math.min(8,rl.length);i++){const g=new THREE.Group();g.add(BX(.36,.32,1.3,M.tram,0,.24,0),BX(.38,.1,1.1,M.glasF,0,.33,0),BX(.06,.16,.06,M.dunkel,0,.48,0));rDecor.add(g);rCars.push({g,ln:rl[i],u:R()*(rl[i].length-1),dir:1,sp:1.6,loop:1})}
+    once('fTram','Straßenbahnen klingeln jetzt auf den Ringstraßen. Die Leute lassen ihre Autos stehen.')}
+  for(let i=0;i<mLines.length*2;i++){const ml=mLines[i%mLines.length],g=new THREE.Group();const b=mesh(new THREE.CylinderGeometry(.2,.2,1.3,12),M.weiss,0,.2,0);b.rotation.x=Math.PI/2;g.add(b);for(const s of[-1,1])g.add(mesh(new THREE.SphereGeometry(.2,10,8),M.weiss,0,.2,s*.65));
+    const w=mesh(new THREE.CylinderGeometry(.205,.205,1,12,1,true),M.glasF,0,.25,0);w.rotation.x=Math.PI/2;w.scale.set(1,1,.6);g.add(w);rDecor.add(g);rCars.push({g,ln:ml,u:R()*(ml.length-1),dir:i%2?1:-1,sp:2.4,side:0})}}
+// ================= Favoriten: Entscheidungen, Ton, Postkarte, Verkehr, Energie, Unterwasser, Zeitung, Schildkröte, Kolonie, Baustellen =================
+// ---------- Stimmung & Entscheidungen ----------
+const moodOf=G=>G.mood===undefined?(G.mood=60):G.mood;
+const moodAdd=(G,n)=>{G.mood=clamp(moodOf(G)+n,0,100)};
+const moodWord=m=>m>=80?'begeistert':m>=60?'zufrieden':m>=40?'gemischt':m>=20?'unzufrieden':'wütend';
+const DECS=[
+ {id:'piraten',e:2,t:'Piraten fordern Tribut',p:'Ein schwarzes Schiff liegt vor der Küste. Der Kapitän verlangt ein Fünftel deiner Taler – sonst plündert er den Hafen.',
+  o:[['Zahlen',G=>{G.res.Taler=Math.round(G.res.Taler*.8);moodAdd(G,-4);return'Das Reich zahlt. Die Piraten ziehen ab, die Bürger murren.'}],
+     ['Kämpfen',G=>{if(R()<.45+rCount('Stadtmauer')*.07+(rCount('Burg')?.2:0)+(rCount('Flotte')?.15:0)){G.ruhm+=2;moodAdd(G,10);return'Sieg! Die Piraten fliehen. Ruhm +2, die Bürger jubeln.'}G.res.Taler=Math.round(G.res.Taler*.6);moodAdd(G,-10);return'Niederlage. Die Piraten plündern 40 % der Taler.'}],
+     ['Verhandeln',G=>{const g=Math.round(G.res.Taler*.08);G.res.Taler-=g;G.res.Nahrung+=30;moodAdd(G,2);return'Ein Handel: '+fmt(g)+' Taler gegen Gewürze und Proviant. Alle bleiben am Leben.'}]]},
+ {id:'fest',e:1,t:'Ein großes Fest?',p:'Die Bürger wollen ein Fest feiern – mit Musik, Tanz und Kokosnusssaft. Das kostet.',
+  o:[['Feiern!',G=>{const c=Math.round(20+G.pop*2);G.res.Taler=Math.max(0,G.res.Taler-c);moodAdd(G,15);if(!QUIET)fireworks();sndBoom();return'Das Fest kostet '+fmt(c)+' Taler. Alle tanzen bis zum Morgen.'}],
+     ['Lieber sparen',G=>{moodAdd(G,-6);return'Kein Fest. Die Leute gehen enttäuscht nach Hause.'}]]},
+ {id:'steuer',e:2,t:'Steuern',p:'Der Schatzmeister schlägt vor, die Steuern zu ändern.',
+  o:[['Erhöhen',G=>{G.steuer=Math.min(1.6,(G.steuer||1)+.15);moodAdd(G,-12);return'Höhere Steuern: mehr Taler, aber die Bürger schimpfen.'}],
+     ['Senken',G=>{G.steuer=Math.max(.6,(G.steuer||1)-.15);moodAdd(G,10);return'Niedrigere Steuern: weniger Taler, dafür lächeln alle.'}],
+     ['So lassen',G=>'Alles bleibt, wie es ist.']]},
+ {id:'boot',e:1,t:'Ein Boot in Seenot',p:'Ein Sturm hat ein Boot mit Familien an die Küste getrieben. Sie bitten um Aufnahme.',
+  o:[['Aufnehmen',G=>{const n=Math.max(0,Math.min(6,reichCalc().cap-G.pop));G.pop+=n;G.ruhm+=1;moodAdd(G,4);return n?n+' Menschen finden ein neues Zuhause. Ruhm +1.':'Alle Häuser sind voll – sie schlafen im Tempel, bis neue gebaut sind.'}],
+     ['Weiterschicken',G=>{moodAdd(G,-5);return'Das Boot fährt weiter. Manche Bürger schämen sich.'}]]},
+ {id:'wald',e:3,t:'Der alte Wald',p:'Die Holzfäller wollen den ältesten Wald der Insel roden. Die Vögel nisten dort.',
+  o:[['Roden',G=>{G.res.Holz+=60+G.era*30;moodAdd(G,-4);return'Der alte Wald fällt. Viel Holz – und eine seltsame Stille.'}],
+     ['Schützen',G=>{G.ruhm+=1;moodAdd(G,7);return'Der Wald wird geschützt. Die Kinder spielen dort Verstecken.'}]]},
+ {id:'park',e:5,t:'Fabrik oder Park?',p:'Mitten in der Stadt ist eine große Wiese frei. Eine Fabrik bringt Taler, ein Park macht glücklich.',
+  o:[['Fabrik',G=>{const g=80*G.era;G.res.Taler+=g;moodAdd(G,-8);return'Die Fabrik bringt '+fmt(g)+' Taler. Und Rauch.'}],
+     ['Park',G=>{moodAdd(G,14);G.ruhm+=1;return'Ein Park mit Bänken und Brunnen. Abends sitzen alle draußen.'}]]},
+ {id:'erfinder',e:6,t:'Eine verrückte Erfindung',p:'Eine Erfinderin will Geld für eine Maschine, die angeblich Gedanken lesen kann.',
+  o:[['Finanzieren',G=>{const c=Math.round(G.res.Taler*.15);G.res.Taler-=c;if(R()<.55){G.res.Wissen+=40+G.era*15;G.ruhm+=2;return'Es funktioniert – fast! Wissen +'+(40+G.era*15)+', Ruhm +2.'}return'Die Maschine explodiert. '+fmt(c)+' Taler sind weg, aber alle lachen.'}],
+     ['Ablehnen',G=>{moodAdd(G,-2);return'Sie zieht enttäuscht weiter – zu einem Nachbarreich.'}]]},
+ {id:'strom',e:8,t:'Wie soll die Insel Strom bekommen?',p:'Die Ingenieure streiten: Kohle ist billig und schnell, Wind und Sonne sind sauber.',
+  o:[['Wind und Sonne',G=>{G.gruen=1;moodAdd(G,8);G.res.Taler=Math.max(0,G.res.Taler-200*G.era);rDecorKey='';return'Windräder und Solarfelder werden gebaut. Teurer, aber die Luft bleibt klar.'}],
+     ['Kohle',G=>{G.gruen=0;G.res.Taler+=150*G.era;moodAdd(G,-8);return'Kohle! Billig – aber der Himmel über den Fabriken wird grau.'}]]},
+];
+function reichDecide(){const G=RG();if(!G)return;
+  if(G.era>=4&&!G.fremdWahl&&world.friend&&world.friend.met&&reichTowns(G).length>=2&&R()<.5)return fremdDecide();
+  const av=DECS.filter(d=>G.era>=d.e&&!(G.dLast&&G.dLast[d.id]>day-8)&&!(d.id==='strom'&&G.gruen!==undefined));if(!av.length)return;const d=pick(av);(G.dLast||(G.dLast={}))[d.id]=day;
+  const run=(i,who)=>{const res=d.o[i][1](G);chron(d.t+': '+(who?'Die KI entscheidet »'+d.o[i][0]+'«. ':'Du entscheidest »'+d.o[i][0]+'«. ')+res);save()};
+  if(QUIET||(aiOn&&speed>1)){run(aiChoice(d),true);return}
+  showMsg('Entscheidung: '+d.t,d.p+' (Stimmung im Volk: '+moodWord(moodOf(G))+')',d.o.map((o,i)=>[o[0],()=>{closeAll();run(i,false)}]),null,true)}
+function aiChoice(d){const G=RG();if(d.id==='steuer')return moodOf(G)>70?0:moodOf(G)<40?1:2;if(d.id==='fest')return moodOf(G)<70&&G.res.Taler>50?0:1;if(d.id==='piraten')return rCount('Burg')||rCount('Flotte')?1:2;
+  if(d.id==='strom')return 0;return Math.floor(R()*d.o.length)}
+function fremdDecide(){const G=RG(),TS=reichTowns(G);G.fremdWahl=1;
+  const go=()=>{const i=TS.length-1;G.fremdDorf=i;TS[i].n='Piepstadt';G.trib=(G.trib||0)+5+G.era*2;rDecorKey='';chron('Der Fremde zieht nach '+TS[i].n+' und wird dort Bürgermeister. Jeden Tag schickt er Tribut – und Grüße. Piep!');save()};
+  const stay=()=>{G.fremdBleibt=1;moodAdd(G,4);G.ruhm+=1;chron('Der Fremde bleibt an deiner Seite. „Ein eigenes Dorf? Später vielleicht. Erst bauen wir deins fertig.“');save()};
+  if(QUIET||(aiOn&&speed>1)){R()<.6?go():stay();return}
+  showMsg('Der Fremde will ein eigenes Dorf','Der Fremde schaut lange aufs Meer. „Ich habe so viel von dir gelernt. Darf ich ein eigenes Dorf führen?“',[['Lass ihn ziehen',()=>{closeAll();go()}],['Bitte ihn zu bleiben',()=>{closeAll();stay()}]],null,true)}
+// ---------- Ton: Meer, Musik je Zeitalter, Geräusche ----------
+const SND={on:false,ctx:null,next:0,step:0};
+function sndInit(){if(SND.ctx)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const c=SND.ctx=new AC();SND.master=c.createGain();SND.master.gain.value=.5;SND.master.connect(c.destination);
+  const buf=c.createBuffer(1,c.sampleRate*3,c.sampleRate),d=buf.getChannelData(0);let b=0;for(let i=0;i<d.length;i++){b=b*.97+(Math.random()*2-1)*.03;d[i]=b*4}
+  const n=c.createBufferSource();n.buffer=buf;n.loop=true;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=600;const g=c.createGain();g.gain.value=.18;const lfo=c.createOscillator(),lg=c.createGain();lfo.frequency.value=.09;lg.gain.value=.12;lfo.connect(lg);lg.connect(g.gain);
+  n.connect(lp);lp.connect(g);g.connect(SND.master);n.start();lfo.start();SND.sea=g;
+  SND.dl=c.createDelay();SND.dl.delayTime.value=.32;const fb=c.createGain();fb.gain.value=.3;SND.dl.connect(fb);fb.connect(SND.dl);SND.dl.connect(SND.master);SND.mus=c.createGain();SND.mus.gain.value=.22;SND.mus.connect(SND.master);SND.mus.connect(SND.dl)}
+function sndNote(f,t,dur,type,vol){const c=SND.ctx,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.0005,t+dur);o.connect(g);g.connect(SND.mus);o.start(t);o.stop(t+dur+.05)}
+function sndTick(){if(!SND.on||!SND.ctx||paused&&!$('ovMsg').classList.contains('on'))return;const c=SND.ctx,G=RG(),e=G?G.era:0;
+  const scales=[[0,2,4,7,9],[0,2,4,5,7,9,11],[0,2,3,5,7,8,10],[0,3,5,7,10]],sc=scales[e<3?0:e<6?1:e<10?2:3],base=e<3?220:e<6?196:e<10?174.6:146.8,type=e<3?'triangle':e<6?'sine':e<10?'square':'sawtooth',vol=e<10?(type==='square'?.035:.09):.03;
+  const night=G&&isNight();while(SND.next<c.currentTime+.3){const t=Math.max(SND.next,c.currentTime+.02),s=SND.step++;const beat=e<6?.42:.3;
+    if(s%2===0||e>=7&&R()<.5){if(R()<(night?.35:.7)){const deg=sc[Math.floor(R()*sc.length)],oct=R()<.3?2:1;sndNote(base*Math.pow(2,deg/12)*oct,t,e<6?1.1:.5,type,vol)}}
+    if(s%16===0){for(const d2 of[0,sc[2%sc.length],sc[4%sc.length]])sndNote(base/2*Math.pow(2,d2/12),t,beat*14,'sine',.05)}
+    if(e>=7&&s%4===0)sndNote(55*(s%8?1:1.5),t,.18,'sine',.12);SND.next=t+beat}
+  SND.sea.gain.value=.12+(G&&rCount('Hafen')?.04:0)}
+function sndBlip(f=660){if(!SND.on||!SND.ctx)return;const t=SND.ctx.currentTime;sndNote(f,t,.25,'triangle',.12);sndNote(f*1.5,t+.08,.3,'triangle',.08)}
+function sndBoom(){if(!SND.on||!SND.ctx)return;const t=SND.ctx.currentTime;for(let i=0;i<5;i++)sndNote(80+R()*60,t+i*.25,.6,'sine',.25)}
+function sndToggle(){SND.on=!SND.on;try{localStorage.setItem('insel-ton',SND.on?'1':'0')}catch(e){}if(SND.on){sndInit();SND.ctx&&SND.ctx.resume();SND.next=0}else if(SND.ctx)SND.ctx.suspend();$('bTon').textContent=SND.on?'🔊 Ton an':'🔈 Ton aus'}
+setInterval(sndTick,120);
+// ---------- Postkarte ----------
+function postcard(){const G=RG();renderer.render(scene,camera);const src=cv.toDataURL('image/jpeg',.92),im=new Image();im.onload=()=>{const W2=1200,H2=800,c=document.createElement('canvas');c.width=W2;c.height=H2;const x=c.getContext('2d');
+  x.fillStyle='#fbf6ea';x.fillRect(0,0,W2,H2);const ar=im.width/im.height,ph=H2-170,pw=W2-60;let sw=im.width,sh=im.height,sx=0,sy=0;if(ar>pw/ph){sw=im.height*pw/ph;sx=(im.width-sw)/2}else{sh=im.width*ph/pw;sy=(im.height-sh)/2}
+  x.drawImage(im,sx,sy,sw,sh,30,30,pw,ph);x.strokeStyle='#d8cdb4';x.lineWidth=2;x.strokeRect(30,30,pw,ph);
+  const e=eraInfo(G.era);x.fillStyle='#2b2118';x.font='700 44px Georgia,serif';x.fillText('Grüße aus '+G.name+'!',40,H2-82);x.font='24px Georgia,serif';x.fillStyle='#5a4a38';
+  x.fillText(e.title+' · '+e.name+' · Tag '+day+' · '+G.pop+' Einwohner · '+wealthWord(reichWealth()),40,H2-42);x.textAlign='right';x.font='italic 20px Georgia,serif';x.fillText('Königreich – die Insel',W2-40,H2-42);
+  x.save();x.translate(W2-120,H2-120);x.rotate(-.12);x.strokeStyle='#b5523b';x.lineWidth=3;x.beginPath();x.arc(0,0,48,0,7);x.stroke();x.fillStyle='#b5523b';x.textAlign='center';x.font='700 15px Georgia,serif';x.fillText(G.name.toUpperCase(),0,-6);x.fillText('TAG '+day,0,16);x.restore();
+  const url=c.toDataURL('image/png');$('pcImg').src=url;$('pcDl').href=url;$('pcDl').download='reich-'+G.name.toLowerCase()+'-tag-'+day+'.png';menuOpen=false;open('ovCard')};im.src=src}
+// ---------- Zeitung ----------
+function newsPrio(x){const k=[['Zeitalter',9],['Schildkröte',9],['Brücke',8],['Strom',8],['Kolonie',8],['Unter dem Meer',8],['Schwebebahn',7],['Piraten',7],['Fremde',7],['Dorf',6],['Entscheidung',5],['Wunder',6],['Fest',4],['Siedler',3]];let p=1;for(const [w,v] of k)if(x.includes(w))p=Math.max(p,v);return p}
+function openNews(){const G=RG();if(!G)return;G.newsRead=day;const it=(mem.chronik||[]).filter(c=>c.d>=day-1).map(c=>c.x).filter((x,i,a)=>a.indexOf(x)===i);it.sort((a,b)=>newsPrio(b)-newsPrio(a));
+  const head=it[0]||'Ein ruhiger Tag in '+G.name+'. Die Möwen streiten um Fischreste.';const rest=it.slice(1,7);const e=eraInfo(G.era),c=reichCalc();
+  const wetter=pick(['Sonnig, leichter Wind aus Südwest.','Wolkig, am Nachmittag Regen.','Heiß. Die Fischer bleiben im Schatten.','Klare Nacht – perfekt zum Sternegucken.']);
+  $('nwT').textContent='Der '+G.name+'er Bote';$('nwD').textContent='Tag '+day+' · '+e.name+' · Preis: 1 Taler';
+  $('nwH').textContent=head.replace(/^Entscheidung: /,'');$('nwL').innerHTML=rest.map(x=>`<li>${esc(x)}</li>`).join('')||'<li>Sonst nichts Neues. Der Bäcker sagt, das Brot sei heute besonders gut.</li>';
+  $('nwS').innerHTML=`<b>Wetter:</b> ${wetter}<br><b>Stimmung im Volk:</b> ${moodWord(moodOf(G))} (${Math.round(moodOf(G))} %)<br><b>Kasse:</b> ${fmt(G.res.Taler)} Taler, +${fmt(c.tax)} Steuern am Tag<br><b>Einwohner:</b> ${G.pop}`;menuOpen=false;open('ovNews')}
+// ---------- Baustellen ----------
+let rSites=[];
+function startSite(b,s){if(QUIET||!b||!b.mesh)return;const g=new THREE.Group(),w=(s||1)*1.3*.55+.15;g.position.copy(b.mesh.position);g.rotation.y=b.mesh.rotation.y;
+  for(const [a,c] of[[-1,-1],[1,-1],[-1,1],[1,1]])g.add(mesh(new THREE.CylinderGeometry(.03,.03,1.6,4),M.holz,a*w,.8,c*w));for(const y of[.5,1.1])for(const r of[0,1]){const p=BX(w*2,.04,.12,M.holz,0,y,(r?1:-1)*w);g.add(p);const q=BX(.12,.04,w*2,M.holz,(r?1:-1)*w,y,0);g.add(q)}
+  const cr=new THREE.Group();cr.position.set(w+.5,0,-w-.3);cr.add(BX(.14,3,.14,M.gold,0,1.5,0));const jib=new THREE.Group();jib.position.y=3;jib.add(BX(2.6,.1,.1,M.gold,.8,0,0),BX(.3,.25,.3,M.fels2,-.45,-.05,0));const hk=BX(.02,.9,.02,M.dunkel,1.8,-.45,0);jib.add(hk);cr.add(jib);g.add(cr);
+  world.root.add(g);const sy=b.mesh.scale.y;b.mesh.scale.y=sy*.04;rSites.push({b,g,jib,sy,t:0,dur:5+(s||1)*2.5})}
+function siteTick(dt){for(const st of rSites){st.t+=dt;const p=Math.min(1,st.t/st.dur);st.b.mesh.scale.y=st.sy*Math.max(.04,1-Math.pow(1-p,2));st.jib.rotation.y=Math.sin(st.t*.8)*1.2;
+    if(p>=1){world.root.remove(st.g);st.done=1;st.b.mesh.scale.y=st.sy;sndBlip(520+R()*300)}}rSites=rSites.filter(s=>!s.done)}
+// ---------- Insel lebt: Riesenschildkröte, Kolonie im All ----------
+let turtle=null,planet=null,shake=0,shuttle=null,shuttleT=30;
+function makeTurtle(){const g=new THREE.Group(),sk=mat(0x6f8a5a,{roughness:.8}),sk2=mat(0x56704a),eye=new THREE.MeshStandardMaterial({color:0xffe27a,emissive:0xffc93a,emissiveIntensity:.8});
+  const head=new THREE.Group();const h=mesh(new THREE.SphereGeometry(1.6,16,12),sk,0,0,0);h.scale.set(1,.75,1.35);head.add(h);const beak=mesh(new THREE.ConeGeometry(.7,1,10),sk2,0,-.25,2.05);beak.rotation.x=Math.PI/2;head.add(beak);
+  const lids=[];for(const s of[-1,1]){const e=mesh(new THREE.SphereGeometry(.28,10,8),eye,s*.95,.45,1.05);e.castShadow=false;head.add(e);const l=mesh(new THREE.SphereGeometry(.31,10,8),sk2,s*.95,.45,1.05);l.scale.y=1;head.add(l);lids.push(l)}
+  head.position.set(0,.2,0);g.add(head);const neck=mesh(new THREE.CylinderGeometry(1.1,1.4,3,12),sk,0,-.6,-1.6);neck.rotation.x=Math.PI/2.3;g.add(neck);
+  const fl=[];for(const s of[-1,1]){const f=mesh(new THREE.SphereGeometry(1,10,6),sk2,0,0,0);f.scale.set(2.6,.25,1);const p=new THREE.Group();p.add(f);f.position.x=s*2.2;p.position.set(s*1.5,-.6,-5);g.add(p);fl.push({p,s})}
+  g.userData={head,lids,fl};return g}
+function lifeTick(now,dt,dl){const G=RG();if(!G)return;
+  if(G.era>=14&&!turtle){turtle=makeTurtle();turtle.position.set(-W/2-4.5,-.9,2);turtle.rotation.y=-Math.PI/2;scene.add(turtle)}
+  if(turtle){turtle.visible=G.era>=14;const u=turtle.userData,aw=G.era>=16,br=Math.sin(now/2400);u.head.position.y=.2+br*.25+(aw?.6:0);u.head.rotation.x=aw?Math.sin(now/1700)*.12:-.1;
+    const blink=(now%5200)<160;u.lids.forEach(l=>{l.scale.y=aw?(blink?1:.15):(G.era>=15&&(now%9000)<1500?.2:1);l.position.y=.45+(1-l.scale.y)*.2});
+    u.fl.forEach(f=>{f.p.rotation.z=f.s*(aw?Math.sin(now/900)*.5:Math.sin(now/3000)*.08)});}
+  if(G.era>=15){if(!planet){planet=new THREE.Group();const pm=new THREE.MeshBasicMaterial({color:0x8a5cd6,fog:false}),pl=mesh(new THREE.SphereGeometry(14,24,16),pm,0,0,0);pl.castShadow=pl.receiveShadow=false;planet.add(pl);
+      const ring=new THREE.Mesh(new THREE.RingGeometry(18,24,40),new THREE.MeshBasicMaterial({color:0xd8b4ff,side:THREE.DoubleSide,transparent:true,opacity:.55,fog:false}));ring.rotation.x=1.2;planet.add(ring);planet.userData.lights=new THREE.Group();planet.add(planet.userData.lights);scene.add(planet)}
+    const n=Math.min(60,(G.era-14)*8),L=planet.userData.lights;while(L.children.length<n){const v=new THREE.Vector3(R()-.5,R()-.5,1).normalize().multiplyScalar(14.2),d=new THREE.Mesh(new THREE.SphereGeometry(.35,4,3),new THREE.MeshBasicMaterial({color:0xfff2b0,fog:false}));d.position.copy(v);L.add(d)}
+    L.visible=dl<.5;planet.position.set(camera.position.x+120,camera.position.y+95,camera.position.z-160);planet.rotation.y=now/60000;
+    const lp=world.built.find(b=>b.k==='Raketenstartplatz');shuttleT-=dt;if(lp&&shuttleT<=0&&!shuttle){shuttleT=25+R()*20;const s=new THREE.Group();s.add(mesh(new THREE.CylinderGeometry(.12,.14,.8,8),M.weiss,0,.4,0),mesh(new THREE.ConeGeometry(.12,.3,8),M.rot,0,.95,0));const fl2=mesh(new THREE.ConeGeometry(.1,.5,6),M.feuer,0,-.2,0);fl2.rotation.x=Math.PI;s.add(fl2);s.position.copy(lp.mesh.position);s.position.y+=.4;scene.add(s);shuttle={g:s,t:0,y0:s.position.y}}
+    if(shuttle){shuttle.t+=dt;shuttle.g.position.y=shuttle.y0+shuttle.t*shuttle.t*1.2;shuttle.g.position.x+=dt*shuttle.t*.4;if(shuttle.t>9){scene.remove(shuttle.g);shuttle=null}}}
+  else if(planet){scene.remove(planet);planet=null}
+  if(shake>0)shake-=dt}
+const ALIVE=['Die Insel bebt leicht. Die Fischer sagen, es fühlt sich an wie Atmen.','Am Weststrand: Abdrücke im Sand, so groß wie Häuser. Niemand weiß, woher.','Die Gelehrten messen nach: Die Insel hebt und senkt sich – ganz langsam, zweimal am Tag.','Vor der Westküste steigen riesige Luftblasen auf. Etwas atmet dort unten.'];
+const COLONY=['Funkspruch von der Kolonie Nova: „Erste Hütte steht. Der Himmel ist violett. Wir vermissen das Meer.“','Nova meldet: „Wir haben Wasser gefunden – es schmeckt nach Metall. Die Kinder lieben es.“','Nova meldet: „Unsere erste Stadt hat jetzt 1000 Einwohner. Wir nennen den Hauptplatz nach dir.“','Nova meldet: „Wir haben Leben gefunden. Es ist klein, grün und sehr neugierig. Piep?“'];
+function lifeDay(){const G=RG();if(!G||QUIET&&R()<.5)return;
+  if(G.era>=12&&G.era<14&&R()<.2){const i=G.alHint=(G.alHint||0);if(i<ALIVE.length){chron(ALIVE[i]);G.alHint=i+1}shake=1.6}
+  if(G.era>=14&&!G.alive){G.alive=1;shake=3;chron('Die Wahrheit kommt ans Licht: Die Insel ist der Panzer einer uralten Riesenschildkröte. Sie schläft seit tausend Jahren – und ihr Kopf ragt jetzt aus dem Meer.')}
+  if(G.era>=16&&G.alive<2){G.alive=2;shake=3;chron('Die Riesenschildkröte hat die Augen geöffnet. Sie schwimmt – ganz langsam – mit dem ganzen Reich auf dem Rücken. Wohin?')}
+  if(G.era>=15&&!G.kolonie){G.kolonie=1;chron('Eine Kolonie auf dem violetten Planeten Nova ist gegründet! Nachts sieht man ihre Lichter am Himmel. Shuttles fliegen hin und her.')}
+  else if(G.kolonie&&R()<.25){const i=G.kolMsg=(G.kolMsg||0);if(i<COLONY.length){chron(COLONY[i]);G.kolMsg=i+1}}}
+
 function reichRender(now,dl){const dt=Math.min(.1,(now-(rLast||now))/1000)*(aiOn?Math.min(speed,5):1);rLast=now;const G=RG();if(!G)return;
-  M.fenster.emissiveIntensity=(1-dl)*1.6;M.glasF.emissiveIntensity=(1-dl)*.75;citizens(dt,dl);reichDecor();for(const c of rCars){const ln=c.ln,N=ln.length-1;c.u+=c.dir*c.sp*dt/.35;if(c.u>=N){c.u=N-.01;c.dir=-1}if(c.u<=0){c.u=.01;c.dir=1}const i=Math.floor(c.u),f=c.u-i,a=ln[i],b=ln[Math.min(N,i+1)],side=c.dir*.2,dx=b[0]-a[0],dz=b[2]-a[2],dl2=Math.hypot(dx,dz)||1;c.g.position.set(a[0]+dx*f+dz/dl2*side,a[1]+(b[1]-a[1])*f,a[2]+dz*f-dx/dl2*side);c.g.rotation.y=Math.atan2(dx*c.dir,dz*c.dir)}M.lamp.emissiveIntensity=Math.max(0,1-dl*1.4)*2.2;if(rDecor&&rDecor.userData.flags)rDecor.userData.flags.forEach((f,i)=>{f.rotation.y=Math.sin(now/300+i)*.35});
+  M.fenster.emissiveIntensity=(1-dl)*1.6;M.glasF.emissiveIntensity=(1-dl)*.75;M.kuppel.emissiveIntensity=(1-dl)*.9;citizens(dt,dl);siteTick(dt);lifeTick(now,dt,dl);for(const r of rSpin)r.rotation.z+=dt*2.2;for(const b of rBub){const p=(now/2600+b.o)%1;b.m.position.y=-.9+p*1.1;b.m.visible=p<.95}if(rPulse)M.fusion.emissiveIntensity=1.2+Math.sin(now/300)*.6;reichDecor();for(const c of rCars){const ln=c.ln,N=ln.length-1;c.u+=c.dir*c.sp*dt/.35;if(c.loop){c.u=(c.u%N+N)%N}else{if(c.u>=N){c.u=N-.01;c.dir=-1}if(c.u<=0){c.u=.01;c.dir=1}}const i=Math.floor(c.u),f=c.u-i,a=ln[i],b=ln[Math.min(N,i+1)],side=c.dir*(c.side!==undefined?c.side:.2),dx=b[0]-a[0],dz=b[2]-a[2],dl2=Math.hypot(dx,dz)||1;c.g.position.set(a[0]+dx*f+dz/dl2*side,a[1]+(b[1]-a[1])*f,a[2]+dz*f-dx/dl2*side);c.g.rotation.y=Math.atan2(dx*c.dir,dz*c.dir)}M.lamp.emissiveIntensity=Math.max(0,1-dl*1.4)*2.2;if(rDecor&&rDecor.userData.flags)rDecor.userData.flags.forEach((f,i)=>{f.rotation.y=Math.sin(now/300+i)*.35});
   for(const b of world.built){const u=b.mesh.userData;if(!rbDef(b.k))continue;
     if(u.flags)u.flags.forEach((f,i)=>{f.rotation.y=Math.sin(now/300+i+b.x)*.35});
     if(u.spin2)u.spin2.rotation.z=now/700;if(u.spin){u.spin.rotation.y=now/700;u.spin.position.y+=Math.sin(now/500)*.002}
@@ -1114,7 +1277,7 @@ function reichRender(now,dl){const dt=Math.min(.1,(now-(rLast||now))/1000)*(aiOn
   if(fx.fw){const p=(now-fx.fw.userData.s)/1000,a=fx.fw.geometry.attributes.position,v=fx.fw.userData.vel;if(p>4){FX.remove(fx.fw);fx.fw=null}else{for(let i=0;i<a.count;i++){a.setXYZ(i,v[i].x*p,v[i].y*p-p*p*1.2,v[i].z*p)}a.needsUpdate=true;fx.fw.material.opacity=1-p/4}}}
 function reichHud(){const G=RG();if(!G)return;const e=eraInfo(G.era),c=reichCalc(),r=G.res,w=reichWealth();crown.visible=G.era>=5;
   $('rs').innerHTML=`<div class="rt"><b>${esc(e.title)}</b> von ${esc(G.name)}</div><div class="re">${esc(e.name)} · ${esc(wealthWord(w))}</div>`+
-   `<div class="rr">${RES.filter(k=>k!=='Erz'&&k!=='Wissen'||r[k]>0||G.era>=5).map(k=>`<span>${k} <b>${fmt(r[k])}</b></span>`).join('')}<span>Einwohner <b>${G.pop}/${c.cap}</b></span></div>`}
+   `<div class="rr">${RES.filter(k=>k!=='Erz'&&k!=='Wissen'||r[k]>0||G.era>=5).map(k=>`<span>${k} <b>${fmt(r[k])}</b></span>`).join('')}<span>Einwohner <b>${G.pop}/${c.cap}</b></span><span>Stimmung <b>${moodWord(moodOf(G))}</b></span></div>`}
 function reichPrompt(b){const d=rbDef(b.k),nm=b.k.startsWith('W:')?b.k.slice(2):b.k;if(['Hütte','Steinhaus','Burg','Palast','Turmhaus'].includes(b.k))return'In '+(b.k==='Hütte'?'der Hütte':b.k==='Burg'?'der Burg':'dem '+nm)+' schlafen';
   if(b.k==='Markt')return'Waren verkaufen';return nm+' ansehen'}
 function reichUse(b){if(['Hütte','Steinhaus','Burg','Palast','Turmhaus'].includes(b.k)){sleep(true);return}
@@ -1306,6 +1469,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA')return;const k=K
   if(e.code==='KeyC'){$('ovCraft').classList.contains('on')?closeAll():(!paused||$('ovMem').classList.contains('on'))&&open('ovCraft')}
   if(e.code==='KeyM'){$('ovMem').classList.contains('on')?closeAll():(!paused||$('ovCraft').classList.contains('on'))&&open('ovMem')}
   if(e.code==='KeyR'&&REICH){$('ovReich').classList.contains('on')?closeAll():(!paused||$('ovMem').classList.contains('on')||$('ovCraft').classList.contains('on'))&&open('ovReich')}
+  if(e.code==='KeyN'&&REICH){$('ovNews').classList.contains('on')?closeAll():!paused&&openNews()}
   if(e.code==='KeyZ'&&!paused&&!aiOn){sleeping?wake():sleep(false)}
   if(e.code==='KeyK'&&!$('ovStart').classList.contains('on'))setAI(!aiOn);
   if(aiOn&&/^Digit[1-4]$/.test(e.code))setSpeed([1,5,20,60][+e.code.slice(5)-1]);
@@ -1367,7 +1531,7 @@ function render(now){
   for(const o of world.objs)if(o.mesh.userData.fish)o.mesh.userData.fish.forEach((f,i)=>{const k=now/900+i*2.1+o.x;f.position.x=Math.cos(k)*.4;f.position.z=Math.sin(k*1.3)*.35;f.rotation.y=-k})
   // Kamera
   const zk=clamp((zoom-2.5)/9,0,1),target=new THREE.Vector3(P.x,P.y+.95-.35*zk,P.z),want=new THREE.Vector3(P.x,P.y+.9+zoom*(.22+.63*zk),P.z+zoom*.8);
-  camPos.lerp(want,.08);camera.position.copy(camPos);{let m=-9;for(let k=.3;k<=1.001;k+=.175){const x=P.x+(camPos.x-P.x)*k,z=P.z+(camPos.z-P.z)*k;m=Math.max(m,hAt(x,z)+.7+(camPos.y-P.y)*k*.15)}if(camera.position.y<m)camera.position.y=m}camera.lookAt(target);
+  camPos.lerp(want,.08);camera.position.copy(camPos);{let m=-9;for(let k=.3;k<=1.001;k+=.175){const x=P.x+(camPos.x-P.x)*k,z=P.z+(camPos.z-P.z)*k;m=Math.max(m,hAt(x,z)+.7+(camPos.y-P.y)*k*.15)}if(camera.position.y<m)camera.position.y=m}if(shake>0){camera.position.x+=(Math.random()-.5)*.25*Math.min(1,shake);camera.position.y+=(Math.random()-.5)*.18*Math.min(1,shake)}camera.lookAt(target);
   if(FREE)fantasyRender(now,dl);if(REICH)reichRender(now,dl);skyUpdate(now,dl,dusk);
   renderer.render(scene,camera)}
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
@@ -1409,8 +1573,9 @@ function startMode(m){REICH=m==='reich';FREE=m==='frei'||REICH;MEMS=REICH?MEMS_R
 startMode('reich');resize();
 let menuOpen=false;
 function openMenu(){menuOpen=true;const G=RG();$('startInfo').textContent=G?eraInfo(G.era).title+' von '+G.name+': Tag '+day+', '+G.pop+' Einwohner, '+fmt(G.res.Taler)+' Taler.':'';$('bStart').textContent='Weiter spielen (Tag '+day+')';delete $('bWipe').dataset.sure;$('bWipe').textContent='Neu beginnen (alles vergessen)';open('ovStart')}
-$('bMenu').onclick=openMenu;
-$('bStart').onclick=()=>{menuOpen=false;closeAll();if(day>1||world.built.length)return;toast(REICH?'Stock und Stein. Mehr hast du nicht. Noch nicht.':'Sand unter dir. Meer um dich. Niemand sagt dir, was du tun sollst.')};
+$('bMenu').onclick=openMenu;$('bNews').onclick=openNews;$('bCard').onclick=postcard;$('bTon').onclick=sndToggle;$('bPcClose').onclick=()=>closeAll();$('bNwClose').onclick=()=>closeAll();
+try{if(localStorage.getItem('insel-ton')==='1'){SND.on=false;addEventListener('pointerdown',function f(){removeEventListener('pointerdown',f);if(!SND.on)sndToggle()})}}catch(e){}
+$('bStart').onclick=()=>{menuOpen=false;closeAll();if(day>1&&RG()&&(RG().newsRead||0)<day){setTimeout(openNews,300);return}if(day>1||world.built.length)return;toast(REICH?'Stock und Stein. Mehr hast du nicht. Noch nicht.':'Sand unter dir. Meer um dich. Niemand sagt dir, was du tun sollst.')};
 $('bStartAI').onclick=()=>{menuOpen=false;closeAll();setAI(true);setSpeed(5)};
 $('bAI').onclick=()=>setAI(!aiOn);
 $('spd').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)setSpeed(+b.dataset.s)});
