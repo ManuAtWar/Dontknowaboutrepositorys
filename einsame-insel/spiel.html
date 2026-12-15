@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Insel-Zyklus – das Spiel</title>
+<title>Königreich – die Insel</title>
 <meta name="claude:search" content="Ein 3D-Überlebensspiel im Browser: Man steuert einen kleinen Roboter selbst oder lässt ihn als KI im Zeitraffer allein handeln auf einer einsamen Klötzchen-Insel, sammelt Stöcke, Steine und Lianen, trinkt an Quellen, klettert auf Palmen, bastelt einen Speer und baut Feuer, Unterstand und Floß. Alle sechs Minuten setzt sich die Insel zurück, doch Rezepte, Fähigkeiten, Karte und gesammelte Erinnerungen bleiben. Ähnlich einem Roguelite- oder Survival-Spiel mit Tag-Nacht-Wechsel.">
 <style>
 /* VOICE: verspielt, ruhig, ein bisschen melancholisch
@@ -65,8 +65,6 @@ textarea{width:100%;min-height:80px;font:16px Nunito;border-radius:10px;padding:
 #pad button{position:absolute;width:50px;height:50px;padding:0;font-size:20px}
 #act{display:none}
 .touch #pad{display:block}.touch #act{display:block}.touch #toasts{bottom:180px}.touch #inv{bottom:170px}.touch #prompt{bottom:230px}
-.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.mode{text-align:left;display:flex;flex-direction:column;gap:3px;background:#163d46;font-weight:400;padding:10px 12px}.mode b{font:600 17px Fredoka,Nunito,sans-serif}.mode span{font-size:13px;opacity:.85}.mode[aria-pressed=true]{outline:3px solid #ffd08a;background:#1d4c56}
-.modes{grid-template-columns:repeat(3,1fr)}@media(max-width:560px){.modes{grid-template-columns:1fr}}
 #fj{display:none;font-size:12px;margin-top:5px;color:#ffb36b}#rs{display:none;margin-top:6px;border-top:1px solid rgba(255,255,255,.15);padding-top:5px;font-size:12px}.reich #rs{display:block}#rs .rt{font:600 14px Fredoka,Nunito,sans-serif;color:#ffd08a}#rs .re{opacity:.85}#rs .rr{display:flex;flex-wrap:wrap;gap:2px 8px;margin-top:3px}#rs .rr b{color:#ffd08a}
 #bReich{display:none}.reich #bReich{display:block}.tag{display:inline-block;background:#163d46;border-radius:8px;padding:2px 8px;margin:2px;font-size:13px}#rRes{display:flex;flex-wrap:wrap;gap:6px}#rRes .slot{height:auto;display:flex;flex-direction:column;gap:0}#rRes small{font-size:10px;opacity:.75}
 #fade{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity 1.4s;z-index:4}
@@ -105,11 +103,11 @@ textarea{width:100%;min-height:80px;font:16px Nunito;border-radius:10px;padding:
 <div id="fade"></div>
 
 <div class="ov on" id="ovStart"><div class="card">
-  <h2>Insel-Zyklus</h2>
-  <p>Du bist ein kleiner Roboter auf einer einsamen Insel. Niemand sagt dir, was du tun sollst.</p>
-  <div class="modes"><button class="mode" data-m="zyklus" aria-pressed="true"><b>Zyklus-Insel</b><span>Alle 6 Minuten setzt sich alles zurück – nur das Gelernte bleibt.</span></button><button class="mode" data-m="frei" aria-pressed="false"><b>Fantasie-Insel</b><span>Kein Reset. Alles bleibt, wächst weiter – und alles kann passieren.</span></button><button class="mode" data-m="reich" aria-pressed="false"><b>Königreich</b><span>Die KI will reich werden: aus Stock und Stein ein Imperium – und dann?</span></button></div>
+  <h2>Königreich</h2>
+  <p>Du bist ein Android auf einer einsamen Insel – nur Stock und Stein. Dein Ziel: reich werden und aus dem Nichts ein Königreich, ein Imperium bauen. Wie weit es geht, weiß niemand.</p>
+  
   <p id="modeTxt"></p>
-  <div class="keys"><kbd>WASD / Pfeile</kbd><span>laufen</span><kbd>E / Leertaste</kbd><span>benutzen, aufheben, trinken, klettern</span><kbd>C</kbd><span>basteln und bauen</span><kbd>Z</kbd><span>hinlegen und schlafen</span><kbd>M</kbd><span>Erinnerungen</span><kbd>R</kbd><span>dein Reich (im Königreich-Modus)</span><kbd>Mausrad</kbd><span>zoomen – ganz nah ran, um die Figuren zu sehen</span><kbd>K</kbd><span>KI übernehmen lassen – mit Zeitraffer (Tasten 1–4)</span></div>
+  <div class="keys"><kbd>WASD / Pfeile</kbd><span>laufen</span><kbd>E / Leertaste</kbd><span>benutzen, aufheben, trinken, klettern</span><kbd>C</kbd><span>basteln und bauen</span><kbd>Z</kbd><span>hinlegen und schlafen</span><kbd>M</kbd><span>Erinnerungen</span><kbd>R</kbd><span>dein Reich</span><kbd>Mausrad</kbd><span>zoomen – ganz nah ran, um die Figuren zu sehen</span><kbd>K</kbd><span>KI übernehmen lassen – mit Zeitraffer (Tasten 1–4)</span></div>
   <p id="startInfo"></p>
   <div class="grid"><button class="pri" id="bStart">Aufwachen</button><button class="pri" id="bStartAI" style="background:#3ee6ff;color:#06232a">Der KI zuschauen</button><button id="bWipe">Neu beginnen (alles vergessen)</button></div>
 </div></div>
@@ -1312,13 +1310,12 @@ function startMode(m){REICH=m==='reich';FREE=m==='frei'||REICH;MEMS=REICH?MEMS_R
     :'Alle <b>6 Minuten</b> setzt sich die Insel zurück: Bauten, Rucksack und Nachrichten sind weg. Du behältst, was du <b>gelernt</b> hast – Rezepte, Kletterkünste, die Karte und deine Erinnerungen. Sammle alle '+MEMS.length+'.';
   $('startInfo').textContent=has?(REICH&&world.reich?eraInfo(RG().era).title+' von '+RG().name+': Tag '+day+', '+RG().pop+' Einwohner, '+fmt(RG().res.Taler)+' Taler.':FREE?'Deine Fantasie-Insel wartet: Tag '+day+', '+n+' von '+MEMS.length+' Erinnerungen.':'Du erinnerst dich: '+(mem.cycles-1)+' Zyklen erlebt, '+n+' von '+MEMS.length+' Erinnerungen gesammelt.'):'';
   $('bStart').textContent=has?(FREE?'Weiter (Tag '+day+')':'Weiter (Zyklus '+mem.cycles+')'):'Aufwachen'}
-startMode(location.hash.includes('reich')?'reich':location.hash.includes('frei')?'frei':'zyklus');resize();
-document.querySelector('.modes').addEventListener('click',e=>{const b=e.target.closest('.mode');if(b)startMode(b.dataset.m)});
+startMode('reich');resize();
 $('bStart').onclick=()=>{closeAll();toast(REICH?'Stock und Stein. Mehr hast du nicht. Noch nicht.':'Sand unter dir. Meer um dich. Niemand sagt dir, was du tun sollst.')};
 $('bStartAI').onclick=()=>{closeAll();setAI(true);setSpeed(5)};
 $('bAI').onclick=()=>setAI(!aiOn);
 $('spd').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)setSpeed(+b.dataset.s)});
-$('bWipe').onclick=()=>{if($('bWipe').dataset.sure){try{localStorage.removeItem(keyNow())}catch(e){}startMode(REICH?'reich':FREE?'frei':'zyklus');$('startInfo').textContent='Alles vergessen.';delete $('bWipe').dataset.sure;$('bWipe').textContent='Neu beginnen (alles vergessen)'}
+$('bWipe').onclick=()=>{if($('bWipe').dataset.sure){try{localStorage.removeItem(keyNow())}catch(e){}startMode('reich');$('startInfo').textContent='Alles vergessen.';delete $('bWipe').dataset.sure;$('bWipe').textContent='Neu beginnen (alles vergessen)'}
   else{$('bWipe').dataset.sure=1;$('bWipe').textContent='Sicher? Nochmal klicken'}};
 let last=performance.now(),hudT=0;
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!paused){let sim=dt*TEST*(aiOn?speed:1);while(sim>1e-6&&!paused){const st=Math.min(.05,sim);update(st);sim-=st}}render(now);hudT+=dt;if(hudT>.1){hudT=0;hud();drawMMPlayer()}requestAnimationFrame(loop)}
