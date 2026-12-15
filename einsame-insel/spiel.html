@@ -415,9 +415,10 @@ function nearest(){let best=null,bd=1.5;
   for(const b of world.built){const d=Math.hypot(b.x-P.x,b.z-P.z);if(d<bd){bd=d;best={b}}}
   const F=FREE&&world.friend;if(F&&F.met&&Math.hypot(F.x-P.x,F.z-P.z)<Math.max(bd,2.6))best={f:F};
   const cr=FREE&&!best&&nearCreature();if(cr)best={c:cr};
+  if(REICH){const xb=extraNear();if(xb&&(!best||xb.d<bd||boat))best=xb}
   if(REICH&&!best){const k=tile(tX(P.x),tY(P.z));if(k===T.WALD)best={g:'Holz'};else if(k===T.FELS)best={g:'Stein'}}
   return best}
-function promptFor(n){if(!n)return null;if(n.g)return n.g==='Holz'?'Holz schlagen ('+3*gatherMul()+')':'Stein brechen ('+3*gatherMul()+')';if(n.b&&REICH&&rbDef(n.b.k))return reichPrompt(n.b);if(n.f)return'Mit dem Fremden sprechen';if(n.c)return spOf(n.c).name+(n.c.g.shy>.3?' beobachten':' streicheln');if(n.b){const b=n.b;if(b.k==='Garten')return gardenAge(b)>=2?(b.h===day?'Heute schon geerntet':'Früchte ernten'):'Der Garten wächst noch';return{Feuerstelle:'Am Feuer ausruhen',Unterstand:'Im Unterstand schlafen','Floß':'Mit dem Floß ablegen',Vorrat:'Aus dem Vorrat nehmen ('+Object.values(b.store||{}).reduce((a,c)=>a+c,0)+')',Leuchtturm:'Den Leuchtturm ansehen',Steinfigur:'Deine Steinfigur ansehen'}[b.k]}
+function promptFor(n){if(!n)return null;if(n.x)return n.x.label;if(n.g)return n.g==='Holz'?'Holz schlagen ('+3*gatherMul()+')':'Stein brechen ('+3*gatherMul()+')';if(n.b&&REICH&&rbDef(n.b.k))return reichPrompt(n.b);if(n.f)return'Mit dem Fremden sprechen';if(n.c)return spOf(n.c).name+(n.c.g.shy>.3?' beobachten':' streicheln');if(n.b){const b=n.b;if(b.k==='Garten')return gardenAge(b)>=2?(b.h===day?'Heute schon geerntet':'Früchte ernten'):'Der Garten wächst noch';return{Feuerstelle:'Am Feuer ausruhen',Unterstand:'Im Unterstand schlafen','Floß':'Mit dem Floß ablegen',Vorrat:'Aus dem Vorrat nehmen ('+Object.values(b.store||{}).reduce((a,c)=>a+c,0)+')',Leuchtturm:'Den Leuchtturm ansehen',Steinfigur:'Deine Steinfigur ansehen'}[b.k]}
   const o=n.o;switch(o.kind){
     case'stock':case'stein':case'liane':case'muschel':return invTotal()>=10?'Rucksack voll':KIND(o.kind)+' aufheben';
     case'palme':return o.n>0?'Auf die Palme klettern ('+Math.round((.3+mem.skills.klettern*.65)*100)+'%)':'Keine Kokosnüsse mehr';
@@ -428,7 +429,7 @@ function promptFor(n){if(!n)return null;if(n.g)return n.g==='Holz'?'Holz schlage
     case'fisch':return cnt('Speer')?'Fischen ('+Math.round((.25+mem.skills.fischen*.6)*100)+'%)':'Fische – zu schnell für die Hände'}}
 const KIND=k=>({stock:'Stock',stein:'Stein',liane:'Liane',muschel:'Muschel'}[k]);
 function act(){if(paused||rafting||aiOn)return;if(sleeping){wake();return}actOn(nearest())}
-function actOn(n){if(!n)return;if(n.g){reichGather(n.g);return}if(n.b&&REICH&&rbDef(n.b.k)){reichUse(n.b);return}if(n.f){talkFriend();return}if(n.c){petCreature(n.c);return}
+function actOn(n){if(!n)return;if(n.x){n.x.act();return}if(n.g){reichGather(n.g);return}if(n.b&&REICH&&rbDef(n.b.k)){reichUse(n.b);return}if(n.f){talkFriend();return}if(n.c){petCreature(n.c);return}
   if(n.b){const b=n.b;if(b.k==='Unterstand'){sleep(true)}else if(b.k==='Feuerstelle'){P.health=clamp(P.health+15,0,100);P.energy=clamp(P.energy+10,0,100);toast('Das Feuer wärmt. Du fühlst dich besser.')}
     else if(b.k==='Floß')startRaft(b);else fantasyUse(b);return}
   const o=n.o;
@@ -464,7 +465,7 @@ function startRaft(b){const dx=b.x,dz=b.z,l=Math.hypot(dx,dz)||1;rafting={b,t:0,
 
 // ================= KI-Modus: der Roboter entscheidet selbst =================
 let aiOn=false,speed=1;const ai={task:null,cool:0,lastThought:0};
-function setAI(on){aiOn=on;ai.task=null;keys={};document.body.classList.toggle('ki',on);
+function setAI(on){if(on)boatForceLeave();aiOn=on;ai.task=null;keys={};document.body.classList.toggle('ki',on);
   $('bAI').innerHTML=on?'Selbst spielen <small>(K)</small>':'KI zuschauen <small>(K)</small>';if(!on)setSpeed(1);
   toast(on?'Die KI übernimmt. Niemand sagt ihr, was sie tun soll.':'Du übernimmst wieder.','ki')}
 function setSpeed(v){speed=v;for(const b of $('spd').children)b.setAttribute('aria-pressed',+b.dataset.s===v)}
@@ -977,7 +978,7 @@ function reichEvent(e){const G=RG(),r=G.res,now=performance.now();
   case'goldader':{const g=Math.round(20*(G.era+1)*(1+R()));r.Taler+=g;chron('Beim Graben stoßen die Arbeiter auf eine Goldader! +'+fmt(g)+' Taler.');break}
   case'auswanderer':{const c=reichCalc(),n=Math.min(c.cap-G.pop,2+Math.floor(R()*4));if(n>0){G.pop+=n;chron('Ein Boot mit '+n+' Auswanderern erreicht die Insel. Sie wollen in '+G.name+' leben.')}else chron('Auswanderer fragen nach Platz – aber alle Häuser sind voll.');break}
   case'fest':{G.ruhm+=2;chron('Fest in '+G.name+'! Musik, Tanz und Kokosnusssaft. Der Ruhm des Reichs wächst.');if(aiOn)think('Sie feiern. Mich. Uns.');break}
-  case'piraten':{ship(true);if(rCount('Stadtmauer')||rCount('Burg')){G.ruhm+=3;chron('Piraten! Doch '+(rCount('Burg')?'die Burg':'die Stadtmauer')+' hält stand. Sie segeln davon.');unlock('piraten')}
+  case'piraten':{if(!QUIET&&!pir){piratRaid();break}ship(true);if(rCount('Stadtmauer')||rCount('Burg')){G.ruhm+=3;chron('Piraten! Doch '+(rCount('Burg')?'die Burg':'die Stadtmauer')+' hält stand. Sie segeln davon.');unlock('piraten')}
     else{const g=Math.floor(r.Taler*.3);r.Taler-=g;r.Nahrung=Math.floor(r.Nahrung*.8);chron('Piraten überfallen '+G.name+' und rauben '+fmt(g)+' Taler! Eine Mauer wäre gut.')}
     if(aiOn)think('Piraten. Ich brauche Mauern.');break}
   case'duerre':{const l=Math.floor(r.Nahrung*(rCount('Windmühle')?.15:.35));r.Nahrung-=l;chron('Dürre! Die Felder vertrocknen, '+l+' Nahrung verdirbt.');break}
@@ -1366,7 +1367,7 @@ function lifeDay(){const G=RG();if(!G||QUIET&&R()<.5)return;
   else if(G.kolonie&&R()<.25){const i=G.kolMsg=(G.kolMsg||0);if(i<COLONY.length){chron(COLONY[i]);G.kolMsg=i+1}}}
 
 function reichRender(now,dl){const dt=Math.min(.1,(now-(rLast||now))/1000)*(aiOn?Math.min(speed,5):1);rLast=now;const G=RG();if(!G)return;
-  M.fenster.emissiveIntensity=(1-dl)*1.6;M.glasF.emissiveIntensity=(1-dl)*.75;M.kuppel.emissiveIntensity=(1-dl)*.9;citizens(dt,dl);siteTick(dt);lifeTick(now,dt,dl);for(const r of rSpin)r.rotation.z+=dt*2.2;for(const b of rBub){const p=(now/2600+b.o)%1;b.m.position.y=-.9+p*1.1;b.m.visible=p<.95}if(rPulse)M.fusion.emissiveIntensity=1.2+Math.sin(now/300)*.6;reichDecor();for(const c of rCars){const ln=c.ln,N=ln.length-1;c.u+=c.dir*c.sp*dt/.35;if(c.loop){c.u=(c.u%N+N)%N}else{if(c.u>=N){c.u=N-.01;c.dir=-1}if(c.u<=0){c.u=.01;c.dir=1}}const i=Math.floor(c.u),f=c.u-i,a=ln[i],b=ln[Math.min(N,i+1)],side=c.dir*(c.side!==undefined?c.side:.2),dx=b[0]-a[0],dz=b[2]-a[2],dl2=Math.hypot(dx,dz)||1;c.g.position.set(a[0]+dx*f+dz/dl2*side,a[1]+(b[1]-a[1])*f,a[2]+dz*f-dx/dl2*side);c.g.rotation.y=Math.atan2(dx*c.dir,dz*c.dir)}M.lamp.emissiveIntensity=Math.max(0,1-dl*1.4)*2.2;if(rDecor&&rDecor.userData.flags)rDecor.userData.flags.forEach((f,i)=>{f.rotation.y=Math.sin(now/300+i)*.35});
+  M.fenster.emissiveIntensity=(1-dl)*1.6;M.glasF.emissiveIntensity=(1-dl)*.75;M.kuppel.emissiveIntensity=(1-dl)*.9;citizens(dt,dl);seaTick(dt);siteTick(dt);lifeTick(now,dt,dl);for(const r of rSpin)r.rotation.z+=dt*2.2;for(const b of rBub){const p=(now/2600+b.o)%1;b.m.position.y=-.9+p*1.1;b.m.visible=p<.95}if(rPulse)M.fusion.emissiveIntensity=1.2+Math.sin(now/300)*.6;reichDecor();for(const c of rCars){const ln=c.ln,N=ln.length-1;c.u+=c.dir*c.sp*dt/.35;if(c.loop){c.u=(c.u%N+N)%N}else{if(c.u>=N){c.u=N-.01;c.dir=-1}if(c.u<=0){c.u=.01;c.dir=1}}const i=Math.floor(c.u),f=c.u-i,a=ln[i],b=ln[Math.min(N,i+1)],side=c.dir*(c.side!==undefined?c.side:.2),dx=b[0]-a[0],dz=b[2]-a[2],dl2=Math.hypot(dx,dz)||1;c.g.position.set(a[0]+dx*f+dz/dl2*side,a[1]+(b[1]-a[1])*f,a[2]+dz*f-dx/dl2*side);c.g.rotation.y=Math.atan2(dx*c.dir,dz*c.dir)}M.lamp.emissiveIntensity=Math.max(0,1-dl*1.4)*2.2;if(rDecor&&rDecor.userData.flags)rDecor.userData.flags.forEach((f,i)=>{f.rotation.y=Math.sin(now/300+i)*.35});
   for(const b of world.built){const u=b.mesh.userData;if(!rbDef(b.k))continue;
     if(u.flags)u.flags.forEach((f,i)=>{f.rotation.y=Math.sin(now/300+i+b.x)*.35});
     if(u.spin2)u.spin2.rotation.z=now/700;if(u.spin){u.spin.rotation.y=now/700;u.spin.position.y+=Math.sin(now/500)*.002}
@@ -1508,21 +1509,82 @@ function evoCatchUp(sec){const E=world.evo;if(!E||sec<30)return;sec=Math.min(sec
   const msg='Die Insel hat ohne dich weitergelebt'+(days?': '+days+(days===1?' Tag ist':' Tage sind')+' vergangen.':'.')+(nn?' '+nn+(nn===1?' neue Tierart ist':' neue Tierarten sind')+' entstanden oder angekommen.':'')+(ne?' '+ne+(ne===1?' Art ist':' Arten sind')+' ausgestorben.':'')+(REICH?' '+RG().name+' hat jetzt '+RG().pop+' Einwohner und '+fmt(RG().res.Taler)+' Taler.':'')+' Was genau passiert ist, steht in der Chronik.';
   chron(msg.replace(' Was genau passiert ist, steht in der Chronik.',''));setTimeout(()=>showMsg('Während du weg warst …',msg,[['Nachsehen',closeMsg]]),400);save()}
 
+// ================= Meer: Boot fahren, Treibgut, Piraten · Bürger zum Reden =================
+let boat=null;const BOATM=(()=>{const g=new THREE.Group(),w=mat(0x7a4a28),w2=mat(0x5a351c);g.add(mesh(new THREE.BoxGeometry(.7,.22,1.5),w,0,.05,0),mesh(new THREE.BoxGeometry(.72,.06,1.52),w2,0,.18,0),mesh(new THREE.BoxGeometry(.5,.24,.4),w,0,.05,.85).rotateY(Math.PI/4));
+  g.add(mesh(new THREE.CylinderGeometry(.035,.035,1.5,6),w2,0,.9,.15));const sl=mesh(new THREE.PlaneGeometry(.8,1.1),new THREE.MeshStandardMaterial({color:0xf4efe4,side:THREE.DoubleSide}),0,1.0,-.15);sl.rotation.y=Math.PI/2;g.add(sl);g.visible=false;scene.add(g);return g})();
+const PIER=()=>({x:NBC.xE+3.3,z:NBC.oz+.9});
+const isWater=(x,z)=>hAt(x,z)<-.06&&Math.abs(x)<120&&Math.abs(z)<95;
+let parked=null;
+function boatEnter(x,z){boat={x,z,rot:P.rot,ph:0};P.x=x;P.z=z;BOATM.visible=true;parked=null;toast('Leinen los! Mit WASD fahren, Shift für volle Fahrt, E an der Küste zum Aussteigen.');unlock('horizont')}
+function boatLeave(){if(!boat)return false;let spot=null;for(let r=.6;r<=2.4&&!spot;r+=.3)for(let a=0;a<6.28&&!spot;a+=.4){const x=P.x+Math.sin(P.rot+a)*r,z=P.z+Math.cos(P.rot+a)*r;if(hAt(x,z)>.06&&(nbH(x,z)>-.03||tile(tX(x),tY(z))>=T.SAND))spot=[x,z]}
+  if(!spot){toast('Hier ist keine Küste zum Aussteigen.');return false}parked={x:boat.x,z:boat.z,rot:boat.rot};boat=null;P.x=spot[0];P.z=spot[1];toast('Du steigst aus. Das Boot wartet hier auf dich.');return true}
+function boatForceLeave(){if(!boat)return;const q=PIER();boat=null;parked=null;P.x=NBC.xE-.6;P.z=q.z-.9}
+function boatMove(mx,mz,dt){const sp=(keys.sprint?8:5)*dt,nx=boat.x+mx*sp,nz=boat.z+mz*sp;if(isWater(nx,nz)){boat.x=nx;boat.z=nz}else if(isWater(nx,boat.z))boat.x=nx;else if(isWater(boat.x,nz))boat.z=nz;
+  const want=Math.atan2(mx,mz);let d=want-boat.rot;d=Math.atan2(Math.sin(d),Math.cos(d));boat.rot+=d*Math.min(1,dt*5);P.rot=boat.rot;P.x=boat.x;P.z=boat.z}
+// Treibgut im Meer
+const DRIFT=[];function driftSpot(){for(let k=0;k<60;k++){const a=R()*6.28,r=30+R()*45,x=Math.cos(a)*r*1.2,z=Math.sin(a)*r*.85;if(isWater(x,z)&&hAt(x,z)<-.5)return[x,z]}return[60,30]}
+function driftInit(){if(DRIFT.length)return;const bm=mat(0x8a5a2b),gm=new THREE.MeshStandardMaterial({color:0xffd76a,emissive:0xffb020,emissiveIntensity:1.2,transparent:true,opacity:.55,depthWrite:false});
+  for(let i=0;i<6;i++){const g=new THREE.Group();g.add(mesh(new THREE.CylinderGeometry(.22,.22,.45,10),bm,0,.05,0),mesh(new THREE.SphereGeometry(.45,10,8),gm,0,.15,0));const [x,z]=driftSpot();g.position.set(x,0,z);scene.add(g);DRIFT.push({g,x,z,ph:R()*6})}}
+// Piraten als echte Szene
+let pir=null;
+function piratRaid(){const G=RG();if(pir)return;const tw=reichTowns(G)[0]||{x:W>>1,y:H>>1};const cx=wx(tw.x),cz=wz(tw.y);let a=Math.atan2(cz,cx)+(R()-.5)*1.2,ax=cx,az=cz;
+  for(let r=0;r<60;r+=.5){ax=cx+Math.cos(a)*r;az=cz+Math.sin(a)*r;if(hAt(ax,az)<-.6&&tile(tX(ax),tY(az))===T.DEEP)break}
+  let lx=ax,lz=az;for(let r=0;r<20;r+=.3){const x=ax-Math.cos(a)*r,z=az-Math.sin(a)*r;if(hAt(x,z)>.05){lx=x;lz=z;break}}
+  const g=makeShip();g.children[3].material=M.dunkelsegel;g.scale.setScalar(.8);FX.add(g);const def=rCount('Burg')+rCount('Stadtmauer')+rCount('Flotte');
+  pir={g,ax:ax+Math.cos(a)*2.5,az:az+Math.sin(a)*2.5,sx:ax+Math.cos(a)*55,sz:az+Math.sin(a)*55,lx,lz,a,t:0,ph:'kommt',hits:0,def,puffs:[]};
+  chron('⚠️ Ein schwarzes Piratenschiff hält auf '+G.name+' zu! '+(def?'Die Kanonen werden geladen.':'Lauf zur Küste und vertreib sie (E)!'));toast('☠️ Piraten in Sicht!','mem');if(typeof sndBoom==='function')sndBoom()}
+function pirPuff(x,y,z,big){const m=mesh(new THREE.SphereGeometry(big?.5:.3,8,6),M.rauch,x,y,z);m.castShadow=false;FX.add(m);pir.puffs.push({m,t:0})}
+function pirHit(by){if(!pir||pir.ph!=='anker')return;pir.hits++;pirPuff(pir.g.position.x,1.2,pir.g.position.z,1);if(typeof sndBoom==='function')sndBoom();if(by)toast(pick(['Bumm! Getroffen!','Volltreffer!','Die Piraten fluchen!'])+' ('+pir.hits+'/3)');if(pir.hits>=3)pirEnd(true)}
+function pirEnd(win){const G=RG();pir.ph=win?'sinkt':'flieht';pir.t=0;if(win){const g=Math.round(30+G.era*25);G.res.Taler+=g;G.ruhm+=3;moodAdd(G,8);unlock('piraten');chron('Sieg! Das Piratenschiff sinkt. In den Trümmern treiben '+fmt(g)+' Taler. Ruhm +3.');toast('☠️ Piraten besiegt! +'+g+' Taler','mem');fwBurst(pir.g.position.x,6,pir.g.position.z,.1)}
+  else{const g=Math.floor(G.res.Taler*.3);G.res.Taler-=g;G.res.Nahrung=Math.floor(G.res.Nahrung*.8);moodAdd(G,-8);chron('Die Piraten plündern die Küste und rauben '+fmt(g)+' Taler. Nächstes Mal schneller sein – oder Mauern bauen!')}}
+function pirTick(dt){if(!pir)return;pir.t+=dt;const g=pir.g;
+  for(const p of pir.puffs){p.t+=dt;p.m.scale.setScalar(1+p.t*2);p.m.position.y+=dt*.6;if(p.t>1.6)FX.remove(p.m)}pir.puffs=pir.puffs.filter(p=>p.t<=1.6);
+  if(pir.ph==='kommt'){const u=Math.min(1,pir.t/22);g.position.set(pir.sx+(pir.ax-pir.sx)*u,0,pir.sz+(pir.az-pir.sz)*u);g.rotation.y=-pir.a+Math.PI;g.rotation.z=Math.sin(pir.t*1.5)*.04;if(u>=1){pir.ph='anker';pir.t=0;toast('Die Piraten ankern vor der Küste!')}}
+  else if(pir.ph==='anker'){g.rotation.z=Math.sin(pir.t*1.5)*.04;if(pir.def&&pir.t%2.4<dt){pirPuff(pir.lx,.8,pir.lz);pirHit(false)}
+    if(Math.floor(pir.t)%3===0&&pir.t%3<dt)pirPuff(g.position.x-Math.cos(pir.a),1,g.position.z-Math.sin(pir.a));if(pir.t>45)pirEnd(false)}
+  else if(pir.ph==='sinkt'){g.position.y-=dt*.35;g.rotation.x+=dt*.15;if(pir.t>6){FX.remove(g);pir=null}}
+  else if(pir.ph==='flieht'){const u=Math.min(1,pir.t/18);g.position.set(pir.ax+(pir.sx-pir.ax)*u,0,pir.az+(pir.sz-pir.az)*u);g.rotation.y=-pir.a;if(u>=1){FX.remove(g);pir=null}}}
+// Bürger: Namen, Berufe, Wünsche
+const VN=['Lena','Tobi','Mira','Jonas','Aylin','Ben','Sami','Noah','Ida','Elif','Kai','Lio','Romy','Emil','Nele','Yuki','Pia','Matteo','Zoe','Finn','Amira','Leon','Juna','Oskar'];
+const JOBS=[['arbeite in der Fischerei','backe Brot','sammle Kokosnüsse','flechte Seile','bewache den Brunnen'],['schmiede Werkzeug','handle am Markt','baue Boote','unterrichte die Kinder','braue Kokosbier'],['baue Maschinen','fahre die Straßenbahn','repariere Windräder','arbeite im Hafen','schreibe für die Zeitung'],['programmiere Roboter','forsche an den Sternen','pflege die Unterwasserkuppel','plane die Mondreise','trainiere für den Flug nach Nova']];
+const WANT=['Fisch','Kokosnuss','Beeren','Muschel','Speer','Seil','Stein','Stock'];
+function citProfile(c){if(c.nm)return;const G=RG();c.nm=pick(VN);c.job=pick(JOBS[Math.min(3,Math.floor(G.era/4))])}
+function talkCit(c){const G=RG();citProfile(c);c.tx=c.x;c.tz=c.z;c.w=4;
+  if(c.req&&cnt(c.req.k)>0){const q=c.req;showMsg(c.nm,'„Du hast '+q.k+' dabei? Darf ich?“',[['Geben (+'+q.r+' Taler)',()=>{addInv(q.k,-1);reichAdd('Taler',q.r,1);moodAdd(G,3);G.ruhm+=.2;c.req=null;closeMsg();toast(c.nm+': „Danke! Das vergesse ich dir nicht.“ +'+q.r+' Taler','mem');save()}],['Später',closeMsg]]);return}
+  const m=moodOf(G),ln=[m>70?'Es ist schön hier. Ich bleibe für immer in '+G.name+'.':m<35?'Ehrlich? Die Stimmung ist mies. Mach mal ein Fest.':'Ganz okay hier. Könnte mehr los sein.',
+    onNB(c.x,c.z)?'Die Brücke nach drüben – ohne die wäre '+(G.nbName||'unsere Stadt')+' einsam.':'Warst du schon in '+(G.nbName||'der Nachbarstadt')+'? Da steht ein Leuchtturm!',pir?'Piraten! Hast du die gesehen?!':'Hast du die Fässer im Meer gesehen? Mit einem Boot kommt man ran.',
+    'Der kleine Roboter ist unser Herrscher? Na gut. Er ist nett.','Ich hab gehört, unter der Insel schläft etwas Großes…'];
+  if(!c.req&&R()<.5){const k=pick(WANT),r=Math.round(10+G.era*8+R()*10);c.req={k,r};showMsg(c.nm,'„Hallo! Ich bin '+c.nm+' und ich '+c.job+'. Kannst du mir '+(k==='Muschel'?'eine ':'')+k+' bringen? Ich gebe dir '+r+' Taler dafür.“',[['Mach ich',closeMsg]]);return}
+  showMsg(c.nm,'„Ich bin '+c.nm+' und ich '+c.job+'. '+pick(ln)+'“'+(c.req?' (Wunsch: '+c.req.k+')':''),[['Tschüss',closeMsg]])}
+function nearCit(){let b=null,bd=1.3;for(const c of world.cit||[]){if(!c.g.visible)continue;const d=Math.hypot(c.x-P.x,c.z-P.z);if(d<bd){bd=d;b=c}}return b}
+// Nähe-Aktionen für E
+function extraNear(){if(!REICH)return null;
+  if(boat)return{x:{label:'Aussteigen',act:boatLeave},d:0};
+  if(pir&&pir.ph==='anker'&&!aiOn&&Math.hypot(P.x-pir.lx,P.z-pir.lz)<5)return{x:{label:'☠️ Kanone abfeuern! ('+pir.hits+'/3)',act:()=>{pirPuff(pir.lx,.8,pir.lz);pirHit(true)}},d:.1};
+  const q=PIER();if(Math.hypot(P.x-(NBC.xE+.2),P.z-NBC.oz)<1.6||Math.hypot(P.x-q.x,P.z-q.z)<1.6)return{x:{label:'⛵ Boot fahren',act:()=>boatEnter(q.x,q.z)},d:.2};
+  if(parked&&Math.hypot(P.x-parked.x,P.z-parked.z)<2)return{x:{label:'⛵ Ins Boot steigen',act:()=>boatEnter(parked.x,parked.z)},d:.2};
+  const c=nearCit();if(c){citProfile(c);return{x:{label:'Mit '+c.nm+' reden'+(c.req?' (wünscht '+c.req.k+')':''),act:()=>talkCit(c)},d:.5}}return null}
+function seaTick(dt){driftInit();pirTick(dt);const now=performance.now()/1000;
+  BOATM.visible=!!(boat||parked);const bp=boat||parked;if(bp){BOATM.position.set(bp.x,-.08+Math.sin(now*2)*.04,bp.z);BOATM.rotation.y=bp.rot;BOATM.rotation.z=Math.sin(now*1.3)*.05}
+  for(const d of DRIFT){d.g.position.y=Math.sin(now*1.5+d.ph)*.08;d.g.rotation.y+=dt*.5;if(boat&&Math.hypot(boat.x-d.x,boat.z-d.z)<1.4){const G=RG(),g=Math.round(15+G.era*12+R()*10);G.res.Taler+=g;G.drift=(G.drift||0)+1;toast('🛢️ Treibgut aufgefischt: +'+g+' Taler','mem');if(typeof sndBlip==='function')sndBlip();const [x,z]=driftSpot();d.x=x;d.z=z;d.g.position.set(x,0,z)}}}
+
 // ================= Aufträge =================
 const LH=(()=>{const a=-.55,ux=NB.cx+Math.cos(a)*NB.RX,uz=NB.cz+Math.sin(a)*NB.RZ,t0=.9/nbK(ux,uz);return{x:NB.cx+Math.cos(a)*NB.RX*t0,z:NB.cz+Math.sin(a)*NB.RZ*t0}})();
 const nbCount=()=>world.built.filter(b=>b.k==='Nachbarviertel').length;
 const QDEF={
   speer:{me:1,t:()=>'Bastle einen Speer – im Bastelmenü (C): Stein + Stock',ok:()=>cnt('Speer')>0||!!mem.recipes.Speer,r:20},
   bruecke:{me:1,t:G=>'Lauf über die Brücke in die Nachbarstadt '+(G.nbName||''),ok:()=>onNB(P.x,P.z),r:15},
-  feuer:{t:()=>'Bau eine Feuerstelle (3 Stöcke + 2 Steine)',ok:()=>world.built.some(b=>b.k==='Feuerstelle'),r:20},
+  feuer:{me:1,t:()=>'Bau eine Feuerstelle (3 Stöcke + 2 Steine)',ok:()=>world.built.some(b=>b.k==='Feuerstelle'),r:20},
   leucht:{me:1,t:G=>'Besuch den Leuchtturm am Hafen von '+(G.nbName||'drüben'),ok:()=>Math.hypot(P.x-LH.x,P.z-LH.z)<2.6,r:25},
+  boot:{me:1,t:()=>'Fahr mit dem Boot vom Hafensteg der Nachbarstadt los',ok:()=>!!boat,r:20},
+  fass:{me:1,s:G=>(G.drift||0)+3,t:(G,q)=>'Fisch '+(q.n-q.v0)+' leuchtende Treibgut-Fässer aus dem Meer',v:G=>G.drift||0,r:60},
   turm:{me:1,t:()=>'Schau dir dein Reich von oben an: drück V (Vogelperspektive)',ok:()=>zoom>40,r:10},
   nb:{s:G=>nbCount()+2,t:(G,q)=>'Lass '+q.n+' Nachbarviertel bauen',v:()=>nbCount()},
   pop:{s:G=>G.pop+8+G.era*2,t:(G,q)=>'Erreiche '+q.n+' Einwohner',v:G=>G.pop},
   holz:{s:G=>Math.ceil((G.res.Holz+40+G.era*25)/10)*10,t:(G,q)=>'Hab '+q.n+' Holz im Lager',v:G=>Math.floor(G.res.Holz)},
   taler:{s:G=>Math.ceil((G.res.Taler+120+G.era*90)/50)*50,t:(G,q)=>'Spar '+q.n+' Taler',v:G=>Math.floor(G.res.Taler)},
   era:{s:G=>G.era+1,t:(G,q)=>'Erreiche das nächste Zeitalter: '+eraInfo(q.n).name,v:G=>G.era}};
-const QSEQ=['speer','bruecke','nb','feuer','pop','leucht','turm','holz','era'],QLOOP=['nb','pop','taler','holz','era'];
+const QSEQ=['speer','bruecke','nb','feuer','pop','leucht','boot','fass','turm','holz','era'],QLOOP=['nb','pop','taler','holz','era'];
 function questNext(G){const i=(G.qi||0);let id=i<QSEQ.length?QSEQ[i]:QLOOP[(i-QSEQ.length)%QLOOP.length];G.qi=i+1;const d=QDEF[id];
   if(d.me&&aiOn)return questNext(G);if(d.ok&&d.ok(G))return questNext(G);G.quest={id,n:d.s?d.s(G):0,v0:d.v?d.v(G):0}}
 function questTick(){if(!REICH||!world||!world.reich||QUIET)return;const G=RG();if(!G.quest)questNext(G);let q=G.quest,d=QDEF[q.id];
@@ -1630,6 +1692,7 @@ function update(dt){
   if(aiOn){moving=aiStep(dt);if(moving)reveal()}else{
   let mx=(keys.right?1:0)-(keys.left?1:0),mz=(keys.down?1:0)-(keys.up?1:0);
   if((mx||mz)&&sleeping)wake();
+  if(boat){if(mx||mz){const l=Math.hypot(mx,mz);boatMove(mx/l,mz/l,dt);moving=true}}else
   if((mx||mz)&&!sleeping){const l=Math.hypot(mx,mz);mx/=l;mz/=l;const tt=tile(tX(P.x),tY(P.z));
     const spr=keys.sprint&&P.energy>8?1.9:1;if(spr>1)P.energy=Math.max(0,P.energy-dt*.6);const s=3.2*spr*(tt===T.SHAL?.55:1)*(P.energy<5?.5:1)*dt,nx=P.x+mx*s,nz=P.z+mz*s;
     const ok=(x,z)=>{if(nbH(x,z)>-.03)return true;const t1=tile(tX(x),tY(z));if(t1===T.DEEP)return false;
@@ -1637,7 +1700,7 @@ function update(dt){
     if(ok(nx,nz)){P.x=nx;P.z=nz}else if(ok(nx,P.z))P.x=nx;else if(ok(P.x,nz))P.z=nz;
     const want=Math.atan2(mx,mz);let d=want-P.rot;d=Math.atan2(Math.sin(d),Math.cos(d));P.rot+=d*Math.min(1,dt*12);
     P.phase+=dt*9;moving=true;reveal()}}
-  const gy=Math.max(hAt(P.x,P.z),-.3);P.y+=(gy-P.y)*Math.min(1,dt*12);
+  const gy=boat?.12+Math.sin(performance.now()/500)*.04:Math.max(hAt(P.x,P.z),-.3);P.y+=(gy-P.y)*Math.min(1,dt*12);
   // Animation
   P.mv=moving;
   if(++kfT%120===0&&knownFrac()>.93)unlock('karte');
