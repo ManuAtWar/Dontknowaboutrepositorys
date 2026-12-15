@@ -955,7 +955,8 @@ function columns(g,n,w,h,z){for(let i=0;i<n;i++)g.add(mesh(new THREE.CylinderGeo
 function dome(g,r,m,y,x=0,z=0){g.add(mesh(new THREE.SphereGeometry(r,14,8,0,Math.PI*2,0,Math.PI/2),m,x,y,z))}
 const houseStage=e=>e<3?0:e<6?1:e<8?2:3;
 M.fach=mat(0xf3ead8);M.balken=mat(0x4a2f1c);M.putz=[mat(0xe9d6b8),mat(0xd8e2e6),mat(0xf1c9a8),mat(0xe6e0c8)];M.beton=[mat(0xdfe3e8),mat(0xb9c2cc),mat(0xeae4da)];M.solar=mat(0x1e3a6e,{roughness:.25,metalness:.4});
-function win(g,w,h,x,y,z,ry){const m=BX(w,h,.03,M.fenster,x,y,z);m.rotation.y=ry||0;m.castShadow=false;g.add(m)}
+M.glasF=mat(0x7fa9c9,{roughness:.2,metalness:.3,emissive:0xffdf9a,emissiveIntensity:0});
+function win(g,w,h,x,y,z,ry,mm){const m=BX(w,h,.03,mm||M.fenster,x,y,z);m.rotation.y=ry||0;m.castShadow=false;g.add(m)}
 function styledHouse(g,big,stage,seed){const G=world&&world.reich;const st=stage!==undefined?stage:G?houseStage(G.era):0;if(!st)return false;const r=mulberry(seed||Math.floor(R()*1e9));
   if(st===1){const w=.85+big*.15,d=.75,h=.62+big*.3;g.add(BX(w,h,d,M.fach,0,h/2,0));roof(g,w+.08,d+.08,.45,M.ziegel,h);
     for(const z of[d/2+.005,-d/2-.005]){for(const x of[-w/2+.03,0,w/2-.03])g.add(BX(.05,h,.02,M.balken,x,h/2,z));g.add(BX(w,.05,.02,M.balken,0,h*.5,z),BX(w,.05,.02,M.balken,0,h-.03,z))}
@@ -964,7 +965,7 @@ function styledHouse(g,big,stage,seed){const G=world&&world.reich;const st=stage
     for(let f=0;f<fl;f++)for(const x of[-.25,.25]){win(g,.16,.22,x,f*fh+.3,d/2+.02);win(g,.16,.22,x,f*fh+.3,-d/2-.02)}
     g.add(BX(.18,.3,.03,M.balken,0,.15,d/2+.03));if(fl>2)g.add(BX(.5,.04,.14,M.stein,0,fh*1+.08,d/2+.07));return true}
   const w=.92,d=.85,fl=3+big*2+Math.floor(r()*2),fh=.42,h=fl*fh,bm=M.beton[Math.floor(r()*3)];g.add(BX(w,h,d,bm,0,h/2,0),BX(w+.04,.06,d+.04,M.fels2,0,h+.03,0));
-  for(let f=0;f<fl;f++){const y=f*fh+.25;win(g,w*.86,.16,0,y,d/2+.02);win(g,w*.86,.16,0,y,-d/2-.02);win(g,d*.86,.16,w/2+.02,y,0,Math.PI/2);win(g,d*.86,.16,-w/2-.02,y,0,Math.PI/2)}
+  for(let f=0;f<fl;f++){const y=f*fh+.25;win(g,w*.86,.16,0,y,d/2+.02,0,M.glasF);win(g,w*.86,.16,0,y,-d/2-.02,0,M.glasF);win(g,d*.86,.16,w/2+.02,y,0,Math.PI/2,M.glasF);win(g,d*.86,.16,-w/2-.02,y,0,Math.PI/2,M.glasF)}
   for(const x of[-.2,.2]){const p=BX(.32,.03,.5,M.solar,x,h+.16,0);p.rotation.x=-.35;g.add(p)}g.add(BX(.16,.12,.16,M.metall,.3,h+.12,.3));return true}
 function makeReich(k,g){
   switch(k){
@@ -1102,7 +1103,7 @@ function reichDecor(){const G=RG();if(!G)return;const TS=reichTowns(G),bs=world.
     for(const x of[-.11,.11]){const l=mesh(new THREE.SphereGeometry(.035,5,4),M.lamp,x,.15,.36);l.castShadow=false;g.add(l)}
     rDecor.add(g);rCars.push({g,ln,u:R()*(ln.length-1),dir:R()<.5?1:-1,sp:2+R()*2.5})}}}
 function reichRender(now,dl){const dt=Math.min(.1,(now-(rLast||now))/1000)*(aiOn?Math.min(speed,5):1);rLast=now;const G=RG();if(!G)return;
-  M.fenster.emissiveIntensity=(1-dl)*1.6;citizens(dt,dl);reichDecor();for(const c of rCars){const ln=c.ln,N=ln.length-1;c.u+=c.dir*c.sp*dt/.35;if(c.u>=N){c.u=N-.01;c.dir=-1}if(c.u<=0){c.u=.01;c.dir=1}const i=Math.floor(c.u),f=c.u-i,a=ln[i],b=ln[Math.min(N,i+1)],side=c.dir*.2,dx=b[0]-a[0],dz=b[2]-a[2],dl2=Math.hypot(dx,dz)||1;c.g.position.set(a[0]+dx*f+dz/dl2*side,a[1]+(b[1]-a[1])*f,a[2]+dz*f-dx/dl2*side);c.g.rotation.y=Math.atan2(dx*c.dir,dz*c.dir)}M.lamp.emissiveIntensity=Math.max(0,1-dl*1.4)*2.2;if(rDecor&&rDecor.userData.flags)rDecor.userData.flags.forEach((f,i)=>{f.rotation.y=Math.sin(now/300+i)*.35});
+  M.fenster.emissiveIntensity=(1-dl)*1.6;M.glasF.emissiveIntensity=(1-dl)*.75;citizens(dt,dl);reichDecor();for(const c of rCars){const ln=c.ln,N=ln.length-1;c.u+=c.dir*c.sp*dt/.35;if(c.u>=N){c.u=N-.01;c.dir=-1}if(c.u<=0){c.u=.01;c.dir=1}const i=Math.floor(c.u),f=c.u-i,a=ln[i],b=ln[Math.min(N,i+1)],side=c.dir*.2,dx=b[0]-a[0],dz=b[2]-a[2],dl2=Math.hypot(dx,dz)||1;c.g.position.set(a[0]+dx*f+dz/dl2*side,a[1]+(b[1]-a[1])*f,a[2]+dz*f-dx/dl2*side);c.g.rotation.y=Math.atan2(dx*c.dir,dz*c.dir)}M.lamp.emissiveIntensity=Math.max(0,1-dl*1.4)*2.2;if(rDecor&&rDecor.userData.flags)rDecor.userData.flags.forEach((f,i)=>{f.rotation.y=Math.sin(now/300+i)*.35});
   for(const b of world.built){const u=b.mesh.userData;if(!rbDef(b.k))continue;
     if(u.flags)u.flags.forEach((f,i)=>{f.rotation.y=Math.sin(now/300+i+b.x)*.35});
     if(u.spin2)u.spin2.rotation.z=now/700;if(u.spin){u.spin.rotation.y=now/700;u.spin.position.y+=Math.sin(now/500)*.002}
