@@ -802,7 +802,18 @@ function reichOccRebuild(){rOcc=new Set();for(const b of world.built){const d=rb
 function reichInit(){world.reich=reichNew();M.flagge.color.setHSL(world.reich.hue/360,.75,.5);reichOccRebuild()}
 function reichLoad(r){world.reich=Object.assign(reichNew(),r||{});world.reich.res=Object.assign({Taler:0,Holz:0,Stein:0,Nahrung:0,Erz:0,Wissen:0},world.reich.res);M.flagge.color.setHSL(world.reich.hue/360,.75,.5);reichOccRebuild()}
 const near1=(x,y,t)=>{for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(tile(x+i,y+j)===t)return true;return false};
-function reichSpot(k,def){const s=def.s||1,C=RG().c,t=def.t||'land';let best=null,bd=1e9;
+const CAP_K=new Set(['Dorfplatz','Markt','Rathaus','Münze','Tempel','Burg','Palast','Triumphbogen','Akademie','Bibliothek','Sternwarte','Raketenstartplatz','Kraftwerk','Stadtmauer']);
+const TOWN_N=['Nordbucht','Palmengrund','Felsenheim','Sonnhang','Muschelbach','Westwind','Korallenruh','Ostklippe','Lagunendorf','Sandhafen'];
+function reichTowns(G){G=G||RG();if(!G.towns||!G.towns.length)G.towns=[{x:G.c.x,y:G.c.y,n:G.name}];return G.towns}
+function townLoad(tw){let n=0;for(const b of world.built)if(rbDef(b.k)&&Math.hypot(tX(b.x)-tw.x,tY(b.z)-tw.y)<7)n++;return n}
+function reichFound(){const G=RG(),TS=reichTowns(G);if(G.era<2||TS.length>=7)return;const n=world.built.filter(b=>rbDef(b.k)).length;if(n<TS.length*6)return;
+  let best=null,bs=-1e9;for(let y=4;y<H-4;y++)for(let x=4;x<W-4;x++){if(tile(x,y)!==T.GRAS||BLOCKSET.has(y*W+x)||rOcc.has(y*W+x))continue;
+    const md=Math.min(...TS.map(q=>Math.hypot(q.x-x,q.y-y)));if(md<11)continue;let g=0;for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const k2=tile(x+i,y+j);if(k2===T.GRAS||k2===T.SAND)g++}
+    if(g<30)continue;const sc=Math.min(md,20)+g*.25+R();if(sc>bs){bs=sc;best={x,y}}}
+  if(!best){G.towns.full=1;return}const nm=TOWN_N.find(q=>!TS.some(t=>t.n===q))||('Neudorf '+TS.length);TS.push({x:best.x,y:best.y,n:nm});rOcc.add(best.y*W+best.x);rDecorKey='';
+  chron('Siedler ziehen weiter: am anderen Ende der Insel entsteht das neue Dorf '+nm+'.');if(!QUIET&&!aiOn)toast('Neues Dorf gegründet: '+nm)}
+function reichSpot(k,def){reichFound();const s=def.s||1,t=def.t||'land',TS=reichTowns();let C=RG().c,best=null,bd=1e9;
+  if(TS.length>1&&!k.startsWith('W:')&&!CAP_K.has(k)&&t!=='ring'){let bl=1e9;for(const q of TS){const l=townLoad(q)*(q===TS[0]?1.5:1)+R()*2.5;if(l<bl){bl=l;C=q}}}
   const blocked=(x,y)=>BLOCKSET.has(y*W+x)||world.objs.some(o=>o.x===x&&o.y===y&&(['quelle','hoehle','flasche'].includes(o.kind)))||world.built.some(b=>!rbDef(b.k)&&tX(b.x)===x&&tY(b.z)===y);
   for(let y=1;y<H-s;y++)for(let x=1;x<W-s;x++){let ok=true,shore=false,wald=false,fels=false;
     for(let j=-1;j<=s&&ok;j++)for(let i=-1;i<=s;i++){if(rOcc.has((y+j)*W+x+i)){ok=false;break}}
@@ -814,7 +825,7 @@ function reichSpot(k,def){const s=def.s||1,C=RG().c,t=def.t||'land';let best=nul
       else if(t==='fels'){if(k2<T.SAND){ok=false;break}if(near1(X,Y,T.FELS))fels=true}
       else if(!(k2===T.GRAS||k2===T.SAND)){ok=false;break}}
     if(!ok||(t==='shore'&&!shore)||(t==='wald'&&!wald)||(t==='fels'&&!fels))continue;
-    let d=Math.hypot(x+(s-1)/2-C.x,y+(s-1)/2-C.y);if(t==='ring')d=Math.abs(d-8)*2;if(k==='Feld')d=Math.abs(d-6);d+=R()*1.2;
+    let d=(t==='shore'||t==='wald'||t==='fels')?Math.min(...TS.map(q=>Math.hypot(x+(s-1)/2-q.x,y+(s-1)/2-q.y))):Math.hypot(x+(s-1)/2-C.x,y+(s-1)/2-C.y);if(t==='ring')d=Math.abs(d-8)*2;if(k==='Feld')d=Math.abs(d-6);d+=R()*1.2;
     if(d<bd){bd=d;best={x,y}}}
   if(!best)return null;const cx=best.x+(s-1)/2,cy=best.y+(s-1)/2;let rot=Math.atan2(C.x-cx,C.y-cy);
   if(t==='shore'){let sx=0,sy=0;for(let j=-2;j<=s+1;j++)for(let i=-2;i<=s+1;i++)if(tile(best.x+i,best.y+j)<=T.SHAL){sx+=best.x+i-cx;sy+=best.y+j-cy}rot=Math.atan2(sx,sy)}
@@ -1006,8 +1017,46 @@ function fireworks(){const G=RG(),n=360,pos=new Float32Array(n*3),vel=[];const c
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));const cols=new Float32Array(n*3);for(let i=0;i<n;i++){const k=new THREE.Color().setHSL(Math.floor(i/90)*.23+R()*.05,1,.6);cols.set([k.r,k.g,k.b],i*3)}
   geo.setAttribute('color',new THREE.BufferAttribute(cols,3));const pts=new THREE.Points(geo,new THREE.PointsMaterial({size:.25,vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
   pts.position.set(wx(c.x),9,wz(c.y));pts.userData={vel,s:performance.now()};if(fx.fw)FX.remove(fx.fw);fx.fw=pts;FX.add(pts)}
+let rDecorKey='',rDecor=null,rLines=[],rCars=[];M.isand=mat(0xe3cf96);M.igras=mat(0x5aa83f);M.strasse=new THREE.MeshStandardMaterial({color:0x44474d,roughness:.85,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,side:THREE.DoubleSide});M.weg=new THREE.MeshStandardMaterial({color:0xc2a477,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+M.lamp=new THREE.MeshStandardMaterial({color:0xffe2a0,emissive:0xffb347,emissiveIntensity:0});
+function pathStrip(P,ax,az,bx,bz,w,curve,road,line){const L=Math.hypot(bx-ax,bz-az);if(L<.6)return;const n=Math.max(2,Math.ceil(L/.35)),nx=-(bz-az)/L,nz=(bx-ax)/L;let prev=null;
+  for(let i=0;i<=n;i++){const u=i/n,o=Math.sin(u*Math.PI)*L*curve,x=ax+(bx-ax)*u+nx*o,z=az+(bz-az)*u+nz*o,h0=hAt(x,z),br=h0<-.02;
+    if(br&&!road){prev=null;continue}const h=br?.42:h0+.035;if(br&&i%4===0)BRP.push([x,z]);if(line)line.push([x,h,z]);
+    const cur=[x+nx*w,h,z+nz*w,x-nx*w,h,z-nz*w];if(prev)P.push(...prev.slice(0,3),...cur.slice(0,3),...prev.slice(3),...prev.slice(3),...cur.slice(0,3),...cur.slice(3));prev=cur}}
+let BRP=[];
+function lantern(g,x,z){const h=hAt(x,z);if(h<0)return;g.add(mesh(new THREE.CylinderGeometry(.025,.035,.9,5),M.dunkel||M.holz,x,h+.45,z));const l=mesh(new THREE.SphereGeometry(.08,8,6),M.lamp,x,h+.95,z);l.castShadow=false;g.add(l)}
+function reichDecor(){const G=RG();if(!G)return;const TS=reichTowns(G),bs=world.built.filter(b=>rbDef(b.k));const RD=G.era>=8,NI=G.era>=10?Math.min(4,1+Math.floor((G.era-10)/2)):0,key=bs.length+'|'+TS.length+'|'+RD+'|'+NI;if(key===rDecorKey&&rDecor&&rDecor.parent===world.root)return;rDecorKey=key;
+  if(rDecor){rDecor.parent&&rDecor.parent.remove(rDecor);rDecor.traverse(m=>{if(m.isMesh&&m.material===M.weg)m.geometry.dispose()})}rDecor=new THREE.Group();world.root.add(rDecor);
+  const P=[],PR=[],tw=TS.map(q=>({x:wx(q.x),z:wz(q.y)}));BRP=[];rLines=[];
+  for(let i=1;i<tw.length;i++){let j=0,bd=1e9;for(let k=0;k<i;k++){const d=Math.hypot(tw[k].x-tw[i].x,tw[k].z-tw[i].z);if(d<bd){bd=d;j=k}}{const ln=[];pathStrip(RD?PR:P,tw[j].x,tw[j].z,tw[i].x,tw[i].z,RD?.62:.42,.12,RD,ln);if(RD&&ln.length>4)rLines.push(ln)}
+    const L=bd,n=Math.floor(L/4);for(let k=1;k<n;k++){const u=k/n,o=Math.sin(u*Math.PI)*L*.12,nx=-(tw[i].z-tw[j].z)/L,nz=(tw[i].x-tw[j].x)/L;lantern(rDecor,tw[j].x+(tw[i].x-tw[j].x)*u+nx*(o+.6),tw[j].z+(tw[i].z-tw[j].z)*u+nz*(o+.6))}}
+  for(const b of bs){if(['Hafen','Flotte'].includes(b.k))continue;let t0=tw[0],bd=1e9;for(const q of tw){const d=Math.hypot(q.x-b.x,q.z-b.z);if(d<bd){bd=d;t0=q}}if(bd>1.2&&bd<14)pathStrip(P,t0.x,t0.z,b.x,b.z,.26,((b.x*7+b.z*3)%1>.5?1:-1)*.06)}
+  if(NI){const SP=[[W/2+11,-4],[-W/2-11,5],[6,H/2+10],[-8,-H/2-10]];
+    for(let i=0;i<NI;i++){const [ix,iz]=SP[i],ig=new THREE.Group();ig.position.set(ix,0,iz);const r=mulberry(i*733+11);
+      const sand=mesh(new THREE.CylinderGeometry(5.6,6.6,1.2,28),M.isand,0,-.5,0),gr=mesh(new THREE.CylinderGeometry(4.6,5.4,.5,28),M.igras,0,.2,0);sand.castShadow=gr.castShadow=false;ig.add(sand,gr);
+      for(let k=0;k<7+i*2;k++){const a=r()*6.28,d=r()*3.2,h=.8+r()*(1.5+G.era*.15),x=Math.cos(a)*d,z=Math.sin(a)*d,tw2=BX(.7,h,.7,k%3?M.weiss:M.fels2,x,.45+h/2,z);ig.add(tw2,BX(.75,.06,.75,M.robo2,x,.45+h,z));
+        for(let f=0;f<Math.floor(h/.45);f++){const wdw=BX(.5,.12,.02,M.fenster,x,.7+f*.45,z+.36);wdw.castShadow=false;ig.add(wdw)}}
+      for(let k=0;k<6;k++){const a=r()*6.28,d=3.6+r()*.8;ig.add(mesh(new THREE.IcosahedronGeometry(.35,0),M.busch,Math.cos(a)*d,.75,Math.sin(a)*d))}
+      rDecor.add(ig);
+      let t0=tw[0],bd=1e9;for(const q of tw){const d=Math.hypot(q.x-ix,q.z-iz);if(d<bd){bd=d;t0=q}}
+      const dx=(ix-t0.x)/bd,dz=(iz-t0.z)/bd,ex=ix-dx*4.6,ez=iz-dz*4.6;const ln=[];pathStrip(PR,t0.x,t0.z,ex,ez,.62,0,true,ln);pathStrip(PR,ex,ez,ix,iz,.62,0,true,ln);if(ln.length>4)rLines.push(ln)}
+    if(!G.islesN||G.islesN<NI){if(G.islesN!==undefined||NI)chron(NI===1?'Eine Brücke führt jetzt hinaus aufs Meer – zu einer neuen Insel mit eigener Stadt.':'Noch eine Insel ist mit einer Brücke ans Reich angeschlossen. Jetzt sind es '+(NI+1)+' Inseln.');G.islesN=NI}}
+  for(const [x,z] of BRP){const pl=mesh(new THREE.CylinderGeometry(.09,.12,1.6,6),M.stein,x,-.4,z);pl.castShadow=false;rDecor.add(pl)}
+  if(PR.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(PR,3));g.computeVertexNormals();const m=new THREE.Mesh(g,M.strasse);m.receiveShadow=true;rDecor.add(m)}
+  rCars.forEach(c=>c.g.parent&&c.g.parent.remove(c.g));rCars=[];if(RD&&rLines.length){const n=Math.min(16,rLines.length*3);for(let i=0;i<n;i++){const ln=rLines[i%rLines.length],g=new THREE.Group();
+    const col=M.stand?M.stand[i%M.stand.length]:M.rot;g.add(BX(.36,.14,.7,col,0,.13,0),BX(.3,.13,.34,M.glas,0,.26,-.04));for(const [x,z] of[[-.17,-.22],[.17,-.22],[-.17,.22],[.17,.22]]){const w=mesh(new THREE.CylinderGeometry(.07,.07,.05,8),M.dunkel,x,.07,z);w.rotation.z=Math.PI/2;g.add(w)}
+    for(const x of[-.11,.11]){const l=mesh(new THREE.SphereGeometry(.035,5,4),M.lamp,x,.15,.36);l.castShadow=false;g.add(l)}
+    rDecor.add(g);rCars.push({g,ln,u:R()*(ln.length-1),dir:R()<.5?1:-1,sp:2+R()*2.5})}}
+  if(P.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.computeVertexNormals();const m=new THREE.Mesh(g,M.weg);m.receiveShadow=true;rDecor.add(m)}
+  tw.forEach((q,i)=>{const h=hAt(q.x,q.z);if(i>0){const pl=mesh(new THREE.CylinderGeometry(1.1,1.2,.2,20),M.stein,q.x,h+.02,q.z);pl.castShadow=false;rDecor.add(pl);
+      rDecor.add(mesh(new THREE.CylinderGeometry(.3,.33,.35,12),M.fels2,q.x,h+.28,q.z),mesh(new THREE.CylinderGeometry(.24,.24,.36,12),M.quelle,q.x,h+.29,q.z));
+      const fg=new THREE.Group();fg.position.set(q.x+.8,h,q.z-.5);flag(fg,0,0,1.1);rDecor.add(fg);(rDecor.userData.flags||(rDecor.userData.flags=[])).push(...(fg.userData.flags||[]))}
+    for(let k=0;k<4;k++){const a=k*Math.PI/2+.6;lantern(rDecor,q.x+Math.cos(a)*1.5,q.z+Math.sin(a)*1.5)}});
+  for(const b of bs){if(!['Hütte','Steinhaus','Taverne','Turmhaus'].includes(b.k))continue;let r=mulberry(Math.floor(b.x*97+b.z*13)>>>0);
+    for(let k=0;k<3;k++){const a=r()*6.28,x=b.x+Math.cos(a)*1.1,z=b.z+Math.sin(a)*1.1,h=hAt(x,z);if(h<.02)continue;const bu=mesh(new THREE.IcosahedronGeometry(.16+r()*.08,0),M.busch,x,h+.1,z);bu.castShadow=false;rDecor.add(bu);
+      const f=mesh(new THREE.SphereGeometry(.045,5,4),[M.rot,M.blau,M.gold,M.weiss][Math.floor(r()*4)],x+.05,h+.24,z);f.castShadow=false;rDecor.add(f)}}}
 function reichRender(now,dl){const dt=Math.min(.1,(now-(rLast||now))/1000)*(aiOn?Math.min(speed,5):1);rLast=now;const G=RG();if(!G)return;
-  M.fenster.emissiveIntensity=(1-dl)*1.6;citizens(dt,dl);
+  M.fenster.emissiveIntensity=(1-dl)*1.6;citizens(dt,dl);reichDecor();for(const c of rCars){const ln=c.ln,N=ln.length-1;c.u+=c.dir*c.sp*dt/.35;if(c.u>=N){c.u=N-.01;c.dir=-1}if(c.u<=0){c.u=.01;c.dir=1}const i=Math.floor(c.u),f=c.u-i,a=ln[i],b=ln[Math.min(N,i+1)],side=c.dir*.2,dx=b[0]-a[0],dz=b[2]-a[2],dl2=Math.hypot(dx,dz)||1;c.g.position.set(a[0]+dx*f+dz/dl2*side,a[1]+(b[1]-a[1])*f,a[2]+dz*f-dx/dl2*side);c.g.rotation.y=Math.atan2(dx*c.dir,dz*c.dir)}M.lamp.emissiveIntensity=Math.max(0,1-dl*1.4)*2.2;if(rDecor&&rDecor.userData.flags)rDecor.userData.flags.forEach((f,i)=>{f.rotation.y=Math.sin(now/300+i)*.35});
   for(const b of world.built){const u=b.mesh.userData;if(!rbDef(b.k))continue;
     if(u.flags)u.flags.forEach((f,i)=>{f.rotation.y=Math.sin(now/300+i+b.x)*.35});
     if(u.spin2)u.spin2.rotation.z=now/700;if(u.spin){u.spin.rotation.y=now/700;u.spin.position.y+=Math.sin(now/500)*.002}
