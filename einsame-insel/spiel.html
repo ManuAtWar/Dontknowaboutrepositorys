@@ -1244,14 +1244,14 @@ function makeTurtle(){const g=new THREE.Group(),sk=mat(0x6f8a5a,{roughness:.8}),
   const fl=[];for(const s of[-1,1]){const f=mesh(new THREE.SphereGeometry(1,10,6),sk2,0,0,0);f.scale.set(2.6,.25,1);const p=new THREE.Group();p.add(f);f.position.x=s*2.2;p.position.set(s*1.5,-.6,-5);g.add(p);fl.push({p,s})}
   g.userData={head,lids,fl};return g}
 function lifeTick(now,dt,dl){const G=RG();if(!G)return;
-  if(G.era>=14&&!turtle){turtle=makeTurtle();turtle.position.set(-W/2-4.5,-.9,2);turtle.rotation.y=-Math.PI/2;scene.add(turtle)}
+  if(G.era>=14&&!turtle){turtle=makeTurtle();turtle.position.set(3,-1.6,-H/2-7);turtle.rotation.y=Math.PI;turtle.scale.setScalar(2.2);scene.add(turtle)}
   if(turtle){turtle.visible=G.era>=14;const u=turtle.userData,aw=G.era>=16,br=Math.sin(now/2400);u.head.position.y=.2+br*.25+(aw?.6:0);u.head.rotation.x=aw?Math.sin(now/1700)*.12:-.1;
     const blink=(now%5200)<160;u.lids.forEach(l=>{l.scale.y=aw?(blink?1:.15):(G.era>=15&&(now%9000)<1500?.2:1);l.position.y=.45+(1-l.scale.y)*.2});
     u.fl.forEach(f=>{f.p.rotation.z=f.s*(aw?Math.sin(now/900)*.5:Math.sin(now/3000)*.08)});}
   if(G.era>=15){if(!planet){planet=new THREE.Group();const pm=new THREE.MeshBasicMaterial({color:0x8a5cd6,fog:false}),pl=mesh(new THREE.SphereGeometry(14,24,16),pm,0,0,0);pl.castShadow=pl.receiveShadow=false;planet.add(pl);
       const ring=new THREE.Mesh(new THREE.RingGeometry(18,24,40),new THREE.MeshBasicMaterial({color:0xd8b4ff,side:THREE.DoubleSide,transparent:true,opacity:.55,fog:false}));ring.rotation.x=1.2;planet.add(ring);planet.userData.lights=new THREE.Group();planet.add(planet.userData.lights);scene.add(planet)}
     const n=Math.min(60,(G.era-14)*8),L=planet.userData.lights;while(L.children.length<n){const v=new THREE.Vector3(R()-.5,R()-.5,1).normalize().multiplyScalar(14.2),d=new THREE.Mesh(new THREE.SphereGeometry(.35,4,3),new THREE.MeshBasicMaterial({color:0xfff2b0,fog:false}));d.position.copy(v);L.add(d)}
-    L.visible=dl<.5;planet.position.set(camera.position.x+120,camera.position.y+95,camera.position.z-160);planet.rotation.y=now/60000;
+    L.visible=dl<.5;planet.position.set(camera.position.x+60,camera.position.y+38,camera.position.z-170);planet.rotation.y=now/60000;
     const lp=world.built.find(b=>b.k==='Raketenstartplatz');shuttleT-=dt;if(lp&&shuttleT<=0&&!shuttle){shuttleT=25+R()*20;const s=new THREE.Group();s.add(mesh(new THREE.CylinderGeometry(.12,.14,.8,8),M.weiss,0,.4,0),mesh(new THREE.ConeGeometry(.12,.3,8),M.rot,0,.95,0));const fl2=mesh(new THREE.ConeGeometry(.1,.5,6),M.feuer,0,-.2,0);fl2.rotation.x=Math.PI;s.add(fl2);s.position.copy(lp.mesh.position);s.position.y+=.4;scene.add(s);shuttle={g:s,t:0,y0:s.position.y}}
     if(shuttle){shuttle.t+=dt;shuttle.g.position.y=shuttle.y0+shuttle.t*shuttle.t*1.2;shuttle.g.position.x+=dt*shuttle.t*.4;if(shuttle.t>9){scene.remove(shuttle.g);shuttle=null}}}
   else if(planet){scene.remove(planet);planet=null}
