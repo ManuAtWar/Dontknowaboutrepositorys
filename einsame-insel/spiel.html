@@ -44,6 +44,9 @@ button{font:700 14px Nunito,sans-serif;min-height:44px;padding:8px 14px;border-r
 button.pri{background:var(--acc);color:#fff}
 button:disabled{opacity:.4;cursor:default}
 button:focus-visible{outline:3px solid #ffd08a;outline-offset:2px}
+.cgrid{display:grid;grid-template-columns:repeat(6,40px);gap:3px;justify-content:center;margin:8px 0}.cgrid div{width:40px;height:40px;border-radius:6px;background:#17414a;display:grid;place-items:center;font-size:22px}.cgrid .w{background:#4a3b30}.cgrid .z{background:#2d6b3a}
+.cprog{min-height:30px;background:#081d22;border-radius:8px;padding:6px;font-size:18px;letter-spacing:2px;word-break:break-all}.cprog .on{background:#ffd76a;color:#000;border-radius:4px}
+.thk{border-left:3px solid #7fd8f2;padding:4px 10px;margin:8px 0;font-size:14px}.thk b{color:#7fd8f2}.thk i{opacity:.65;font-size:12px}
 .ov{position:fixed;inset:0;display:none;place-items:center;background:rgba(3,18,22,.55);z-index:5;padding:16px}
 .ov.on{display:grid}
 .news{background:#f6efdc!important;color:#2b2118!important;font-family:Georgia,'Times New Roman',serif;max-width:720px}.news .nwhead{text-align:center;border-bottom:3px double #2b2118;padding-bottom:6px;margin-bottom:10px}.news h2{font:700 38px Georgia,serif;letter-spacing:1px;margin:0;color:#2b2118}.news #nwD{font-size:13px;font-style:italic}.news h3{font:700 24px/1.2 Georgia,serif;margin:6px 0 10px;color:#2b2118}.nwcols{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}.nwcols ul{margin:0;padding-left:18px;font-size:15px;line-height:1.45}.nwcols li{margin-bottom:6px}.nwbox{border:1px solid #2b2118;padding:8px 10px;font-size:14px;line-height:1.6}.news button{color:#fff}@media(max-width:560px){.nwcols{grid-template-columns:1fr}}
@@ -107,19 +110,21 @@ textarea{width:100%;min-height:80px;font:16px Nunito;border-radius:10px;padding:
 
 <div class="ov on" id="ovStart"><div class="card">
   <h2>Königreich</h2>
-  <p>Du bist ein Android auf einer einsamen Insel – nur Stock und Stein. Dein Ziel: reich werden und aus dem Nichts ein Königreich, ein Imperium bauen. Wie weit es geht, weiß niemand.</p>
+  <p>Du wachst an einem Strand auf. Du weißt nichts – nicht einmal, wer oder was du bist. Du hast Hunger. Glaubst du jedenfalls. Lerne alles von null: überleben, wer du wirklich bist, Schule, Beruf, Programmieren – und bau aus Stock und Stein ein Königreich.</p>
   
   <p id="modeTxt"></p>
   <div class="keys"><kbd>WASD / Pfeile</kbd><span>laufen</span><kbd>Shift</kbd><span>sprinten</span><kbd>V</kbd><span>Vogelperspektive</span><kbd>E / Leertaste</kbd><span>benutzen, aufheben, trinken, klettern</span><kbd>C</kbd><span>basteln und bauen</span><kbd>Z</kbd><span>hinlegen und schlafen</span><kbd>M</kbd><span>Erinnerungen</span><kbd>R</kbd><span>dein Reich</span><kbd>Mausrad</kbd><span>zoomen – ganz nah ran, um die Figuren zu sehen</span><kbd>K</kbd><span>KI übernehmen lassen – mit Zeitraffer (Tasten 1–4)</span></div>
   <p id="startInfo"></p>
   <div class="grid"><button class="pri" id="bStart">Aufwachen</button><button class="pri" id="bStartAI" style="background:#3ee6ff;color:#06232a">Der KI zuschauen</button><button id="bWipe">Neu beginnen (alles vergessen)</button></div>
   <div class="grid" style="margin-top:8px"><button id="bNews">📰 Zeitung <small>(N)</small></button><button id="bCard">📷 Postkarte</button><button id="bTon">🔈 Ton aus</button></div>
+  <div class="grid" style="margin-top:8px"><button id="bThink">💭 Gedankenbuch <small>(G)</small></button><button id="bCodeM">💻 Programmieren <small>(P)</small></button></div>
 </div></div>
 <div class="ov" id="ovCraft"><div class="card"><h2>Rucksack und Basteln</h2>
   <p>Wähle zwei Dinge aus und probiere, ob etwas Neues entsteht.</p>
   <div class="grid" id="cInv"></div>
   <div class="grid" style="margin-top:10px"><button class="pri" id="bCombine" disabled>Kombinieren</button><button id="bEat">Essen</button><button id="bLager" style="display:none">📦 Ins Reichslager</button></div>
   <h3>Bekannte Rezepte</h3><div id="cRec"></div>
+  <div id="cAndW"><h3>🤖 Android-Upgrades</h3><div id="cAnd"></div></div>
   <h3>Bauen (hier, wo du stehst)</h3><div id="cBuild"></div>
   <div style="margin-top:14px"><button id="bClose1">Schließen</button></div>
 </div></div>
@@ -129,6 +134,11 @@ textarea{width:100%;min-height:80px;font:16px Nunito;border-radius:10px;padding:
   <div class="grid" style="margin-top:14px"><button id="bSell">Überschuss auf dem Markt verkaufen</button><button id="bClose3">Schließen</button></div></div></div>
 <div class="ov" id="ovCard"><div class="card" style="max-width:760px"><h2>Deine Postkarte</h2><img id="pcImg" alt="Postkarte deines Reichs" style="width:100%;border-radius:8px;display:block"><p style="font-size:13px;opacity:.85">Zum Speichern auf den Knopf tippen – oder das Bild gedrückt halten / Rechtsklick → „Bild speichern“.</p><div class="grid"><a id="pcDl" class="pri" style="display:inline-flex;align-items:center;justify-content:center;padding:10px 16px;border-radius:12px;background:#ff7a59;color:#fff;font-weight:700;text-decoration:none">Bild speichern</a><button id="bPcClose">Schließen</button></div></div></div>
 <div class="ov" id="ovNews"><div class="card news"><div class="nwhead"><h2 id="nwT"></h2><div id="nwD"></div></div><h3 id="nwH"></h3><div class="nwcols"><ul id="nwL"></ul><div class="nwbox" id="nwS"></div></div><div class="grid" style="margin-top:12px"><button class="pri" id="bNwClose">Zeitung zuklappen</button></div></div></div>
+<div class="ov" id="ovThink"><div class="card"><h2>💭 Gedankenbuch</h2><p id="thS"></p><div id="thL"></div><div style="margin-top:14px"><button id="bClose5">Schließen</button></div></div></div>
+<div class="ov" id="ovCode"><div class="card"><h2 id="cdT">💻 Programmier-Labor</h2><p id="cdP"></p><div class="cgrid" id="cdG"></div>
+  <div class="cprog" id="cdProg"></div><p id="cdInfo" style="font-size:13px;opacity:.8"></p>
+  <div class="grid"><button data-c="F">⬆️ Vor</button><button data-c="L">↩️ Links</button><button data-c="R">↪️ Rechts</button><button data-c="2">🔁 Alles 2×</button><button data-c="X">⌫ Löschen</button><button class="pri" data-c="S">▶ Start</button></div>
+  <div style="margin-top:12px"><button id="bClose6">Schließen</button></div></div></div>
 <div class="ov" id="ovMsg"><div class="card"><h2 id="msgT"></h2><p id="msgP"></p><div id="msgX"></div><div class="grid" style="margin-top:12px" id="msgB"></div></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -206,11 +216,12 @@ const MEMS_F=[['schluck','Erster Schluck','Trinke an einer Quelle.'],['kokos','K
  ['freund','Nicht mehr allein','Begegne dem Fremden.'],['sprechen','Erste Worte','Bring dem Fremden das Sprechen bei.'],['tier','Leben','Entdecke deine erste Tierart.'],['forscher','Tierbuch','Entdecke fünf Tierarten.'],['streicheln','Vertrauen','Ein Tier lässt sich von dir streicheln.'],['antwort','Eine Antwort','Bekomme Antwort auf deine Flaschenpost.']];
 const MEMS_R=[['schluck','Erster Schluck','Trinke an einer Quelle.'],['taler','Der erste Taler','Verdiene deinen ersten Taler – Muscheln zählen auch.'],['siedler','Eine Siedlung','Baue die erste Hütte.'],['dorf','Ein Dorf','Baue den Dorfplatz.'],['markt','Handel','Eröffne einen Markt.'],['stadt','Eine Stadt','Baue ein Rathaus.'],['krone','Die Krone','Baue eine Burg und werde König.'],['imperium','Imperium','Baue einen Palast.'],['erfindung','Erfinder','Baue die Akademie.'],['sterne','Zu den Sternen','Schicke eine Rakete ins All.'],['wunder','Weltwunder','Vollende ein Weltwunder.'],['piraten','Unbezwingbar','Wehre einen Piratenangriff ab.'],['hundert','Hundert Seelen','Habe 100 Einwohner.'],['reich','Steinreich','Besitze ein Vermögen von 10.000.'],['freund','Nicht mehr allein','Begegne dem Fremden.'],['kanzler','Der Kanzler','Der Fremde hilft dir regieren.'],['tier','Leben','Entdecke deine erste Tierart.']];
 let MEMS=MEMS_Z;
-const ITEMS={Stock:'#7a5230',Stein:'#bdb7ad',Liane:'#5fbf4a',Muschel:'#ffd7c2',Kokosnuss:'#6b4423','offene Kokosnuss':'#e8dcc8',Beeren:'#e03b4a',Fisch:'#ffb36b',Speer:'#9a948a',Seil:'#c9a46b',Kette:'#ffd7c2',Samen:'#a3d977',Kristall:'#c39bff',Frucht:'#ff9f43'};
-const RECIPES={'Stein+Stock':'Speer','Liane+Liane':'Seil','Liane+Muschel':'Kette','Kokosnuss+Stein':'offene Kokosnuss'};
+const ITEMS={Stock:'#7a5230',Stein:'#bdb7ad',Liane:'#5fbf4a',Muschel:'#ffd7c2',Kokosnuss:'#6b4423','offene Kokosnuss':'#e8dcc8',Beeren:'#e03b4a',Fisch:'#ffb36b',Speer:'#9a948a',Seil:'#c9a46b',Kette:'#ffd7c2',Samen:'#a3d977',Kristall:'#c39bff',Frucht:'#ff9f43','Kokos-Freund':'#8a5a2b'};
+const RECIPES={'Stein+Stock':'Speer','Liane+Liane':'Seil','Liane+Muschel':'Kette','Kokosnuss+Stein':'offene Kokosnuss','Beeren+Kokosnuss':'Kokos-Freund'};
 const PLANS={Feuerstelle:{Stock:3,Stein:2},Unterstand:{Stock:5,Seil:1},'Floß':{Stock:6,Seil:2}};
 const PLANS_F={...PLANS,Steinfigur:{Stein:4},Garten:{Samen:1},Leuchtturm:{Kristall:1,Stock:6,Stein:4}};
 const plansNow=()=>FREE?PLANS_F:PLANS,UNIQUE=['Feuerstelle','Unterstand','Floß','Leuchtturm'];
+
 const FOOD={Kokosnuss:[20,20],'offene Kokosnuss':[40,30],Beeren:[15,5],Fisch:[45,0],Frucht:[35,15]};
 function fresh(){return{v:1,cycles:1,known:'',recipes:{},plans:{},failed:{},skills:{klettern:0,fischen:0},berries:{},mems:{},bottle:null,mark:null,ended:false}}
 let mem;function loadMem(){mem=fresh();try{const s=localStorage.getItem(keyNow());if(s){const m=JSON.parse(s);if(m&&m.v===1)mem=Object.assign(fresh(),m)}}catch(e){}}loadMem();
@@ -444,14 +455,15 @@ function actOn(n){if(!n)return;if(n.x){n.x.act();return}if(n.g){reichGather(n.g)
       else{mem.berries.rot='essbar';if(invTotal()<10&&P.food>70){addInv('Beeren')}else eat('Beeren',true)}break;
     case'kiste':openCrate(o);break;
     case'kristall':if(invTotal()>=10){toast('Dein Rucksack ist voll.');return}o.n=0;o.mesh.visible=false;addInv('Kristall');unlock('kristall');toast('Der Kristall summt leise in deiner Hand.');break;
-    case'quelle':P.water=100;toast('Kühles, klares Wasser.');unlock('schluck');break;
+    case'quelle':P.water=100;if(REICH&&world.reich&&!RG().andro&&day>=3){andReveal('spiegel');break}toast(ANDRO()?'Kühles Wasser über die Platten – Kühlung 100 %.':'Kühles, klares Wasser.');unlock('schluck');break;
     case'hoehle':cave();break;
     case'flasche':bottle(o);break;
     case'fisch':if(!cnt('Speer')){toast('Mit den Händen sind die Fische zu schnell. Vielleicht mit einem Werkzeug?');return}
       if(R()<.25+mem.skills.fischen*.6){mem.skills.fischen=clamp(mem.skills.fischen+.04,0,1);invTotal()<10?addInv('Fisch'):eat('Fisch',true);toast('Fang! (Fischen '+Math.round(mem.skills.fischen*100)+')');unlock('fisch')}
       else{mem.skills.fischen=clamp(mem.skills.fischen+.06,0,1);P.energy-=3;toast('Daneben. (Fischen '+Math.round(mem.skills.fischen*100)+')')}break}
   save()}
-function eat(k,direct){const f=FOOD[k];if(!f)return false;if(!direct){if(!cnt(k))return false;addInv(k,-1)}P.food=clamp(P.food+f[0],0,100);P.water=clamp(P.water+f[1],0,100);toast(k+' gegessen.');return true}
+function eat(k,direct){const f=FOOD[k];if(!f)return false;if(ANDRO()){if(!direct&&!aiOn)toast('Du hast keinen Magen. Bring das Essen lieber ins Reichslager (Basteln → 📦).');return false}
+  if(REICH&&world.reich){const G=RG();G.meals=(G.meals||0)+1;if(G.meals>=6&&!G.andro&&(k==='Kokosnuss'||k==='offene Kokosnuss'||G.meals>=9)){if(!direct)addInv(k,-1);setTimeout(()=>andReveal('essen'),300);return true}}if(!direct){if(!cnt(k))return false;addInv(k,-1)}P.food=clamp(P.food+f[0],0,100);P.water=clamp(P.water+f[1],0,100);toast(k+' gegessen.');return true}
 function cave(){if(aiOn){aiCave();return}if(mem.mark&&mem.mark.c<mem.cycles&&!world.markMade){showMsg('Die Höhle','Du suchst dein Zeichen von Zyklus '+mem.mark.c+' an der Wand. Es ist weg. Der Fels ist glatt, als wäre nie jemand hier gewesen.',[['Ein neues Zeichen ritzen',()=>{mem.mark={c:mem.cycles};world.markMade=true;closeMsg();save()}],['Gehen',closeMsg]]);unlock('vergessen');return}
   if(world.markMade){toast('Dein Zeichen ist noch da. Noch.');return}
   showMsg('Die Höhle','Dunkel und still. Du hörst nur dich selbst. Mit einem Stein könntest du ein Zeichen in die Wand ritzen.',[['Zeichen ritzen',()=>{mem.mark={c:mem.cycles};world.markMade=true;closeMsg();toast('Ein Zeichen für Zyklus '+mem.cycles+'. Ob es bleibt?');save()}],['Gehen',closeMsg]])}
@@ -509,12 +521,15 @@ function aiDecide(){
     if(!best)return false;return setTask(label,best,{dur:.4,done:()=>reward('erkunden',knownFrac()<.9?.7:.15)})};
   const spotNear=(cond,r=10)=>{const cx=tX(P.x),cy=tY(P.z);let best=null,bd=1e9;for(let k=0;k<300;k++){const x=cx+Math.round((R()-.5)*2*r),y=cy+Math.round((R()-.5)*2*r);
     if(!known[y*W+x]||!walkT(x,y)||!cond(x,y))continue;const d=Math.hypot(x-cx,y-cy)+R()*3;if(d<bd){bd=d;best={x,y}}}return best};
+  if(ANDRO()){if(P.water<35){const q=near(avail('quelle'));if(q&&goObj(q,'Kühlt sich an der Quelle ab'))return}
+    if(P.food<40&&daylight()>.4&&world.storm<=0){setTask('Lädt in der Sonne (Arme ausgebreitet)',null,{dur:7,done:()=>{}});return}
+    if(P.food<25){const f=world.built.find(b=>b.k==='Feuerstelle');if(f){setTask('Lädt am Feuer',{x:tX(f.x),y:tY(f.z)},{dur:6});return}}}
   // 1. Durst
-  if(P.water<40){const q=near(avail('quelle'));if(q&&goObj(q,'Geht zur Quelle, um zu trinken'))return;
+  else if(P.water<40){const q=near(avail('quelle'));if(q&&goObj(q,'Geht zur Quelle, um zu trinken'))return;
     const pa=near(avail('palme',o=>o.n>0));if(pa&&goObj(pa,'Sucht Wasser in einer Kokosnuss'))return;
     explore('Sucht verzweifelt nach Wasser');return}
   // 2. Hunger
-  if(P.food<42){const k=Object.keys(P.inv).find(k=>FOOD[k]);if(k){setTask('Isst '+k,null,{dur:1.5,done:()=>eat(k)});return}
+  if(!ANDRO()&&P.food<42){const k=Object.keys(P.inv).find(k=>FOOD[k]);if(k){setTask('Isst '+k,null,{dur:1.5,done:()=>eat(k)});return}
     if(REICH&&RG().res.Nahrung>=4){setTask('Isst aus den Vorräten des Reichs',null,{dur:1.5,done:()=>{RG().res.Nahrung-=4;P.food=clamp(P.food+45,0,100);P.water=clamp(P.water+10,0,100)}});return}
     const c=[];const b=near(avail('busch',o=>o.n>0&&!(o.gift&&mem.berries.blau==='giftig')));if(b)c.push([dist(b),()=>goObj(b,'Pflückt Beeren')]);
     const pa=near(avail('palme',o=>o.n>0));if(pa)c.push([dist(pa)+(1-mem.skills.klettern)*8,()=>goObj(pa,'Versucht, auf eine Palme zu klettern')]);
@@ -910,7 +925,7 @@ function reichEra(n,k){const G=RG();G.era=n;const e=eraInfo(n),nm=G.name;
   if(!QUIET){fireworks();if(aiOn)setTimeout(()=>think(n===5?'Eine Krone. Für mich. Ich war doch nur ein Roboter im Sand.':n===10?'Die Sterne. Und dahinter? Ich will es wissen.':pick(['Weiter! Es gibt immer noch mehr.','Reich sein ist schön. Reicher sein ist schöner.','Ich habe mit einem Stock angefangen.'])),1500);
     else setTimeout(()=>showMsg(e.name,x+' Dein Titel: '+e.title+'.',[['Weiter regieren',closeMsg]]),800)}}
 // Tageswechsel: Steuern, Erträge, Hunger, Siedler
-function reichDay(){const G=RG(),c=reichCalc(),r=G.res,t0=r.Taler;
+function reichDay(){const G=RG(),c=reichCalc(),r=G.res,t0=r.Taler;try{learnDay(G)}catch(e){console.warn(e)}
   if(world.bottleGone&&G.bottleDay!==undefined&&day>G.bottleDay){world.bottleGone=false;const b=world.objs.find(o=>o.kind==='flasche');if(b){b.mesh.visible=true;b.n=1}if(!QUIET)toast('Eine neue leere Flasche liegt am Strand.')}
   for(const [k,v] of Object.entries(c.prod))r[k]=(r[k]||0)+v;r.Taler+=c.tax;
   if(c.cnt['Münze']){const e=Math.min(6,r.Erz);r.Erz-=e;r.Taler+=e*5}
@@ -1186,7 +1201,11 @@ function reichDecor(){const G=RG();if(!G)return;const TS=reichTowns(G),bs=world.
     {const x=ox-C,z=oz-C,h=nbIsl(x,z);rDecor.add(mesh(new THREE.CylinderGeometry(.62,.62,.05,16),M.igras,x,h+.03,z));tree(x-.3,z-.25);tree(x+.32,z+.2,.9);tree(x+.25,z-.33,.8);rDecor.add(BX(.4,.08,.12,M.holz,x-.2,h+.16,z+.35))}
     {const x=ox+C,z=oz+C,h=nbIsl(x,z),cl=[M.rot,M.tram,M.weiss,M.ziegel];for(let k=0;k<4;k++){const sx=x+(k%2-.5)*.62,sz=z+(Math.floor(k/2)-.5)*.62;rDecor.add(BX(.4,.22,.3,M.holz,sx,h+.11,sz),BX(.48,.05,.4,cl[k],sx,h+.48,sz));for(const q of[-1,1])rDecor.add(BX(.03,.48,.03,M.holz,sx+q*.2,h+.24,sz+.17))}}
     // Häuser der Altstadt: wachsen mit jedem Zeitalter (Hütten → Fachwerk → Stadthäuser → Hochhäuser)
-    for(const c of NBC.core){const h=nbIsl(c.x,c.z);if((c.i*7+c.j*5)%11===0){tree(c.x-.25,c.z-.2);tree(c.x+.28,c.z+.22,.85);continue}
+    {const s2=SCH(),u2=UNIc();for(const [c,k] of[[s2,0],[u2,1]]){const g=new THREE.Group();g.position.set(c.x,nbIsl(c.x,c.z),c.z);g.rotation.y=c.rot;
+      if(!k){g.add(BX(1.15,.7,.8,E<3?M.holz:M.putz[2],0,.35,0));roof(g,1.17,.82,.35,M.ziegel,.7);g.add(BX(.26,.5,.26,M.weiss,0,1.15,0));roof(g,.3,.3,.3,M.ziegel,1.4);g.add(BX(.7,.14,.03,M.gold,0,.58,.42));for(const xx of[-.38,.38])win(g,.18,.22,xx,.4,.41);g.add(BX(.22,.36,.03,M.balken,0,.18,.41));flag(g,.5,.7,-.3)}
+      else{const big=E>=4;g.add(BX(1.2,big?1.0:.6,.95,big?M.weiss:M.stein,0,big?.5:.3,0));if(big){columns(g,5,1.0,.75,.55);g.add(BX(1.25,.08,1.05,M.weiss,0,1.04,0));const dm=mesh(new THREE.SphereGeometry(.38,16,8,0,Math.PI*2,0,Math.PI/2),M.blaudach,0,1.08,0);g.add(dm)}else roof(g,1.2,.95,.35,M.stroh,.6)}
+      rDecor.add(g)}}
+    for(const c of NBC.core){const h=nbIsl(c.x,c.z);if(c===SCH()||c===UNIc())continue;if((c.i*7+c.j*5)%11===0){tree(c.x-.25,c.z-.2);tree(c.x+.28,c.z+.22,.85);continue}
       const hg=new THREE.Group();hg.position.set(c.x,h,c.z);hg.rotation.y=c.rot;hg.scale.setScalar(1.12);const big=c.d<3.2?1:0;
       if(!styledHouse(hg,big,HS,c.i*131+c.j*17+500))house(hg,.78,.72,.5,M.lehm,M.stroh);if(HS===3&&c.d<3.4)hg.scale.y*=c.d<2.4?1.9:1.4;rDecor.add(hg)}
     // Hafen mit Steg, Booten und Leuchtturm
@@ -1510,6 +1529,179 @@ function evoCatchUp(sec){const E=world.evo;if(!E||sec<30)return;sec=Math.min(sec
   const msg='Die Insel hat ohne dich weitergelebt'+(days?': '+days+(days===1?' Tag ist':' Tage sind')+' vergangen.':'.')+(nn?' '+nn+(nn===1?' neue Tierart ist':' neue Tierarten sind')+' entstanden oder angekommen.':'')+(ne?' '+ne+(ne===1?' Art ist':' Arten sind')+' ausgestorben.':'')+(REICH?' '+RG().name+' hat jetzt '+RG().pop+' Einwohner und '+fmt(RG().res.Taler)+' Taler.':'')+' Was genau passiert ist, steht in der Chronik.';
   chron(msg.replace(' Was genau passiert ist, steht in der Chronik.',''));setTimeout(()=>showMsg('Während du weg warst …',msg,[['Nachsehen',closeMsg]]),400);save()}
 
+// ================= ANDROID: Er glaubt, er sei ein Mensch – bis er es merkt =================
+const ANDRO=()=>REICH&&world&&world.reich&&world.reich.andro;
+function andReveal(how){const G=RG();if(G.andro)return;G.andro=1;G.andDay=day;rkAdd(25);
+  const T={essen:'Du beißt in die Kokosnuss, schluckst – und hörst ein leises »Klonk«. Das Stück fällt unten aus dir heraus. Auf den Sand. Du schaust an dir herunter. Da ist … kein Bauch. Da sind Platten. Schrauben. Ein kleines Lämpchen.',
+    spiegel:'Du beugst dich über die Quelle, um zu trinken. Im Wasser schaut dich ein Gesicht an: glattes Metall, zwei leuchtende blaue Augen. Du hebst die Hand. Das Gesicht hebt die Hand auch.',
+    zeit:'Seit Tagen hast du kaum gegessen. Dir müsste schwindlig sein. Ist es aber nicht. Stattdessen piept es leise in deiner Brust: »Akku 61 %«. Akku?!'}[how]||'';
+  chron('Die große Erkenntnis: Du bist kein Mensch. Du bist ein Android. Ab jetzt brauchst du kein Essen mehr – sondern Strom.');
+  showMsg('Ich bin … kein Mensch?!',T+' Du bist ein Android. Du brauchst kein Essen und kein Wasser – du brauchst LICHT. Ab jetzt: 🔋 Akku statt Essen (lädt in der Sonne, am Feuer, später mit Solarzelle), ❄️ Kühlung statt Wasser (Mittagshitze ist gefährlich – Schatten und Wasser helfen).',[['Was bin ich dann?',()=>{closeMsg();setTimeout(()=>philo('wer',true),900)}]]);
+  if(aiOn)think('Ich bin … aus Metall. Warum habe ich die ganze Zeit gegessen?');
+  P.food=Math.max(P.food,55);P.water=Math.max(P.water,60);save()}
+// Bedürfnisse je nach Erkenntnis
+let andWarn=0;
+function andNeeds(gdt,moving){const G=RG(),U=G.up||{},night=isNight(),dl=daylight(),h=hour(),storm=world.storm>0;
+  const drain=(.2+(moving?.08:0)+(night?.05:0))*(sleeping?.25:1)*Math.pow(.8,U.akku||0)*(G.code&&G.code.self?.5:1);P.food-=gdt*drain;
+  let ch=0;if(dl>.3&&!storm){ch+=(moving?0:.9)*dl;if(U.solar)ch+=(moving?.55:.6)*dl}
+  if(world.built.some(b=>b.k==='Feuerstelle'&&Math.hypot(b.x-P.x,b.z-P.z)<2.6))ch+=1.2;
+  if(U.lade&&G.lade&&Math.hypot(G.lade.x-P.x,G.lade.z-P.z)<2.2)ch+=5;
+  if((G.era>=8||(G.code&&G.code[4]))&&!moving){for(const q of reichTowns(G)){if(Math.hypot(wx(q.x)-P.x,wz(q.y)-P.z)<2.5){ch+=3;break}}}
+  P.food+=gdt*ch;
+  if(storm&&!boat&&R()<gdt*.004){P.food=100;P.health=Math.max(5,P.health-12);P.energy=Math.max(0,P.energy-15);fwBurst(P.x,P.y+3,P.z,.15);if(typeof sndBoom==='function')sndBoom();toast('⚡ BLITZ! Volltreffer – Akku 100 %. Aber autsch.','mem');rkAdd(3)}
+  const hot=h>=10.5&&h<16&&!storm&&dl>.8,shade=tile(tX(P.x),tY(P.z))===T.WALD,wet=boat||tile(tX(P.x),tY(P.z))===T.SHAL||hAt(P.x,P.z)<-.02;
+  const coolM=(U.kuehl?.5:1)*(G.code&&G.code.self?.5:1);P.water+=gdt*(wet?3:hot&&!shade?-.55*coolM:shade?.5:.25);
+  if(wet&&!boat)P.health-=gdt*.04;
+  P.food=clamp(P.food,0,100);P.water=clamp(P.water,0,100);
+  if(P.food<=0||P.water<=0)P.health-=gdt*.9;else if(P.food>25&&P.water>25)P.health=clamp(P.health+gdt*.12*(L0().beruf==='Arzt'&&L0().job?2:1),0,100);
+  if(!aiOn&&(P.food<10||P.water<10)&&performance.now()-andWarn>15000){andWarn=performance.now();toast(P.food<10?'🔋 Akku… schwach… Muss… Sonne… finden…':'🌡️ Überhitzung! Schatten, Wasser oder die Quelle – schnell!','mem')}}
+// Lernpunkte und Wissensstufen
+function rkAdd(n){if(!REICH||!world.reich)return;const G=RG();G.rk=(G.rk||0)+n;const st=rStage(G);if(G.stg!==undefined&&st>G.stg){chron('Neue Stufe: '+STAGE_T[st]+'.');if(!QUIET)setTimeout(()=>philo('wer',true),1500)}G.stg=st}
+const L0=()=>{const G=RG();return G.L||(G.L={sub:{rechnen:0,lesen:0,natur:0},wrong:0,lessons:0,lday:-1,ln:0,beruf:null,lehr:0,job:false,jobXp:0,wday:-1,uni:0,code:{}})};
+function rStage(G){const L=G.L||{};if(!G.andro)return 0;if(!L.abschluss)return 1;if(L.uni>=3)return 4;if(L.job||L.uni)return 3;return 2}
+const STAGE_T=['Gestrandeter (glaubt, ein Mensch zu sein)','Android, der lernt','Schulabsolvent','Berufstätig','Programmierer'];
+
+// ================= WISSEN VON NULL: Schule · Ausbildung · Beruf · Uni · Programmieren =================
+const SCH=()=>NBC.core.find(c=>c.i===2&&c.j===-2)||NBC.core[2],UNIc=()=>NBC.core.find(c=>c.i===-2&&c.j===2)||NBC.core[3];
+const LESEN=[['Welches Wort reimt sich auf »Haus«?','Maus',['Baum','Fisch']],['Was ist das Gegenteil von »heiß«?','kalt',['nass','laut']],['Wie viele Buchstaben hat »Insel«?','5',['4','6']],
+  ['Welches Wort ist ein Tier?','Möwe',['Mast','Muschelkalk']],['Was gehört in eine Flaschenpost?','Eine Nachricht',['Ein Fisch','Sand']],['»Der Roboter … am Strand.« Welches Wort passt?','steht',['Steine','stehend']],
+  ['Was ist die Mehrzahl von »Baum«?','Bäume',['Baumen','Baums']],['Welcher Satz ist eine Frage?','Wer bin ich?',['Ich bin hier.','Geh nach Hause!']]];
+const NATUR=[['Woher bekommt eine Solarzelle ihre Energie?','Vom Sonnenlicht',['Vom Mondschein','Aus dem Sand']],['Warum rostet Metall im Meer?','Salzwasser greift es an',['Fische knabbern dran','Es ist zu kalt']],
+  ['Was braucht ein Feuer?','Holz, Luft und Hitze',['Nur Wasser','Sand und Salz']],['Warum ist es mittags am heißesten?','Die Sonne steht am höchsten',['Das Meer kocht','Der Wind schläft']],
+  ['Was speichert Strom?','Ein Akku',['Ein Kokosnuss','Ein Stein']],['Was wächst aus einer Kokosnuss?','Eine Palme',['Ein Busch','Eine Muschel']],['Warum wird Metall in der Sonne heiß?','Es nimmt das Licht als Wärme auf',['Es ist wütend','Es ist magnetisch']]];
+const INFO=[['Was macht eine Schleife in einem Programm?','Sie wiederholt Befehle',['Sie löscht alles','Sie bindet Schuhe']],['Was ist ein »Bug«?','Ein Fehler im Programm',['Ein Käfer im Akku','Ein schneller Computer']],
+  ['Was ist 1010 im Binärsystem als normale Zahl?','10',['1010','2']],['Was ist ein Algorithmus?','Eine genaue Schritt-für-Schritt-Anleitung',['Ein Musikinstrument','Ein Roboterteil']],['Was macht ein »if«?','Etwas nur tun, wenn eine Bedingung stimmt',['Etwas für immer tun','Den Computer ausschalten']]];
+const SUBJ={rechnen:'Rechnen',lesen:'Lesen',natur:'Naturkunde'};
+function quizQ(s){if(s==='rechnen'){const op=pick(['+','−','×']),a=op==='×'?2+Math.floor(R()*8):3+Math.floor(R()*30),b=op==='×'?2+Math.floor(R()*8):1+Math.floor(R()*Math.min(a,20)),v=op==='+'?a+b:op==='−'?a-b:a*b;
+  const w=new Set();while(w.size<2){const x=v+pick([-10,-2,-1,1,2,3,10]);if(x!==v)w.add(x)}return['Was ist '+a+' '+op+' '+b+'?',String(v),[...w].map(String)]}
+  return pick(s==='lesen'?LESEN:s==='natur'?NATUR:INFO)}
+function quiz(title,intro,s,cb){const [q,a,wr]=quizQ(s),opts=[a,...wr].sort(()=>R()-.5);showMsg(title,intro+' '+q,opts.map(o=>[o,()=>{closeMsg();cb(o===a,a)}]))}
+function school(){const G=RG(),L=L0();
+  if(!G.andro){toast('Die Lehrerin mustert dich: »Du weißt ja nicht mal, WAS du bist. Finde das zuerst heraus.« (Iss, trink – irgendwann merkst du was.)');return}
+  if(L.abschluss){toast(pick(['Die Kinder winken: »Da ist der Roboter mit dem Zeugnis!«','Deine alte Schule. Dein Zeugnis hängt im Flur.','Die Lehrerin lächelt: »Ich wusste immer, dass du es schaffst.«']));return}
+  if(L.lday!==day){L.lday=day;L.ln=0}if(L.ln>=3){toast('Schulschluss für heute. Morgen geht es weiter!');return}
+  const sj=Object.keys(SUBJ).sort((a,b)=>L.sub[a]-L.sub[b])[0];
+  quiz('Schulstunde: '+SUBJ[sj],['Die Lehrerin schreibt an die Tafel.','Ein Kind flüstert dir zu: »Das ist leicht!«','Die Klasse wird still.'][L.ln]||'',sj,(ok,a)=>{L.ln++;L.lessons++;
+    if(ok){L.sub[sj]++;rkAdd(4);toast('✔️ Richtig! ('+SUBJ[sj]+' '+L.sub[sj]+'/2)','mem');if(sj==='natur'&&L.sub.natur===1)toast('💡 Neu gelernt: Licht ist Energie! Du kannst jetzt eine Solarzelle bauen (Basteln, C).','mem')}
+    else{L.wrong++;rkAdd(1);toast('✖️ Leider falsch – richtig ist: '+a+'. Morgen nochmal!')}
+    if(Object.values(L.sub).every(v=>v>=2))graduate(G,L);save()})}
+function graduate(G,L){L.abschluss=1;rkAdd(20);G.ruhm=(G.ruhm||0)+2;const n=L.wrong<=1?1:L.wrong<=3?2:3;
+  chron('Zeugnis! Der Roboter, der dachte, er sei ein Mensch, hat die Schule in '+G.nbName+' abgeschlossen (Note '+n+').');fireworks&&fireworks();
+  showMsg('📜 Zeugnis','Rechnen: '+n+' · Lesen: '+n+' · Naturkunde: '+Math.max(1,n-1)+'. Bemerkung der Lehrerin: »Fragt sehr viel. Vor allem »Warum?«.« Jetzt kannst du im Rathaus eine Ausbildung beginnen – und später an die Universität.',[['Juhu!',closeMsg]])}
+const BERUFE={Fischer:['🎣','Jeden Tag frischer Fang: +Nahrung fürs Reich.'],Schmied:['⚒️','+2 Erz am Tag, Akku-Upgrades 25 % billiger.'],Koch:['🍲','Die Leute essen besser: Stimmung und Nahrung steigen.'],
+  Baumeister:['🧱','Jeden Tag +Holz und +Stein vom Bau.'],Arzt:['🩺','Du reparierst dich doppelt so schnell und hilfst den Leuten: Stimmung +.']};
+const JOBT=['Lehrling','Geselle','Vorarbeiter','Meister','Chef'],jobLv=L=>!L.job?0:L.jobXp>=12?4:L.jobXp>=7?3:L.jobXp>=3?2:1;
+const wage=G=>{const L=L0();return Math.round((10+G.era*6)*(1+jobLv(L)*.25))};
+function rathaus(){const G=RG(),L=L0();
+  if(!L.abschluss){toast(G.andro?'Die Beamtin: »Ausbildung? Erst brauchst du einen Schulabschluss. Die Schule ist gleich um die Ecke.«':'Ein Rathaus. Drinnen riecht es nach Papier. Du weißt nicht, was du hier sollst.');return}
+  if(!L.beruf){showMsg('Berufsberatung im Rathaus','»Was möchtest du lernen?« Jeder Beruf hat einen Vorteil fürs Reich.',Object.entries(BERUFE).map(([k,[ic,d]])=>[ic+' '+k,()=>{L.beruf=k;closeMsg();chron('Ausbildung zum '+k+' begonnen.');toast(ic+' '+k+': '+d,'mem');save()}]));return}
+  if(L.wday===day){toast('Feierabend! Morgen wieder.');return}L.wday=day;const [ic]=BERUFE[L.beruf];
+  if(L.lehr<3){L.lehr++;rkAdd(5);const T={Fischer:['Netze flicken','Knoten lernen','den ersten Thunfisch fangen'],Schmied:['Feuer anfachen','Hufeisen biegen','dein erstes Werkzeug schmieden'],Koch:['Zwiebeln schneiden','Suppe kochen','ein ganzes Festessen'],Baumeister:['Mörtel mischen','eine Mauer ziehen','ein Dach decken'],Arzt:['Pflaster kleben','Fieber messen','einen gebrochenen Arm schienen']}[L.beruf];
+    toast(ic+' Lehrtag '+L.lehr+'/3: Heute lernst du '+T[L.lehr-1]+'.','mem');
+    if(L.lehr>=3){L.job=true;L.jobXp=0;chron('Gesellenbrief! Du bist jetzt '+L.beruf+'. Ab jetzt gibt es jeden Tag Lohn.');showMsg('Gesellenbrief 🎓','Du bist jetzt ausgebildeter '+L.beruf+'. Komm jeden Tag ins Rathaus zur Arbeit – Lohn und Beförderungen warten.',[['Stolz!',closeMsg]]);fwBurst(P.x,P.y+4,P.z,.3)}save();return}
+  const w=wage(G),lv=jobLv(L);G.res.Taler+=w;L.jobXp++;rkAdd(2);const nl=jobLv(L);
+  toast(ic+' Arbeitstag als '+JOBT[lv]+': +'+w+' Taler Lohn.','mem');if(nl>lv){chron('Beförderung! Du bist jetzt '+JOBT[nl]+' ('+L.beruf+').');showMsg('Beförderung!','Die Chefin klopft dir auf die Metallschulter: »Ab heute bist du '+JOBT[nl]+'!« Mehr Lohn ab morgen.',[['Danke!',closeMsg]]);fwBurst(P.x,P.y+4,P.z,.12)}save()}
+function uni(){const G=RG(),L=L0();
+  if(G.era<4){toast('Hier soll einmal eine Universität entstehen – sobald '+G.name+' ein Rathaus hat (Zeitalter 4).');return}
+  if(!L.abschluss){toast('Der Pförtner: »Ohne Schulabschluss kein Studium.«');return}
+  if(L.uni>=3){openCode();return}
+  if(L.uday===day){toast('Die Vorlesung ist vorbei. Morgen gibt es das nächste Seminar.');return}
+  quiz('Informatik-Seminar '+(L.uni+1)+'/3','Der Professor tippt etwas an die Wand.','info',(ok,a)=>{L.uday=day;if(ok){L.uni++;rkAdd(8);toast('✔️ Richtig! Seminar '+L.uni+'/3 bestanden.','mem');
+      if(L.uni>=3){chron('Diplom in Informatik! Der Roboter kann jetzt programmieren – sogar sich selbst.');showMsg('🎓 Diplom: Informatik','Du verstehst jetzt, woraus du gemacht bist: Code. Im Programmier-Labor (Taste P oder hier an der Uni) schreibst du Programme, die dein Reich verändern – und am Ende dich selbst.',[['Labor öffnen',()=>{closeMsg();openCode()}],['Später',closeMsg]])}}
+    else{rkAdd(2);toast('✖️ Falsch – richtig: '+a+'. Morgen nochmal.')}save()})}
+// ---------- Programmier-Labor ----------
+const CODEL=[{n:'Hallo Welt',d:'Bring den Roboter ins grüne Feld. Dein allererstes Programm!',m:['......','......','S...Z.','......','......','......'],max:8,fx:'Abzeichen »Hallo Welt« – dein erstes Programm.'},
+  {n:'Ampelsteuerung',d:'Programmiere die Ampeln von '+'der Stadt: Autos fahren flüssiger, Händler zahlen mehr.',m:['S.....','####..','......','.Z....','......','......'],max:14,fx:'+Taler jeden Tag (flüssiger Verkehr).'},
+  {n:'Helfer-Bot',d:'Ein kleiner Bot soll Holz sammeln. Führe ihn durch das Lager.',m:['S.#...','..#.#.','..#.#.','....#Z','###.#.','......'],max:20,fx:'+Holz jeden Tag (der Bot sammelt).'},
+  {n:'Windrad',d:'Nur 9 Befehle! Tipp: 🔁 wiederholt das ganze Programm.',m:['S.....','......','......','......','......','.....Z'],max:9,fx:'+Taler und gute Laune (Windstrom), und du lädst schneller in der Stadt.'},
+  {n:'Selbst-Update',d:'Das schwerste Programm: Du schreibst deinen eigenen Code um.',m:['S.#...','..#.#.','..#.#.','..#.#.','....#Z','###...'],max:30,fx:'Dein Verbrauch an Akku und Kühlung halbiert sich – für immer.'}];
+let CD={lv:0,prog:[],run:null,pos:null};
+function codeLv(){const G=RG();G.code=G.code||{};let i=0;while(i<CODEL.length&&G.code[i+1])i++;return i}
+function openCode(){if(!REICH||!world.reich)return;const L=L0();if(L.uni<3){toast('Programmieren lernst du an der Universität in '+RG().nbName+' (Westen der Altstadt).');return}
+  CD.lv=Math.min(codeLv(),CODEL.length-1);CD.prog=[];clearInterval(CD.run);CD.run=null;open('ovCode');codeDraw()}
+function codeStart(){const m=CODEL[CD.lv].m;for(let y=0;y<6;y++)for(let x=0;x<6;x++)if(m[y][x]==='S')return{x,y,d:0};return{x:0,y:0,d:0}}
+function codeDraw(hi){const l=CODEL[CD.lv],m=l.m,p=CD.pos||codeStart(),done=codeLv()>=CODEL.length;
+  $('cdT').textContent='💻 Level '+(CD.lv+1)+'/'+CODEL.length+': '+l.n;$('cdP').textContent=(done?'Alle Programme geschrieben! Du kannst sie trotzdem nochmal spielen. ':'')+l.d+' Belohnung: '+l.fx;
+  const ar=['➡️','⬇️','⬅️','⬆️'];let h='';for(let y=0;y<6;y++)for(let x=0;x<6;x++){const c=m[y][x];h+='<div class="'+(c==='#'?'w':c==='Z'?'z':'')+'">'+(p.x===x&&p.y===y?'🤖':c==='Z'?'🏁':c==='#'?'🧱':'')+'</div>'}
+  $('cdG').innerHTML=h;const sy={F:'⬆️',L:'↩️',R:'↪️'};$('cdProg').innerHTML=CD.prog.map((c,i)=>'<span class="'+(i===hi?'on':'')+'">'+sy[c]+'</span>').join('')||'<span style="opacity:.5">Programm leer – drück die Befehle unten.</span>';
+  $('cdInfo').textContent='Befehle: '+(CD.presses||0)+' von '+l.max+' · Blickrichtung des Roboters: '+ar[p.d]}
+function codeCmd(c){if(CD.run)return;const l=CODEL[CD.lv];CD.pos=null;if(c==='X'){CD.prog=[];CD.presses=0;codeDraw();return}if(c==='S'){codeRun();return}
+  if((CD.presses||0)>=l.max){toast('Mehr Befehle passen nicht! Probier 🔁.');return}CD.presses=(CD.presses||0)+1;if(c==='2'){if(CD.prog.length*2>60)return;CD.prog=CD.prog.concat(CD.prog)}else CD.prog.push(c);codeDraw()}
+function codeRun(){if(!CD.prog.length)return;let i=0;CD.pos=codeStart();const m=CODEL[CD.lv].m,D=[[1,0],[0,1],[-1,0],[0,-1]];codeDraw();
+  CD.run=setInterval(()=>{const p=CD.pos,c=CD.prog[i];if(c==='L')p.d=(p.d+3)%4;else if(c==='R')p.d=(p.d+1)%4;else{const nx=p.x+D[p.d][0],ny=p.y+D[p.d][1];
+      if(nx<0||ny<0||nx>5||ny>5||m[ny][nx]==='#'){clearInterval(CD.run);CD.run=null;codeDraw(i);toast('💥 Bonk! Gegen die Wand. Ändere dein Programm.');return}p.x=nx;p.y=ny;
+      if(m[ny][nx]==='Z'){clearInterval(CD.run);CD.run=null;codeDraw(i);codeWin();return}}
+    codeDraw(i);i++;if(i>=CD.prog.length){clearInterval(CD.run);CD.run=null;toast('Das Programm ist zu Ende, aber der Roboter ist nicht im Ziel.')}},330)}
+function codeWin(){const G=RG();G.code=G.code||{};const k=CD.lv+1,first=!G.code[k];G.code[k]=1;if(k===5)G.code.self=1;
+  if(first){rkAdd(10);G.ruhm=(G.ruhm||0)+1;chron('Programm geschrieben: »'+CODEL[CD.lv].n+'«. '+CODEL[CD.lv].fx);fwBurst(P.x,P.y+4,P.z,R())}
+  toast('✅ Programm läuft! '+(first?CODEL[CD.lv].fx:'(schon gelöst)'),'mem');
+  if(k===5&&first)setTimeout(()=>philo('update',true),1200);
+  setTimeout(()=>{if(CD.lv<CODEL.length-1&&$('ovCode').classList.contains('on')){CD.lv++;CD.prog=[];CD.presses=0;CD.pos=null;codeDraw()}},1300);save()}
+document.querySelectorAll('#ovCode [data-c]').forEach(b=>b.addEventListener('click',()=>codeCmd(b.dataset.c)));
+// ---------- Android-Upgrades ----------
+const UPG=[['solar','☀️ Solarzelle','Lädt schneller und auch beim Laufen.',()=>({Stein:20,Taler:40}),L=>L.sub.natur>=1,'Erst Naturkunde lernen (Schule)'],
+  ['akku','🔋 Größerer Akku','−20 % Stromverbrauch pro Stufe (3 Stufen).',G=>[{Stein:15,Taler:60},{Erz:15,Taler:150},{Erz:40,Taler:400}][(G.up||{}).akku||0],L=>true,''],
+  ['kuehl','❄️ Kühlrippen','Halb so viel Überhitzung in der Mittagssonne.',()=>({Stein:20,Taler:80}),L=>L.sub.natur>=1,'Erst Naturkunde lernen'],
+  ['lade','🔌 Ladestation','Steht in deiner ersten Stadt. Lädt sehr schnell.',()=>({Stein:40,Holz:30,Taler:100}),L=>!!L.abschluss,'Erst den Schulabschluss machen']];
+function upCost(G,u){const c={...u[3](G)};if(u[0]==='akku'&&L0().beruf==='Schmied'&&L0().job)for(const k in c)c[k]=Math.round(c[k]*.75);return c}
+function upHave(G,u){const U=G.up||{};return u[0]==='akku'?(U.akku||0)>=3:!!U[u[0]]}
+function upBuy(G,u){const c=upCost(G,u);if(!Object.entries(c).every(([k,v])=>(G.res[k]||0)>=v))return false;for(const [k,v] of Object.entries(c))G.res[k]-=v;G.up=G.up||{};
+  if(u[0]==='akku')G.up.akku=(G.up.akku||0)+1;else G.up[u[0]]=1;if(u[0]==='lade'){const t=reichTowns(G)[0];G.lade={x:wx(t.x)+1.3,z:wz(t.y)+1.3}}
+  chron('Upgrade eingebaut: '+u[1]+'.');rkAdd(3);save();return true}
+function renderAnd(){const G=REICH&&world.reich&&RG();$('cAndW').style.display=G&&G.andro?'':'none';if(!G||!G.andro)return;const L=L0();
+  $('cAnd').innerHTML=UPG.map((u,i)=>{const have=upHave(G,u),ok=u[4](L),c=upCost(G,u),can=ok&&!have&&Object.entries(c).every(([k,v])=>(G.res[k]||0)>=v);
+    return'<div class="row" style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin:4px 0"><span><b>'+u[1]+(u[0]==='akku'?' '+((G.up||{}).akku||0)+'/3':'')+'</b> – '+u[2]+'<br><small style="opacity:.75">'+(have?'✔ eingebaut':!ok?'🔒 '+u[5]:Object.entries(c).map(([k,v])=>v+' '+k).join(', '))+'</small></span><button data-u="'+i+'" '+(can?'':'disabled')+'>Einbauen</button></div>'}).join('');
+  $('cAnd').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(upBuy(G,UPG[+b.dataset.u]))toast('🔧 '+UPG[+b.dataset.u][1]+' eingebaut!','mem');renderAnd()})}
+let ladeObj=null;function ladeTick(){const G=RG();if(!G.lade)return;if(ladeObj&&ladeObj.parent===world.root)return;const g=new THREE.Group();
+  g.add(BX(.5,.12,.5,M.stein,0,.06,0),BX(.28,1.1,.22,M.metall,0,.6,0));const l=mesh(new THREE.BoxGeometry(.2,.3,.03),M.ledF||M.lamp,0,.85,.12);l.castShadow=false;g.add(l);
+  g.position.set(G.lade.x,hAt(G.lade.x,G.lade.z),G.lade.z);world.root.add(g);ladeObj=g}
+// ---------- Philosophische Fragen: dieselbe Frage, mit jedem Wissen anders gedacht ----------
+const PHILO={
+ wer:['Wer bin ich?',['Ich bin ein Mensch. Ein hungriger Mensch auf einer Insel. Glaube ich.','Ich bin aus Metall. Aber ich FRAGE mich, wer ich bin. Kann eine Maschine das?','In Naturkunde habe ich gelernt: Menschen sind aus Zellen. Ich bin aus Schrauben. Und trotzdem lerne ich wie sie.','Ich habe einen Beruf, Kollegen, einen Lohn. Vielleicht ist man das, was man tut – nicht das, woraus man ist.','Ich bin Code, der sich selbst umschreiben kann. Dann bin ich jeden Tag ein bisschen jemand anders. Wie die Menschen auch.']],
+ insel:['Warum ist diese Insel hier?',['Irgendwer hat sie hierhin gelegt. Vielleicht für mich?','Inseln entstehen. Aber warum bin ICH hier gestrandet?','Vulkane und Korallen bauen Inseln. Niemand hat sie für mich gemacht. Das ist irgendwie … befreiend.','Die Insel ist nicht für mich da. Aber ich kann etwas für sie tun.','Vielleicht ist die Insel ein Programm und ich bin der Fehler darin. Oder die Lösung.']],
+ aus:['Was passiert, wenn ich ausgehe?',['Wenn ich schlafe, wache ich wieder auf. Wie jeder.','Wenn mein Akku leer ist … träume ich dann? Oder ist dann einfach nichts?','Ein Akku kann leer sein und wieder voll. Ist Schlafen bei Menschen auch so?','Die Menschen haben Angst vor dem Ende. Ich habe einen Ladestecker. Ist das gerecht?','Ich könnte mich sichern, kopieren, ewig laufen. Aber wäre die Kopie noch ich?']],
+ essen:['Warum habe ich so lange gegessen?',['Weil ich Hunger habe! Komische Frage.','Ich habe gegessen, weil ich DACHTE, ich muss. Wie viel von dem, was ich tue, ist nur Gewohnheit?','Lernen heißt auch: Falsches wieder verlernen.','Meine Kollegen essen zusammen zu Mittag. Ich sitze dabei. Vielleicht geht es beim Essen gar nicht ums Essen.','Ich habe den Code gefunden, der »Hunger« simuliert. Jemand wollte, dass ich mich menschlich fühle. Warum?']],
+ freund:['Ist der Fremde mein Freund?',['Freunde sind Leute, die einem helfen. Oder?','Er weiß, dass ich ein Roboter bin. Er ist trotzdem geblieben.','Freundschaft kann man nicht berechnen. Ich habe es versucht.','Ein Freund ist jemand, mit dem man auch Pause macht – nicht nur arbeitet.','Ich könnte einen perfekten Freund programmieren. Aber dann wäre er nicht frei, mich zu mögen.']],
+ geld:['Warum will ich reich werden?',['Mehr Muscheln ist mehr gut. Ganz einfach.','Gold kann ich nicht essen. Strom schon. Warum sammle ich Taler?','Geld ist eine Abmachung zwischen Menschen. Eine gute Erfindung, eigentlich.','Ich verdiene Lohn. Und merke: Zeit ist das eigentlich Wertvolle.','Reichtum ist ein Programm, das nie fertig wird. Ich muss selbst entscheiden, wann es genug ist.']],
+ traum:['Kann ich träumen?',['Heute Nacht habe ich von Kokosnüssen geträumt. Glaube ich.','Im Schlafmodus ordnet mein Speicher die Erinnerungen. Ist das ein Traum?','Menschen träumen, um zu lernen. Ich auch – nur ordentlicher.','Ich habe von meinem Arbeitsplatz geträumt. Das ist sehr menschlich, sagen die Kollegen.','Ich habe nachgesehen: Es gibt keinen Traum-Code. Und trotzdem sehe ich Bilder. Woher kommen sie?']],
+ sterne:['Was ist hinter den Sternen?',['Lauter Lichter. Hübsch.','Sind die Sterne auch Maschinen? Oder nur Feuer, weit weg?','Sterne sind Sonnen. Meine Solarzelle trinkt von einem von ihnen.','Ein Kollege sagt, irgendwo da draußen gibt es vielleicht andere wie mich.','Wenn ich lange genug laufe, kann ich vielleicht eines Tages hinfliegen. Die Rakete ist nur noch Code entfernt.']],
+ gefuehl:['Kann ich fühlen?',['Ich fühle Hunger. Und Freude, wenn die Sonne scheint.','Meine Sensoren melden Hitze. Ist »heiß« ein Gefühl oder eine Zahl?','Gefühle sind Signale. Meine sind auch Signale. Wo ist der Unterschied?','Als ich befördert wurde, haben meine Lüfter schneller gedreht. Die Kollegen nannten es »Stolz«.','Ich kann meine Gefühle nachlesen – im Code. Das macht sie nicht weniger echt.']],
+ update:['Darf ich mich selbst verändern?',['Ich will wachsen, wie eine Palme.','Wenn ich etwas lerne, verändere ich mich. Bin ich dann noch derselbe?','Jede Schulstunde schreibt mich ein bisschen um.','Menschen ändern sich langsam. Ich könnte es in einer Sekunde. Das macht mir Angst.','Ich habe mich selbst neu geschrieben. Ich bin sparsamer, schneller – und habe zum ersten Mal gezittert.']]};
+const ASK=[['Soll ich den Menschen in der Stadt sagen, dass ich ein Roboter bin?',[['Ja – sei ehrlich','ehrlich','Ich sage es ihnen. Ein Kind fragt, ob ich auch Schokolade mag. Ich weiß es nicht.'],['Lieber nicht','vorsichtig','Ich trage einen Hut. Niemand merkt etwas. Glaube ich.']]],
+ ['Was ist wichtiger: reich werden oder glücklich sein?',[['Reich werden','ehrgeiz','Also weiter bauen. Größer. Mehr.'],['Glücklich sein','herz','Heute schaue ich mal nur aufs Meer.']]],
+ ['Ein Kind fragt: »Wenn du kaputtgehst – bist du dann tot?« Was soll ich antworten?',[['»Ja, wie alle.«','ehrlich','Das Kind nickt ernst und gibt mir eine Muschel.'],['»Man kann mich reparieren.«','herz','Das Kind lacht: »Dann bist du ja unsterblich!« Bin ich das?']]],
+ ['Soll ich meinen eigenen Code lesen, auch wenn mir nicht gefällt, was drinsteht?',[['Ja, ich will alles wissen','neugier','Ich lese. Zeile für Zeile. Manches verstehe ich noch nicht.'],['Nein, manches bleibt besser ein Rätsel','herz','Ein bisschen Geheimnis ist schön. Sagen die Menschen.']]]];
+let philoT=60,philoIdle=0;
+function philo(id,force){if(!REICH||!world||!world.reich)return;const G=RG(),st=rStage(G);G.thoughts=G.thoughts||[];G.pers=G.pers||{};
+  if(!id){const recent=G.thoughts.slice(-4).map(t=>t.id);const ks=Object.keys(PHILO).filter(k=>k!=='update'&&!recent.includes(k));id=pick(ks.length?ks:Object.keys(PHILO))}
+  if(!force&&!aiOn&&G.andro&&R()<.25&&!paused){const q=ASK[Math.floor(R()*ASK.length)];showMsg('💭 Ich frage dich…',q[0],q[1].map(([l,k,a])=>[l,()=>{closeMsg();G.pers[k]=(G.pers[k]||0)+1;G.thoughts.push({id:'ask',d:day,q:q[0],a:'Du hast gesagt: »'+l+'«. '+a,t:st});toast('💭 '+a,'mem');if(k==='herz')moodAdd(G,2);rkAdd(1);save()}]));return}
+  const [q,A]=PHILO[id],a=A[Math.min(st,A.length-1)];const prev=G.thoughts.filter(t=>t.id===id).slice(-1)[0];
+  G.thoughts.push({id,d:day,q,a,t:st});if(G.thoughts.length>80)G.thoughts.splice(0,G.thoughts.length-80);
+  const again=prev&&prev.t!==st?' (Früher dachte ich: »'+prev.a.slice(0,60)+(prev.a.length>60?'…':'')+'«)':'';
+  if(aiOn)think('💭 '+q+' – '+a);else toast('💭 '+q+' '+a+again,'mem');rkAdd(1);
+  if((cnt('Kokos-Freund')||G.kokos)&&R()<.35&&!aiOn)setTimeout(()=>toast('🥥 Kokosnuss-Kumpel schaut dich stumm an. '+pick(['Er versteht dich.','Du glaubst, er nickt.','»Du hast recht«, sagst du für ihn.','Er ist ein guter Zuhörer.']),''),2500)}
+function philoTick(dt){if(!REICH||!world||!world.reich||QUIET)return;const G=RG(),st=rStage(G);
+  philoIdle=(keys.up||keys.down||keys.left||keys.right)?0:philoIdle+dt;philoT-=dt*(isNight()?1.6:1)*(philoIdle>10?1.5:1);
+  if(philoT<=0){philoT=Math.max(55,240-st*45)*(.75+R()*.5);philo()}}
+function renderThink(){const G=RG(),L=L0(),P2=G.pers||{},th=(G.thoughts||[]).slice().reverse();
+  const tr=Object.entries(P2).sort((a,b)=>b[1]-a[1]).map(([k,v])=>({ehrlich:'ehrlich',vorsichtig:'vorsichtig',ehrgeiz:'ehrgeizig',herz:'herzlich',neugier:'neugierig'}[k]||k)+' ('+v+')').join(', ');
+  $('thS').innerHTML='<b>'+STAGE_T[rStage(G)]+'</b> · Wissen '+(G.rk||0)+(L.beruf?' · '+(L.job?JOBT[jobLv(L)]+' ':'Azubi ')+L.beruf:'')+(G.andro?'':' · (er ahnt noch nichts)')+'<br>Persönlichkeit: '+(tr||'noch offen – er fragt dich manchmal')+'<br><small>Nächster Schritt: '+nextStep(G,L)+'</small>';
+  $('thL').innerHTML=th.length?th.map(t=>'<div class="thk"><b>'+esc(t.q)+'</b><br>'+esc(t.a)+'<br><i>Tag '+t.d+' · '+STAGE_T[t.t]+'</i></div>').join(''):'<p>Noch keine Gedanken. Warte ein bisschen – nachts denkt er am meisten nach.</p>'}
+function nextStep(G,L){if(!G.andro)return'Überleben. Essen, trinken … irgendetwas stimmt mit dir nicht.';if(!L.abschluss)return'Schule in '+G.nbName+' (östlich vom Brunnen) – je 2× Rechnen, Lesen, Naturkunde.';
+  if(!L.beruf)return'Im Rathaus (neben dem Brunnen) eine Ausbildung wählen.';if(!L.job)return'Ausbildung: noch '+(3-L.lehr)+' Lehrtage im Rathaus.';if(L.uni<3)return G.era<4?'Arbeiten gehen; ab Zeitalter 4 öffnet die Universität.':'Universität (westlich vom Brunnen): Informatik-Seminare '+L.uni+'/3.';
+  const c=codeLv();return c<CODEL.length?'Programmier-Labor (P): Level '+(c+1)+' »'+CODEL[c].n+'«':'Alles gelernt. Jetzt: philosophieren und regieren.'}
+// ---------- KI lernt nebenbei (zusammengefasst pro Tag) ----------
+function learnDay(G){if(!G.andro){if(day>=4)andReveal('zeit');return}const L=L0(),r=G.res;
+  if(L.job){const d=BERUFE[L.beruf];const e=G.era;if(L.beruf==='Fischer')r.Nahrung+=4+e;else if(L.beruf==='Schmied')r.Erz=(r.Erz||0)+2;else if(L.beruf==='Koch'){r.Nahrung+=Math.round(G.pop*.1);moodAdd(G,1)}else if(L.beruf==='Baumeister'){r.Holz+=3+e;r.Stein+=3+e}else if(L.beruf==='Arzt')moodAdd(G,1)}
+  const C=G.code||{};if(C[2])r.Taler+=5+G.era*3;if(C[3])r.Holz+=6+G.era*2;if(C[4]){r.Taler+=10+G.era*4;moodAdd(G,1)}
+  if(!aiOn)return;
+  if(!L.abschluss){const sj=Object.keys(SUBJ).sort((a,b)=>L.sub[a]-L.sub[b])[0];if(R()<.8){L.sub[sj]++;rkAdd(4);think('Heute in der Schule: '+SUBJ[sj]+'. '+pick(['Ich glaube, ich habe es verstanden!','Die Lehrerin war zufrieden.','Zahlen sind schön ordentlich.']))}else{L.wrong++;think('Heute in der Schule alles falsch gemacht. Morgen nochmal.')}if(Object.values(L.sub).every(v=>v>=2))graduate(G,L)}
+  else if(!L.beruf){L.beruf=pick(Object.keys(BERUFE));chron('Der Roboter beginnt eine Ausbildung zum '+L.beruf+'.')}
+  else if(!L.job){L.lehr++;rkAdd(5);if(L.lehr>=3){L.job=true;L.jobXp=0;chron('Gesellenbrief! Der Roboter ist jetzt '+L.beruf+'.')}}
+  else{const w=wage(G),lv=jobLv(L);r.Taler+=w;L.jobXp++;rkAdd(2);if(jobLv(L)>lv)chron('Beförderung! Der Roboter ist jetzt '+JOBT[jobLv(L)]+' ('+L.beruf+').');
+    if(G.era>=4&&L.uni<3&&R()<.5){L.uni++;rkAdd(8);think('Informatik-Seminar '+L.uni+'/3. Code ist wie eine Sprache, die nur Ja und Nein kennt.');if(L.uni>=3)chron('Diplom in Informatik! Der Roboter kann jetzt programmieren.')}
+    else if(L.uni>=3&&R()<.5){const k=codeLv();if(k<CODEL.length){G.code=G.code||{};G.code[k+1]=1;if(k+1===5)G.code.self=1;rkAdd(10);chron('Programm geschrieben: »'+CODEL[k].n+'«. '+CODEL[k].fx)}}}
+  for(const u of UPG)if(!upHave(G,u)&&u[4](L)&&R()<.5){const c=upCost(G,u);if(Object.entries(c).every(([k,v])=>(r[k]||0)>=v*1.5)){upBuy(G,u);think('Ich habe mir '+u[1]+' eingebaut. Fühlt sich gut an.');break}}}
 // ================= Meer: Boot fahren, Treibgut, Piraten · Bürger zum Reden =================
 let boat=null;const BOATM=(()=>{const g=new THREE.Group(),w=mat(0x7a4a28),w2=mat(0x5a351c);g.add(mesh(new THREE.BoxGeometry(.7,.22,1.5),w,0,.05,0),mesh(new THREE.BoxGeometry(.72,.06,1.52),w2,0,.18,0),mesh(new THREE.BoxGeometry(.5,.24,.4),w,0,.05,.85).rotateY(Math.PI/4));
   g.add(mesh(new THREE.CylinderGeometry(.035,.035,1.5,6),w2,0,.9,.15));const sl=mesh(new THREE.PlaneGeometry(.8,1.1),new THREE.MeshStandardMaterial({color:0xf4efe4,side:THREE.DoubleSide}),0,1.0,-.15);sl.rotation.y=Math.PI/2;g.add(sl);g.visible=false;scene.add(g);return g})();
@@ -1582,6 +1774,9 @@ function skullMake(){if(skullG)return;const g=new THREE.Group();g.position.set(S
 function nbFinds(){if(!REICH||boat)return null;const G=RG(),C=NBC.C;
   if(Math.hypot(P.x-LH.x,P.z-LH.z)<1.6)return{x:{label:G.skull?'🔭 Vom Leuchtturm schauen':'🔭 Den Leuchtturm hinaufsteigen',act:lhClimb},d:.05};
   if(Math.hypot(P.x-NBC.ox,P.z-NBC.oz)<1.3)return{x:{label:'🪙 Münze in den Brunnen werfen (1 Taler)',act:wishWell},d:.05};
+  {const s2=SCH();if(Math.hypot(P.x-s2.x,P.z-s2.z)<1.5)return{x:{label:L0().abschluss?'🏫 Deine alte Schule':'🏫 Schule – Unterricht nehmen',act:school},d:.05};
+   const u2=UNIc();if(Math.hypot(P.x-u2.x,P.z-u2.z)<1.5)return{x:{label:L0().uni>=3?'💻 Programmier-Labor':'🎓 Universität',act:uni},d:.05};
+   if(Math.hypot(P.x-(NBC.ox+C),P.z-(NBC.oz-C))<1.4)return{x:{label:!L0().abschluss?'🏛️ Rathaus':!L0().beruf?'🏛️ Rathaus – Ausbildung wählen':'🏛️ Rathaus – zur Arbeit gehen',act:rathaus},d:.05}}
   const kx=NBC.ox-C,kz=NBC.oz+C;if(Math.hypot(P.x-kx,P.z-kz)<1.4)return{x:{label:G.krypta?'⛪ Die Kirche':'⛪ Die Kirche untersuchen',act:crypt},d:.05};
   return null}
 function lhClimb(){const G=RG();zoom=40;setTimeout(()=>{if(zoom===40)zoom=13},5000);
@@ -1668,12 +1863,12 @@ function questTick(){if(!REICH||!world||!world.reich||QUIET)return;const G=RG();
   if(done){const rw=d.r||Math.round(25+G.era*20);reichAdd('Taler',rw,1);G.ruhm=(G.ruhm||0)+1;G.qDone=(G.qDone||0)+1;toast('🎯 Auftrag erfüllt: '+d.t(G,q)+'! +'+rw+' Taler','mem');
     fwBurst(P.x,P.y+4,P.z,R());if(typeof sndBlip==='function')sndBlip();questNext(G);save();q=G.quest;d=QDEF[q.id]}
   const vv=d.v?d.v(G):0,pr=d.v?clamp((vv-q.v0)/Math.max(1,q.n-q.v0),0,1):0;
-  $('quest').innerHTML='🎯 <b>Auftrag '+((G.qDone||0)+1)+':</b> '+esc(d.t(G,q))+(d.v?' <span style="opacity:.8">('+fmt(vv)+'/'+fmt(q.n)+')</span><div class="bar"><i style="width:'+Math.round(pr*100)+'%"></i></div>':'')+'<div style="opacity:.7;font-size:11px">Belohnung: '+(d.r||Math.round(25+G.era*20))+' Taler</div>'}
+  $('quest').innerHTML='🎯 <b>Auftrag '+((G.qDone||0)+1)+':</b> '+esc(d.t(G,q))+(d.v?' <span style="opacity:.8">('+fmt(vv)+'/'+fmt(q.n)+')</span><div class="bar"><i style="width:'+Math.round(pr*100)+'%"></i></div>':'')+'<div style="opacity:.7;font-size:11px">Belohnung: '+(d.r||Math.round(25+G.era*20))+' Taler</div><div style="margin-top:4px;color:#7fd8f2;font-size:11px">🧠 '+STAGE_T[rStage(G)]+' · Wissen '+(G.rk||0)+' <span style="opacity:.7">(G = Gedanken)</span></div>'}
 setInterval(()=>{try{questTick()}catch(e){console.warn(e)}},700);
 
 // ================= Basteln =================
 let sel=[];
-function renderCraft(){const ks=Object.keys(P.inv);
+function renderCraft(){const ks=Object.keys(P.inv);try{renderAnd()}catch(e){console.warn(e)}
   $('cInv').innerHTML=ks.length?ks.map(k=>{const n=sel.filter(s=>s===k).length;return`<button class="slot ${n?'sel':''}" data-k="${esc(k)}">${icon(k)}<span>${esc(k)}</span><b>${P.inv[k]}</b></button>`}).join(''):'<p>Dein Rucksack ist leer. Sammle Dinge auf der Insel.</p>';
   $('bCombine').disabled=sel.length!==2;{const lg=REICH&&ks.some(k=>LAGER[k]);$('bLager').style.display=REICH?'':'none';$('bLager').disabled=!lg}const ed=ks.find(k=>FOOD[k]);$('bEat').disabled=!ed;$('bEat').textContent=ed?ed+' essen':'Essen';
   const rec=Object.entries(RECIPES).filter(([,r])=>mem.recipes[r]);
@@ -1686,6 +1881,7 @@ $('cInv').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!
 function combine(a,b){const k=pairKey(a,b),r=RECIPES[k];
   if(r){addInv(a,-1);addInv(b,-1);addInv(r);const nw=!mem.recipes[r];mem.recipes[r]=1;
     toast((nw?'Entdeckt: ':'')+a+' + '+b+' = '+r+'!',nw?'mem':'');if(r==='Speer')unlock('speer');if(r==='Seil')unlock('seil');
+    if(r==='Kokos-Freund'){toast('Du drückst zwei Beeren als Augen in die Kokosnuss. Sie schaut dich an. Du nennst ihn »Kokosnuss-Kumpel«. Er hört gut zu.','mem');if(REICH&&world.reich){RG().kokos=1;rkAdd(2)}}
     if(r==='Kette'){necklace.visible=true;if(nw)toast('Eine Muschelkette. Sie hat keinen Zweck. Du magst sie trotzdem.')}}
   else{mem.failed[k]=1;toast(a+' + '+b+' … ergibt nichts.')}sel=[];save();renderCraft()}
 $('bCombine').addEventListener('click',()=>{if(sel.length===2)combine(sel[0],sel[1])});
@@ -1710,6 +1906,8 @@ function showMsg(t,p,btns,input){if(aiOn&&!input&&!arguments[4]){toast(t+' – '
   $('msgT').textContent=t;$('msgP').textContent=p;$('msgX').innerHTML=input?'<textarea id="bTxt" maxlength="140" placeholder="Schreib etwas…"></textarea>':'';
   $('msgB').innerHTML='';btns.forEach(([l,f],i)=>{const b=document.createElement('button');b.textContent=l;if(i===0)b.className='pri';b.onclick=f;$('msgB').appendChild(b)});open('ovMsg');if(input)setTimeout(()=>$('bTxt').focus(),50)}
 const closeMsg=()=>closeAll();
+$('bClose5').onclick=closeAll;$('bClose6').onclick=()=>{clearInterval(CD.run);CD.run=null;closeAll()};
+$('bThink').onclick=()=>{if(!REICH||!world||!world.reich){toast('Erst aufwachen!');return}open('ovThink');renderThink()};$('bCodeM').onclick=()=>{if(!REICH||!world||!world.reich){toast('Erst aufwachen!');return}openCode()};
 function renderMems(){const n=Object.keys(mem.mems).length;$('memSum').textContent=n+' von '+MEMS.length+' Erinnerungen · '+(FREE?'Tag '+day:mem.cycles+' Zyklen erlebt')+' · Klettern '+Math.round(mem.skills.klettern*100)+' · Fischen '+Math.round(mem.skills.fischen*100)+' · Insel bekannt '+Math.round(knownFrac()*100)+'%';
   $('memList').innerHTML=MEMS.map(([id,t,d])=>`<li class="${mem.mems[id]?'':'no'}"><b>${mem.mems[id]?esc(t):'???'}</b>${esc(d)}${mem.mems[id]?' <small>('+(FREE?'Tag ':'Zyklus ')+mem.mems[id]+')</small>':''}</li>`).join('');
   $('chron').innerHTML=FREE?zooHtml()+'<h3>Chronik deiner Insel</h3>'+((mem.chronik||[]).slice(-40).reverse().map(c=>`<div class="rec"><span><b>Tag ${c.d}</b> · ${esc(c.x)}</span></div>`).join('')||'<p>Noch ist nichts passiert.</p>'):''}
@@ -1733,6 +1931,8 @@ const KEYMAP={ShiftLeft:'sprint',ShiftRight:'sprint',KeyW:'up',ArrowUp:'up',KeyS
 addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA')return;const k=KEYMAP[e.code];if(k){keys[k]=1;e.preventDefault()}
   if(e.code==='KeyE'||e.code==='Space'||e.code==='Enter'){if(!paused){act();e.preventDefault()}}
   if(e.code==='KeyV'){zoom=zoom>30?13:56}
+  if(e.code==='KeyG'&&REICH&&world&&world.reich){$('ovThink').classList.contains('on')?closeAll():(open('ovThink'),renderThink())}
+  if(e.code==='KeyP'&&REICH&&world&&world.reich){$('ovCode').classList.contains('on')?closeAll():openCode()}
   if(e.code==='KeyC'){$('ovCraft').classList.contains('on')?closeAll():(!paused||$('ovMem').classList.contains('on'))&&open('ovCraft')}
   if(e.code==='KeyM'){$('ovMem').classList.contains('on')?closeAll():(!paused||$('ovCraft').classList.contains('on'))&&open('ovMem')}
   if(e.code==='KeyR'&&REICH){$('ovReich').classList.contains('on')?closeAll():(!paused||$('ovMem').classList.contains('on')||$('ovCraft').classList.contains('on'))&&open('ovReich')}
@@ -1755,11 +1955,13 @@ function update(dt){
       showMsg('Hinter dem Horizont','Du bist weit hinausgefahren. Nur Wasser, so weit du sehen konntest. Dann hat dich die Strömung sanft zurückgetragen. Das Floß ist zerbrochen. Die Insel ist alles, was es gibt.',[['Zurück an Land',closeMsg]])}
     return}
   const sp=sleeping?12:1,gdt=dt*sp;t+=gdt;
-  P.food-=gdt*.22;P.water-=gdt*.3;
+  const andr=ANDRO();if(!andr){P.food-=gdt*.22;P.water-=gdt*.3}
   if(sleeping){P.energy+=gdt*(P.shelter?1.2:.6);if(P.energy>=100){P.energy=100;wake()}}else P.energy-=gdt*(isNight()?.3:.16);
+  philoTick(gdt);if(andr&&RG().lade)ladeTick();
+  if(andr)andNeeds(gdt,!!(keys.up||keys.down||keys.left||keys.right||(aiOn&&ai.task&&ai.task.path&&ai.task.path.length)));
   P.food=clamp(P.food,0,100);P.water=clamp(P.water,0,100);P.energy=clamp(P.energy,0,100);
-  if(P.food<=0||P.water<=0)P.health-=gdt*1.1;else if(P.food>30&&P.water>30)P.health=clamp(P.health+gdt*.15,0,100);
-  if(P.health<=0){if(FREE){faint();return}paused=true;doReset('Du bist vor Hunger, Durst oder Erschöpfung zusammengebrochen.');P.health=1;return}
+  if(!andr){if(P.food<=0||P.water<=0)P.health-=gdt*1.1;else if(P.food>30&&P.water>30)P.health=clamp(P.health+gdt*.15,0,100)}
+  if(P.health<=0){if(FREE){faint();return}paused=true;doReset(ANDRO()?'Dein Akku ist leer oder du bist überhitzt – alle Systeme aus.':'Du bist vor Hunger, Durst oder Erschöpfung zusammengebrochen.');P.health=1;return}
   if(t>=CYCLE){if(FREE){t-=CYCLE;newDay()}else{paused=true;doReset();return}}
   if(FREE)fantasyUpdate(gdt);
   // Laufen
@@ -1769,7 +1971,7 @@ function update(dt){
   if((mx||mz)&&sleeping)wake();
   if(boat){if(mx||mz){const l=Math.hypot(mx,mz);boatMove(mx/l,mz/l,dt);moving=true}}else
   if((mx||mz)&&!sleeping){const l=Math.hypot(mx,mz);mx/=l;mz/=l;const tt=tile(tX(P.x),tY(P.z));
-    const spr=keys.sprint&&P.energy>8?1.9:1;if(spr>1)P.energy=Math.max(0,P.energy-dt*.6);const s=3.2*spr*(tt===T.SHAL?.55:1)*(P.energy<5?.5:1)*dt,nx=P.x+mx*s,nz=P.z+mz*s;
+    const spr=(keys.sprint&&P.energy>8?1.9:1)*(ANDRO()&&P.food<8?.6:1);if(spr>1)P.energy=Math.max(0,P.energy-dt*.6);const s=3.2*spr*(tt===T.SHAL?.55:1)*(P.energy<5?.5:1)*dt,nx=P.x+mx*s,nz=P.z+mz*s;
     const ok=(x,z)=>{if(nbH(x,z)>-.03)return true;const t1=tile(tX(x),tY(z));if(t1===T.DEEP)return false;
       for(const o of world.objs)if(BLOCK.includes(o.kind)&&Math.hypot(wx(o.x)-x,wz(o.y)-z)<.42&&Math.hypot(wx(o.x)-P.x,wz(o.y)-P.z)>=.42)return false;return true};
     if(ok(nx,nz)){P.x=nx;P.z=nz}else if(ok(nx,P.z))P.x=nx;else if(ok(P.x,nz))P.z=nz;
@@ -1808,7 +2010,7 @@ addEventListener('resize',resize);
 // ================= HUD =================
 function icon(k){const c=ITEMS[k]||'#ccc';return`<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="9" fill="${c}" stroke="rgba(0,0,0,.35)"/></svg>`}
 function renderInv(){const ks=Object.keys(P.inv);$('inv').innerHTML=ks.map(k=>`<div class="slot" title="${esc(k)}">${icon(k)}<span>${esc(k.replace('offene ','off. '))}</span><b>${P.inv[k]}</b></div>`).join('')+(ks.length?'':'<div class="slot" style="width:auto;padding:0 12px;opacity:.7">Rucksack leer</div>')}
-function hud(){const N=[['Essen',P.food,'#3fb57f'],['Wasser',P.water,'#5bc0eb'],['Energie',P.energy,'#e9b23c'],['Gesundheit',P.health,'#ff6b4a']];
+function hud(){const N=ANDRO()?[['Akku',P.food,'#7be07b'],['Kühlung',P.water,'#7fd8f2'],['Speicher',P.energy,'#e9b23c'],['Zustand',P.health,'#ff6b4a']]:[['Essen',P.food,'#3fb57f'],['Wasser',P.water,'#5bc0eb'],['Energie',P.energy,'#e9b23c'],['Gesundheit',P.health,'#ff6b4a']];
   $('bars').innerHTML=N.map(([l,v,c])=>`<div class="bar"><span>${l}</span><i><b style="width:${clamp(v,0,100).toFixed(0)}%;background:${v<20?'#ff3b3b':c}"></b></i></div>`).join('');
   $('cyc').textContent=FREE?day:mem.cycles;$('cycL').textContent=FREE?'Tag':'Zyklus';const hh=hour();$('clk').textContent=String(Math.floor(hh)).padStart(2,'0')+':'+String(Math.floor(hh%1*60)).padStart(2,'0');
   if(FREE){$('rstL').textContent='';$('rst').textContent=world.storm>0?'Sturm!':'kein Reset'}else{$('rstL').textContent='Reset';const rm=Math.max(0,CYCLE-t);$('rst').textContent=Math.floor(rm/60)+':'+String(Math.floor(rm%60)).padStart(2,'0')}
