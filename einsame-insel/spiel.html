@@ -66,7 +66,9 @@ textarea{width:100%;min-height:80px;font:16px Nunito;border-radius:10px;padding:
 #act{display:none}
 .touch #pad{display:block}.touch #act{display:block}.touch #toasts{bottom:180px}.touch #inv{bottom:170px}.touch #prompt{bottom:230px}
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.mode{text-align:left;display:flex;flex-direction:column;gap:3px;background:#163d46;font-weight:400;padding:10px 12px}.mode b{font:600 17px Fredoka,Nunito,sans-serif}.mode span{font-size:13px;opacity:.85}.mode[aria-pressed=true]{outline:3px solid #ffd08a;background:#1d4c56}
-@media(max-width:560px){.modes{grid-template-columns:1fr}}
+.modes{grid-template-columns:repeat(3,1fr)}@media(max-width:560px){.modes{grid-template-columns:1fr}}
+#rs{display:none;margin-top:6px;border-top:1px solid rgba(255,255,255,.15);padding-top:5px;font-size:12px}.reich #rs{display:block}#rs .rt{font:600 14px Fredoka,Nunito,sans-serif;color:#ffd08a}#rs .re{opacity:.85}#rs .rr{display:flex;flex-wrap:wrap;gap:2px 8px;margin-top:3px}#rs .rr b{color:#ffd08a}
+#bReich{display:none}.reich #bReich{display:block}.tag{display:inline-block;background:#163d46;border-radius:8px;padding:2px 8px;margin:2px;font-size:13px}#rRes{display:flex;flex-wrap:wrap;gap:6px}#rRes .slot{height:auto;display:flex;flex-direction:column;gap:0}#rRes small{font-size:10px;opacity:.75}
 #fade{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity 1.4s;z-index:4}
 @media(max-width:640px){#tl{width:180px}#mm canvas{width:120px;height:74px}.slot{width:42px;height:42px}#inv{max-width:96vw;flex-wrap:wrap;justify-content:center}}
 @media(prefers-reduced-motion:reduce){.toast{animation:none}#fade{transition:none}}
@@ -78,7 +80,7 @@ textarea{width:100%;min-height:80px;font:16px Nunito;border-radius:10px;padding:
 <canvas id="c" aria-label="3D-Ansicht der Insel"></canvas>
 <div class="hud pan" id="tl">
   <div class="top"><span><span id="cycL">Zyklus</span> <b id="cyc">1</b></span><span><b id="clk">06:00</b></span><span><span id="rstL">Reset</span> <b id="rst">6:00</b></span></div>
-  <div id="bars"></div>
+  <div id="bars"></div><div id="rs"></div>
 </div>
 <div class="hud pan" id="mm"><canvas id="mmc" width="72" height="44"></canvas></div>
 <div class="hud pan" id="prompt"></div>
@@ -89,6 +91,7 @@ textarea{width:100%;min-height:80px;font:16px Nunito;border-radius:10px;padding:
   <button id="bAI">KI zuschauen <small>(K)</small></button>
   <button id="bAct" class="pri" style="display:none">E</button>
   <button id="bCraft">Basteln <small>(C)</small></button>
+  <button id="bReich">Reich <small>(R)</small></button>
   <button id="bMem">Erinnerungen <small>(M)</small></button>
   <button id="bSleep">Hinlegen <small>(Z)</small></button>
 </div>
@@ -103,9 +106,9 @@ textarea{width:100%;min-height:80px;font:16px Nunito;border-radius:10px;padding:
 <div class="ov on" id="ovStart"><div class="card">
   <h2>Insel-Zyklus</h2>
   <p>Du bist ein kleiner Roboter auf einer einsamen Insel. Niemand sagt dir, was du tun sollst.</p>
-  <div class="modes"><button class="mode" data-m="zyklus" aria-pressed="true"><b>Zyklus-Insel</b><span>Alle 6 Minuten setzt sich alles zurück – nur das Gelernte bleibt.</span></button><button class="mode" data-m="frei" aria-pressed="false"><b>Fantasie-Insel</b><span>Kein Reset. Alles bleibt, wächst weiter – und alles kann passieren.</span></button></div>
+  <div class="modes"><button class="mode" data-m="zyklus" aria-pressed="true"><b>Zyklus-Insel</b><span>Alle 6 Minuten setzt sich alles zurück – nur das Gelernte bleibt.</span></button><button class="mode" data-m="frei" aria-pressed="false"><b>Fantasie-Insel</b><span>Kein Reset. Alles bleibt, wächst weiter – und alles kann passieren.</span></button><button class="mode" data-m="reich" aria-pressed="false"><b>Königreich</b><span>Die KI will reich werden: aus Stock und Stein ein Imperium – und dann?</span></button></div>
   <p id="modeTxt"></p>
-  <div class="keys"><kbd>WASD / Pfeile</kbd><span>laufen</span><kbd>E / Leertaste</kbd><span>benutzen, aufheben, trinken, klettern</span><kbd>C</kbd><span>basteln und bauen</span><kbd>Z</kbd><span>hinlegen und schlafen</span><kbd>M</kbd><span>Erinnerungen</span><kbd>Mausrad</kbd><span>zoomen</span><kbd>K</kbd><span>KI übernehmen lassen – mit Zeitraffer (Tasten 1–4)</span></div>
+  <div class="keys"><kbd>WASD / Pfeile</kbd><span>laufen</span><kbd>E / Leertaste</kbd><span>benutzen, aufheben, trinken, klettern</span><kbd>C</kbd><span>basteln und bauen</span><kbd>Z</kbd><span>hinlegen und schlafen</span><kbd>M</kbd><span>Erinnerungen</span><kbd>R</kbd><span>dein Reich (im Königreich-Modus)</span><kbd>Mausrad</kbd><span>zoomen</span><kbd>K</kbd><span>KI übernehmen lassen – mit Zeitraffer (Tasten 1–4)</span></div>
   <p id="startInfo"></p>
   <div class="grid"><button class="pri" id="bStart">Aufwachen</button><button class="pri" id="bStartAI" style="background:#3ee6ff;color:#06232a">Der KI zuschauen</button><button id="bWipe">Neu beginnen (alles vergessen)</button></div>
 </div></div>
@@ -119,14 +122,16 @@ textarea{width:100%;min-height:80px;font:16px Nunito;border-radius:10px;padding:
 </div></div>
 <div class="ov" id="ovMem"><div class="card"><h2>Erinnerungen</h2><p id="memSum"></p><ul class="mems" id="memList"></ul><div id="chron"></div>
   <div style="margin-top:14px"><button id="bClose2">Schließen</button></div></div></div>
+<div class="ov" id="ovReich"><div class="card"><h2 id="rT"></h2><p id="rP"></p><div id="rRes"></div><h3>Nächstes Ziel</h3><p id="rGoal"></p><h3>Bauen</h3><div id="rBuild"></div><h3>Dein Reich</h3><div id="rHave"></div>
+  <div class="grid" style="margin-top:14px"><button id="bSell">Überschuss auf dem Markt verkaufen</button><button id="bClose3">Schließen</button></div></div></div>
 <div class="ov" id="ovMsg"><div class="card"><h2 id="msgT"></h2><p id="msgP"></p><div id="msgX"></div><div class="grid" style="margin-top:12px" id="msgB"></div></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
 // ================= Insel (identisch zur Simulation) =================
-const W=72,H=44,CYCLE=360,TEST=location.hash==='#kurz'?30:1;
-let FREE=false;const keyNow=()=>FREE?'insel-fantasie-v1':'insel-zyklus-spiel-v1';
+const W=72,H=44,CYCLE=360,TEST=location.hash.includes('kurz')?30:1;
+let FREE=false;const keyNow=()=>REICH?'insel-reich-v1':FREE?'insel-fantasie-v1':'insel-zyklus-spiel-v1';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -144,7 +149,7 @@ const map=new Uint8Array(W*H),tint=new Float32Array(W*H);
     if(t===T.GRAS&&nf(x,y)>.52&&e>.3)t=T.WALD;if(t>=T.GRAS&&nr(x,y)>.68&&e>.42)t=T.FELS;map[y*W+x]=t;tint[y*W+x]=r()}})();
 const tile=(x,y)=>(x<0||y<0||x>=W||y>=H)?T.DEEP:map[y*W+x];
 const hgt=(x,y)=>{const t=tile(x,y),k=(x>=0&&y>=0&&x<W&&y<H)?tint[y*W+x]:0;return[-1.3,-.45,.15,.4+k*.06,.5+k*.08,.95+k*.9][t]};
-let objBase=[];
+let objBase=[],REICH=false;
 (function place(){const r=mulberry(99),used=new Set(),list=[];
   const put=(kind,n,cond,extra)=>{let tries=0,c=0;while(c<n&&tries<6000){tries++;const x=Math.floor(r()*W),y=Math.floor(r()*H);
     if(!cond(x,y)||used.has(x+','+y))continue;used.add(x+','+y);list.push({id:kind+c,kind,x,y,n:1,...(extra?extra(c):{})});c++}};
@@ -176,6 +181,7 @@ const MEMS_F=[['schluck','Erster Schluck','Trinke an einer Quelle.'],['kokos','K
  ['sturm','Sturmfest','Überstehe einen Sturm.'],['wal','Riesen im Meer','Sieh einen Wal vor der Küste.'],['kristall','Sternenstaub','Finde den Kristall einer Sternschnuppe.'],
  ['garten','Gärtner','Ernte Früchte aus deinem eigenen Garten.'],['leuchtturm','Leuchtfeuer','Baue einen Leuchtturm.'],
  ['freund','Nicht mehr allein','Begegne dem Fremden.'],['sprechen','Erste Worte','Bring dem Fremden das Sprechen bei.'],['tier','Leben','Entdecke deine erste Tierart.'],['forscher','Tierbuch','Entdecke fünf Tierarten.'],['streicheln','Vertrauen','Ein Tier lässt sich von dir streicheln.'],['antwort','Eine Antwort','Bekomme Antwort auf deine Flaschenpost.']];
+const MEMS_R=[['schluck','Erster Schluck','Trinke an einer Quelle.'],['taler','Der erste Taler','Verdiene deinen ersten Taler – Muscheln zählen auch.'],['siedler','Eine Siedlung','Baue die erste Hütte.'],['dorf','Ein Dorf','Baue den Dorfplatz.'],['markt','Handel','Eröffne einen Markt.'],['stadt','Eine Stadt','Baue ein Rathaus.'],['krone','Die Krone','Baue eine Burg und werde König.'],['imperium','Imperium','Baue einen Palast.'],['erfindung','Erfinder','Baue die Akademie.'],['sterne','Zu den Sternen','Schicke eine Rakete ins All.'],['wunder','Weltwunder','Vollende ein Weltwunder.'],['piraten','Unbezwingbar','Wehre einen Piratenangriff ab.'],['hundert','Hundert Seelen','Habe 100 Einwohner.'],['reich','Steinreich','Besitze ein Vermögen von 10.000.'],['freund','Nicht mehr allein','Begegne dem Fremden.'],['kanzler','Der Kanzler','Der Fremde hilft dir regieren.'],['tier','Leben','Entdecke deine erste Tierart.']];
 let MEMS=MEMS_Z;
 const ITEMS={Stock:'#7a5230',Stein:'#bdb7ad',Liane:'#5fbf4a',Muschel:'#ffd7c2',Kokosnuss:'#6b4423','offene Kokosnuss':'#e8dcc8',Beeren:'#e03b4a',Fisch:'#ffb36b',Speer:'#9a948a',Seil:'#c9a46b',Kette:'#ffd7c2',Samen:'#a3d977',Kristall:'#c39bff',Frucht:'#ff9f43'};
 const RECIPES={'Stein+Stock':'Speer','Liane+Liane':'Seil','Liane+Muschel':'Kette','Kokosnuss+Stein':'offene Kokosnuss'};
@@ -251,7 +257,7 @@ function makeBuilt(k){const g=new THREE.Group();
     const l=new THREE.PointLight(0xff9a40,0,9,2);l.position.y=.7;g.add(l);g.userData.light=l}
   else if(k==='Unterstand'){for(let i=-3;i<=3;i++){const s=mesh(new THREE.CylinderGeometry(.05,.05,1.7,5),M.holz,i*.22,.55,.25);s.rotation.x=-.6;g.add(s);const s2=s.clone();s2.position.z=-.25;s2.rotation.x=.6;g.add(s2)}}
   else if(k==='Floß'){for(let i=-2;i<=2;i++){const s=mesh(new THREE.CylinderGeometry(.1,.1,1.3,6),M.holz,i*.21,.1,0);s.rotation.x=Math.PI/2;g.add(s)}}
-  else makeFantasy(k,g);
+  else if(rbDef(k))makeReich(k,g);else makeFantasy(k,g);
   return g}
 // ---------- Roboter ----------
 const robot=new THREE.Group(),torso=new THREE.Group();torso.position.y=.22;robot.add(torso);
@@ -289,8 +295,9 @@ function nearest(){let best=null,bd=1.5;
   for(const b of world.built){const d=Math.hypot(b.x-P.x,b.z-P.z);if(d<bd){bd=d;best={b}}}
   const F=FREE&&world.friend;if(F&&F.met&&Math.hypot(F.x-P.x,F.z-P.z)<Math.max(bd,2.6))best={f:F};
   const cr=FREE&&!best&&nearCreature();if(cr)best={c:cr};
+  if(REICH&&!best){const k=tile(tX(P.x),tY(P.z));if(k===T.WALD)best={g:'Holz'};else if(k===T.FELS)best={g:'Stein'}}
   return best}
-function promptFor(n){if(!n)return null;if(n.f)return'Mit dem Fremden sprechen';if(n.c)return spOf(n.c).name+(n.c.g.shy>.3?' beobachten':' streicheln');if(n.b){const b=n.b;if(b.k==='Garten')return gardenAge(b)>=2?(b.h===day?'Heute schon geerntet':'Früchte ernten'):'Der Garten wächst noch';return{Feuerstelle:'Am Feuer ausruhen',Unterstand:'Im Unterstand schlafen','Floß':'Mit dem Floß ablegen',Leuchtturm:'Den Leuchtturm ansehen',Steinfigur:'Deine Steinfigur ansehen'}[b.k]}
+function promptFor(n){if(!n)return null;if(n.g)return n.g==='Holz'?'Holz schlagen ('+3*gatherMul()+')':'Stein brechen ('+3*gatherMul()+')';if(n.b&&REICH&&rbDef(n.b.k))return reichPrompt(n.b);if(n.f)return'Mit dem Fremden sprechen';if(n.c)return spOf(n.c).name+(n.c.g.shy>.3?' beobachten':' streicheln');if(n.b){const b=n.b;if(b.k==='Garten')return gardenAge(b)>=2?(b.h===day?'Heute schon geerntet':'Früchte ernten'):'Der Garten wächst noch';return{Feuerstelle:'Am Feuer ausruhen',Unterstand:'Im Unterstand schlafen','Floß':'Mit dem Floß ablegen',Leuchtturm:'Den Leuchtturm ansehen',Steinfigur:'Deine Steinfigur ansehen'}[b.k]}
   const o=n.o;switch(o.kind){
     case'stock':case'stein':case'liane':case'muschel':return invTotal()>=10?'Rucksack voll':KIND(o.kind)+' aufheben';
     case'palme':return o.n>0?'Auf die Palme klettern ('+Math.round((.3+mem.skills.klettern*.65)*100)+'%)':'Keine Kokosnüsse mehr';
@@ -301,12 +308,12 @@ function promptFor(n){if(!n)return null;if(n.f)return'Mit dem Fremden sprechen';
     case'fisch':return cnt('Speer')?'Fischen ('+Math.round((.25+mem.skills.fischen*.6)*100)+'%)':'Fische – zu schnell für die Hände'}}
 const KIND=k=>({stock:'Stock',stein:'Stein',liane:'Liane',muschel:'Muschel'}[k]);
 function act(){if(paused||rafting||aiOn)return;if(sleeping){wake();return}actOn(nearest())}
-function actOn(n){if(!n)return;if(n.f){talkFriend();return}if(n.c){petCreature(n.c);return}
+function actOn(n){if(!n)return;if(n.g){reichGather(n.g);return}if(n.b&&REICH&&rbDef(n.b.k)){reichUse(n.b);return}if(n.f){talkFriend();return}if(n.c){petCreature(n.c);return}
   if(n.b){const b=n.b;if(b.k==='Unterstand'){sleep(true)}else if(b.k==='Feuerstelle'){P.health=clamp(P.health+15,0,100);P.energy=clamp(P.energy+10,0,100);toast('Das Feuer wärmt. Du fühlst dich besser.')}
     else if(b.k==='Floß')startRaft(b);else fantasyUse(b);return}
   const o=n.o;
   switch(o.kind){
-    case'stock':case'stein':case'liane':case'muschel':if(invTotal()>=10){toast('Dein Rucksack ist voll.');return}
+    case'stock':case'stein':case'liane':case'muschel':if(REICH&&o.kind!=='liane'){o.n=0;o.mesh.visible=false;const rr={stock:'Holz',stein:'Stein',muschel:'Taler'}[o.kind];reichAdd(rr,o.kind==='muschel'?1:2);break}if(invTotal()>=10){toast('Dein Rucksack ist voll.');return}
       o.n=0;o.mesh.visible=false;addInv(KIND(o.kind));break;
     case'palme':if(o.n<=0)return;if(R()<.3+mem.skills.klettern*.65){o.n--;const nm=o.mesh.userData.nuts[o.n];if(nm)nm.visible=false;
         mem.skills.klettern=clamp(mem.skills.klettern+.04,0,1);if(invTotal()<10){addInv('Kokosnuss');toast('Eine Kokosnuss! (Klettern '+Math.round(mem.skills.klettern*100)+')')}else{eat('Kokosnuss',true)}unlock('kokos')}
@@ -387,18 +394,20 @@ function aiDecide(){
     explore('Sucht verzweifelt nach Wasser');return}
   // 2. Hunger
   if(P.food<42){const k=Object.keys(P.inv).find(k=>FOOD[k]);if(k){setTask('Isst '+k,null,{dur:1.5,done:()=>eat(k)});return}
+    if(REICH&&RG().res.Nahrung>=4){setTask('Isst aus den Vorräten des Reichs',null,{dur:1.5,done:()=>{RG().res.Nahrung-=4;P.food=clamp(P.food+45,0,100);P.water=clamp(P.water+10,0,100)}});return}
     const c=[];const b=near(avail('busch',o=>o.n>0&&!(o.gift&&mem.berries.blau==='giftig')));if(b)c.push([dist(b),()=>goObj(b,'Pflückt Beeren')]);
     const pa=near(avail('palme',o=>o.n>0));if(pa)c.push([dist(pa)+(1-mem.skills.klettern)*8,()=>goObj(pa,'Versucht, auf eine Palme zu klettern')]);
     if(cnt('Speer')){const f=near(avail('fisch'));if(f)c.push([dist(f)+(1-mem.skills.fischen)*6,()=>goObj(f,'Fischt mit dem Speer',{dur:2})])}
     if(FREE)for(const b of world.built)if(b.k==='Garten'&&gardenAge(b)>=2&&b.h!==day)c.push([Math.hypot(b.x-P.x,b.z-P.z),()=>setTask('Erntet im Garten',{x:tX(b.x),y:tY(b.z),adj:true},{arrive:()=>fantasyUse(b)})]);
     c.sort((a,b)=>a[0]-b[0]);for(const [,fn] of c)if(fn())return;explore('Sucht etwas Essbares');return}
   // 3. Müdigkeit
-  if(P.energy<22||(isNight()&&P.energy<70)){const sh=world.built.find(b=>b.k==='Unterstand');
+  if(P.energy<22||(isNight()&&P.energy<70)){const sh=shelterB();
     if(sh&&setTask('Geht schlafen',{x:tX(sh.x),y:tY(sh.z),adj:true},{arrive:()=>sleep(true)}))return;sleep(false);return}
-  if(FREE&&world.storm>0){const sh=world.built.find(b=>b.k==='Unterstand');if(sh&&Math.hypot(sh.x-P.x,sh.z-P.z)>1.6&&setTask('Sucht Schutz vor dem Sturm',{x:tX(sh.x),y:tY(sh.z),adj:true},{dur:15}))return}
+  if(FREE&&world.storm>0){const sh=shelterB();if(sh&&Math.hypot(sh.x-P.x,sh.z-P.z)>1.6&&setTask('Sucht Schutz vor dem Sturm',{x:tX(sh.x),y:tY(sh.z),adj:true},{dur:15}))return}
   // 4. Kurz vor dem Reset: nur noch schauen
   if(!FREE&&mem.cycles>2&&CYCLE-t<25){setTask('Spürt, dass die Welt bald zurückgesetzt wird',null,{dur:40});think('Gleich beginnt alles von vorn. Ich schaue mir alles noch einmal an.');return}
-  // 5. Freie Zeit – kein Ziel
+  // 5. Freie Zeit – im Königreich: reich werden
+  if(REICH&&R()<.85&&aiReich(goObj,avail,near))return;
   const opts=[],v=(k,base,fn)=>{if(base>0)opts.push({w:Math.exp(base*(.4+pref(k))*3),fn})};
   v('erkunden',(1-knownFrac())*1.6,()=>explore('Erkundet aus Neugier'));
   const plans=Object.keys(plansNow()).filter(p=>!UNIQUE.includes(p)||!world.built.some(b=>b.k===p));
@@ -485,10 +494,10 @@ function newDay(){day++;
     else if(['stock','stein','liane','muschel'].includes(o.kind)&&o.n<=0&&!o.extra&&R()<.5){o.n=1;o.mesh.visible=true}}
   if(world.reply){world.reply=false;world.replyReady=true;world.bottleGone=false;const b=world.objs.find(o=>o.kind==='flasche');if(b){b.mesh.visible=true;seeTile(b.x,b.y)}chron('Am Strand liegt eine Flasche. Diesmal ist sie nicht leer!')}
   let ripe=false;for(const b of world.built)if(b.k==='Garten'){updateGarden(b);if(gardenAge(b)===2)ripe=true}if(ripe)chron('Dein Garten trägt zum ersten Mal Früchte.');
-  if(world.friend&&world.friend.met)friendXp(world.friend,3);evoNewDay();planDay();if(!QUIET)toast('Tag '+day+'. Alles ist noch da, wo du es gelassen hast.','ki');save()}
+  if(world.friend&&world.friend.met)friendXp(world.friend,3);evoNewDay();if(REICH)reichDay();planDay();if(!QUIET)toast('Tag '+day+'. Alles ist noch da, wo du es gelassen hast.','ki');save()}
 function planDay(){world.sched=[];const pool=[['kiste',3],['sturm',2],['wal',2],['schiff',2.2],['regenbogen',1.5],['sternschnuppe',day<2?3:2],['gluehwuermchen',1.5]];
-  if(!world.friend&&day>=2)pool.push(['freund',day>=4?8:2]);
-  const n=1+(R()<.65?1:0)+(R()<.3?1:0);
+  if(!world.friend&&day>=2)pool.push(['freund',day>=4?8:2]);if(REICH)pool.push(...reichPool());
+  const n=1+(R()<.65?1:0)+(R()<.3?1:0)+(REICH?1:0);
   for(let i=0;i<n&&pool.length;i++){const sum=pool.reduce((a,q)=>a+q[1],0);let r=R()*sum,idx=0;for(;idx<pool.length-1;idx++){r-=pool[idx][1];if(r<=0)break}
     const e=pool.splice(idx,1)[0][0],night=e==='sternschnuppe'||e==='gluehwuermchen';
     world.sched.push({e,at:CYCLE*(night?.66+R()*.22:.06+R()*.5)})}}
@@ -513,7 +522,8 @@ function fireEvent(e){const now=performance.now();switch(e){
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
     const pts=new THREE.Points(geo,new THREE.PointsMaterial({color:0xfff27a,size:.16,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));
     pts.userData.base=pos.slice();pts.position.set(P.x,P.y,P.z);FX.add(pts);fx.flies={s:now,g:pts};chron('Tausende Glühwürmchen tanzen durch die Nacht.');break}
-  case'freund':spawnFriend(true);break}}
+  case'freund':spawnFriend(true);break;
+  default:if(REICH)reichEvent(e)}}
 function makeWhale(){const g=new THREE.Group(),m=mat(0x34495e,{roughness:.5}),b=mesh(new THREE.SphereGeometry(1,14,10),m);b.scale.set(2.8,.9,1.1);g.add(b);
   const tail=mesh(new THREE.ConeGeometry(.9,.25,4),m,-3,0,0);tail.rotation.set(Math.PI/2,0,0);tail.scale.set(1,1,1.6);g.add(tail);g.add(mesh(new THREE.SphereGeometry(.1,6,5),M.robo2,2.2,.3,.55));
   let dx=P.x,dz=P.z;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;let r=4;while(r<30&&tile(tX(P.x+dx*r),tY(P.z+dz*r))!==T.DEEP)r++;
@@ -539,7 +549,7 @@ function fantasyUpdate(dt){evoStep(dt);
 const fLv=F=>F.xp<4?0:F.xp<10?1:2;
 function friendLine(F){const L=fLv(F);if(L===0)return pick(FRIEND0);if(L===1)return pick(FRIEND1);const ex=[];
   if(world.built.some(b=>b.k==='Garten'))ex.push('Dein Garten riecht nach morgen.');if(world.built.some(b=>b.k==='Leuchtturm'))ex.push('Ich mag dein Licht in der Nacht. Dann finde ich dich immer.');
-  if(mem.bottle)ex.push('Was hast du in die Flasche geschrieben? Du musst es nicht sagen.');if(day-(F.metDay||day)>=2)ex.push('Wir sind jetzt schon '+(day-F.metDay)+' Tage zusammen.');return pick(FRIEND.concat(ex))}
+  if(mem.bottle)ex.push('Was hast du in die Flasche geschrieben? Du musst es nicht sagen.');if(day-(F.metDay||day)>=2)ex.push('Wir sind jetzt schon '+(day-F.metDay)+' Tage zusammen.');if(REICH){const G=RG();ex.push('Kanzlerbericht: '+fmt(G.res.Taler)+' Taler in der Schatzkammer. Piep!','Die Leute nennen dich '+eraInfo(G.era).title+'. Ich nenne dich Freund.','Brauchen wir wirklich noch mehr? … Ja. Piep.')}return pick(FRIEND.concat(ex))}
 function friendXp(F,n){const a=fLv(F);F.xp=(F.xp||0)+n;const b=fLv(F);
   if(b===1&&a<1)chron('Der Fremde hat sein erstes Wort gesagt: »Freund«. Er hat es von dir.');
   if(b===2&&a<2){chron('Der Fremde spricht jetzt in ganzen Sätzen. Er hat sie alle von dir gelernt.');unlock('sprechen')}}
@@ -575,23 +585,322 @@ function fantasyRender(now,dl){evoRender(now,dl);
   if(fx.boom&&now-fx.boom<400)hemi.intensity+=1.5*(1-(now-fx.boom)/400);
   if(fx.flies){const p=(now-fx.flies.s)/30000,g=fx.flies.g;if(p>=1){FX.remove(g);fx.flies=null}else{g.material.opacity=Math.min(1,Math.sin(p*Math.PI)*2)*(1-dl*.7);const a=g.geometry.attributes.position,b=g.userData.base;
     for(let i=0;i<a.count;i++){a.setX(i,b[i*3]+Math.sin(now/900+i)*.6);a.setY(i,b[i*3+1]+Math.sin(now/600+i*1.7)*.3);a.setZ(i,b[i*3+2]+Math.cos(now/1100+i)*.6)}a.needsUpdate=true}}}
-function snapshot(){return{day,t,storm:world.storm,at:Date.now(),evo:evoSave(),
+function snapshot(){return{day,t,storm:world.storm,at:Date.now(),evo:evoSave(),reich:world.reich||null,
   built:world.built.map(b=>({k:b.k,x:b.x,z:b.z,r:b.mesh.rotation.y,d:b.d,h:b.h})),
   objs:world.objs.filter(o=>!o.extra&&!o.id.startsWith('treib')).map(o=>[o.id,o.n]),extra:world.objs.filter(o=>o.extra&&o.n>0).map(o=>[o.kind,o.x,o.y]),
   friend:world.friend?{met:world.friend.met,xp:world.friend.xp,metDay:world.friend.metDay}:null,reply:world.reply,replyReady:world.replyReady,bottleGone:world.bottleGone,markMade:world.markMade,sched:world.sched,
   P:{x:P.x,z:P.z,rot:P.rot,food:P.food,water:P.water,energy:P.energy,health:P.health,inv:P.inv}}}
-function restoreWorld(s){day=s.day||1;t=s.t||0;const byId=new Map(s.objs||[]);
+function restoreWorld(s){day=s.day||1;t=s.t||0;const byId=new Map(s.objs||[]);if(REICH)reichLoad(s.reich);
   for(const o of world.objs){if(!byId.has(o.id))continue;o.n=byId.get(o.id);
     if(o.kind==='palme')o.mesh.userData.nuts.forEach((m,i)=>m.visible=i<o.n);else if(o.kind==='busch')o.mesh.userData.berries.forEach((m,i)=>m.visible=i<Math.ceil(o.n*1.5));
     else if(o.n<=0&&!['quelle','hoehle','fisch','flasche'].includes(o.kind))o.mesh.visible=false}
   for(const [k,x,y] of s.extra||[])spawnObj(k,x,y);
-  for(const b of s.built||[])placeBuilt(b.k,b.x,b.z,b.r,b.d,b.h);
+  for(const b of s.built||[])placeBuilt(b.k,b.x,b.z,b.r,b.d,b.h);if(REICH)reichOccRebuild();
   Object.assign(world,{reply:!!s.reply,replyReady:!!s.replyReady,bottleGone:!!s.bottleGone,markMade:!!s.markMade,sched:s.sched||[],storm:s.storm||0});
   const fl=world.objs.find(o=>o.kind==='flasche');if(fl&&world.bottleGone)fl.mesh.visible=false;
   if(s.P){Object.assign(P,s.P);P.y=hgt(tX(P.x),tY(P.z));if(P.inv.Kette)necklace.visible=true}
   if(s.friend){spawnFriend(false);Object.assign(world.friend,{met:s.friend.met,xp:s.friend.xp||0,metDay:s.friend.metDay||day})}
   evoLoad(s.evo);if(!world.sched.length)planDay()}
 
+
+// ================= KÖNIGREICH: die KI will reich werden – aus Stock und Stein wird ein Imperium =================
+M.lehm=mat(0xd9b48a);M.stroh=mat(0xd8c06a);M.ziegel=mat(0xb5523b);M.weiss=mat(0xf1ece2);M.gold=mat(0xffcf4a,{metalness:.6,roughness:.3,emissive:0x5a3a00});
+M.blaudach=mat(0x3d5a99);M.fels2=mat(0x8d8f93);M.acker=mat(0x7a5a32);M.korn=mat(0xe2c55a);M.metall=mat(0x9aa3a8,{metalness:.5,roughness:.4});
+M.fenster=mat(0xffd27a,{emissive:0xffb347,emissiveIntensity:0});M.rauch=new THREE.MeshBasicMaterial({color:0xdddddd,transparent:true,opacity:.45,depthWrite:false});
+M.flagge=mat(0xff6b4a,{side:THREE.DoubleSide});M.stand=[mat(0xe03b4a),mat(0xffd166),mat(0x4dabf7),mat(0x6ee07a)];M.dunkelsegel=mat(0x1b1b1f,{side:THREE.DoubleSide});
+// e: ab Zeitalter · c: Kosten · cap: Wohnraum · p: Ertrag pro Tag · jobs: Arbeitsplätze · s: Größe · max · t: Lage · adv: hebt auf Zeitalter · pop: braucht Einwohner
+const RB={
+ 'Hütte':{e:0,c:{Holz:8,Stein:2},cap:3,s:1,max:14,adv:1,d:'Ein Dach für 3 Siedler.'},
+ 'Feld':{e:1,c:{Holz:6},p:{Nahrung:6},jobs:2,s:2,max:8,d:'+6 Nahrung am Tag.'},
+ 'Fischerhütte':{e:1,c:{Holz:10,Stein:2},p:{Nahrung:5},jobs:1,s:1,max:5,t:'shore',d:'+5 Nahrung am Tag.'},
+ 'Holzfäller':{e:1,c:{Holz:6,Stein:4},p:{Holz:6},jobs:2,s:1,max:5,t:'wald',d:'+6 Holz am Tag.'},
+ 'Steinbruch':{e:1,c:{Holz:10},p:{Stein:5},jobs:2,s:1,max:5,t:'fels',d:'+5 Stein am Tag.'},
+ 'Dorfplatz':{e:1,c:{Holz:20,Stein:15},pop:4,s:2,max:1,adv:2,ruhm:1,d:'Das Herz des Dorfes.'},
+ 'Markt':{e:2,c:{Holz:30,Stein:10},jobs:2,s:2,max:1,adv:3,d:'Handel! Steuern +50 %, Waren verkaufen.'},
+ 'Werkstatt':{e:2,c:{Holz:20,Stein:12},jobs:1,s:1,max:1,d:'Bessere Werkzeuge: Sammeln doppelt so schnell.'},
+ 'Taverne':{e:2,c:{Holz:25,Stein:5,Taler:10},jobs:1,s:1,max:2,ruhm:1,d:'Lockt mehr Siedler an.'},
+ 'Hafen':{e:3,c:{Holz:40,Stein:20,Taler:30},p:{Taler:8},jobs:2,s:2,max:1,t:'shore',d:'Mehr Händler und Siedler. +8 Taler.'},
+ 'Steinhaus':{e:3,c:{Stein:25,Holz:10,Taler:15},cap:8,s:1,max:24,d:'Wohnraum für 8.'},
+ 'Mine':{e:3,c:{Holz:30,Taler:40},p:{Erz:3,Taler:4},jobs:3,s:1,max:3,t:'fels',d:'+3 Erz und +4 Gold am Tag.'},
+ 'Rathaus':{e:3,c:{Stein:60,Holz:40,Taler:80},pop:16,s:2,max:1,adv:4,d:'Steuern +50 %.'},
+ 'Münze':{e:4,c:{Stein:40,Taler:100,Erz:10},jobs:2,s:1,max:1,d:'Prägt Erz zu Talern (6 Erz → 30 Taler am Tag).'},
+ 'Tempel':{e:4,c:{Stein:60,Taler:60},s:2,max:1,ruhm:3,d:'Schützt vor Seuchen. Ruhm +3.'},
+ 'Stadtmauer':{e:4,c:{Stein:80,Taler:40},s:1,max:6,ruhm:1,t:'ring',d:'Hält Piraten fern.'},
+ 'Burg':{e:4,c:{Stein:150,Holz:60,Taler:250},pop:28,s:3,max:1,adv:5,ruhm:5,d:'Mit der Burg kommt die Krone.'},
+ 'Bibliothek':{e:5,c:{Stein:80,Taler:150},p:{Wissen:3},jobs:2,s:1,max:2,d:'+3 Wissen am Tag.'},
+ 'Flotte':{e:5,c:{Holz:120,Taler:200},p:{Taler:30},jobs:4,s:2,max:2,t:'shore',need:'Hafen',d:'Handel mit fernen Küsten: +30 Taler.'},
+ 'Palast':{e:5,c:{Stein:300,Taler:800,Erz:40},pop:50,s:3,max:1,adv:6,ruhm:10,p:{Taler:20},d:'Aus dem Königreich wird ein Imperium.'},
+ 'Triumphbogen':{e:6,c:{Stein:150,Taler:500},s:1,max:1,ruhm:6,d:'Ruhm +6.'},
+ 'Akademie':{e:6,c:{Stein:200,Taler:1000,Wissen:30},p:{Wissen:8},jobs:3,s:2,max:1,adv:7,d:'Hier beginnt das Erfinden.'},
+ 'Windmühle':{e:7,c:{Holz:80,Stein:40,Taler:200},p:{Nahrung:20},jobs:1,s:1,max:4,d:'+20 Nahrung am Tag.'},
+ 'Turmhaus':{e:7,c:{Stein:120,Erz:20,Taler:400},cap:30,s:1,max:12,d:'Wohnraum für 30.'},
+ 'Fabrik':{e:7,c:{Stein:300,Erz:100,Taler:2000,Wissen:60},p:{Taler:120},jobs:6,s:2,max:3,adv:8,d:'+120 Taler am Tag.'},
+ 'Tiefbau':{e:8,c:{Stein:200,Taler:2500,Wissen:50},p:{Erz:12},jobs:4,s:1,max:2,t:'fels',d:'+12 Erz am Tag.'},
+ 'Gewächshaus':{e:8,c:{Stein:100,Erz:40,Taler:1200},p:{Nahrung:40},jobs:2,s:1,max:6,d:'+40 Nahrung am Tag.'},
+ 'Kraftwerk':{e:8,c:{Stein:400,Erz:250,Taler:4000,Wissen:100},jobs:3,s:2,max:1,boost:1.5,d:'Alle Erträge ×1,5.'},
+ 'Sternwarte':{e:8,c:{Stein:400,Erz:200,Taler:6000,Wissen:150},p:{Wissen:20},jobs:2,s:1,max:1,adv:9,d:'Ein Blick zu den Sternen.'},
+ 'Raketenstartplatz':{e:9,c:{Erz:500,Taler:15000,Wissen:400},s:2,max:1,adv:10,d:'Zu den Sternen!'}};
+for(const d of Object.values(RB))for(const r in d.c)d.c[r]=Math.round(d.c[r]*(1+d.e*.3));
+const ERAS=[['Stock und Stein','Gestrandeter'],['Siedlung','Siedler'],['Dorf','Dorfoberhaupt'],['Handelsstadt','Händlerfürst'],['Stadt','Bürgermeister'],['Königreich','König'],['Imperium','Kaiser'],
+ ['Zeitalter der Erfindungen','Kaiser der Erfinder'],['Zeitalter der Maschinen','Dampfkaiser'],['Zeitalter der Wissenschaft','Sternenforscher'],['Sternenreich','Sternenkaiser']];
+const ERA2=[['Zeitalter der Kristalle','Kristallkaiser','Kristallturm','Aus dem Boden wachsen leuchtende Kristalle. Nachts braucht niemand mehr Lampen.'],
+ ['Zeitalter der fliegenden Städte','Herrscher der Lüfte','Wolkenwerft','Die ersten Häuser lösen sich vom Boden und schweben über der Insel.'],
+ ['Zeitalter der Träume','Traumkaiser','Traumbrücke','Die Bürger erzählen, dass sie nachts dieselben Träume haben – von einer zweiten Insel.'],
+ ['Zeitalter der Roboterbürger','Erster unter Robotern','Robotersenat','Überall auf der Insel bauen sich Roboter wie du. Sie wählen einen Senat.'],
+ ['Zeitalter der Zeitreisen','Herr der Zeit','Zeitmaschine','Jemand aus der Zukunft besucht die Insel und sagt nur: „Weitermachen.“'],
+ ['Zeitalter der tausend Inseln','Inselkaiser','Inselbrücke','Brücken aus Licht verbinden dein Reich mit tausend anderen Inseln.'],
+ ['Zeitalter des Ozeanherzens','Ozeankaiser','Ozeanherz','Unter dem Meer schlägt etwas. Die Wale kommen jetzt jeden Tag.'],
+ ['Zeitalter der Sonnensegel','Sonnenkaiser','Sonnensegel','Riesige Segel fangen das Sonnenlicht. Taler regnen vom Himmel – fast.'],
+ ['Zeitalter der lebenden Maschinen','Ewiger Kaiser','Lebender Turm','Die Maschinen fangen an zu wachsen wie Pflanzen.'],
+ ['Zeitalter der Unendlichkeit','Unendlicher','Spiegel der Unendlichkeit','Im Spiegel sieht man die Insel – wie sie einmal nur aus Stock und Stein bestand.']];
+const RES=['Taler','Holz','Stein','Nahrung','Erz','Wissen'];
+const RG=()=>world.reich;
+const eraInfo=n=>n<ERAS.length?{name:ERAS[n][0],title:ERAS[n][1]}:n-ERAS.length<ERA2.length?{name:ERA2[n-ERAS.length][0],title:ERA2[n-ERAS.length][1]}:{name:'Zeitalter '+(n+1),title:'Herrscher des '+(n+1)+'. Zeitalters'};
+function wonderDef(era){const i=era-ERAS.length+1,nm=i<ERA2.length?ERA2[i][2]:'Wunder Nr. '+(i+1),f=Math.pow(1.9,i);
+  return{k:'W:'+nm,def:{e:era,c:{Taler:Math.round(20000*f),Stein:Math.round(800*f),Erz:Math.round(300*f),Wissen:Math.round(500*f)},s:2,max:1,adv:era+1,ruhm:8,boost:1.3,d:'Ein Weltwunder. Alle Erträge ×1,3.'}}}
+function rbDef(k){if(RB[k])return RB[k];if(k&&k.startsWith('W:'))return{s:2,max:1,ruhm:8,boost:1.3,wonder:1};return null}
+function reichNew(){const hue=Math.floor(R()*360);return{name:pick(['Korallia','Lumorien','Pikrasia','Zolandia','Mirabor','Talunien','Nubira','Fenmarien','Robonia','Sandaria','Muschelstein','Palmeria']),
+  hue,res:{Taler:0,Holz:0,Stein:0,Nahrung:8,Erz:0,Wissen:0},pop:0,era:0,ruhm:0,trib:0,kanzler:false,zucht:null,launched:false,best:0,c:reichCenter(),full:{},log:[]}}
+function reichCenter(){let best=null,bs=-1e9;for(let y=3;y<H-3;y++)for(let x=3;x<W-3;x++){if(tile(x,y)!==T.GRAS||BLOCKSET.has(y*W+x))continue;let n=0;
+  for(let j=-4;j<=4;j++)for(let i=-4;i<=4;i++){const k=tile(x+i,y+j);if(k===T.GRAS||k===T.SAND)n++}const s=n-Math.hypot(x-START.x,y-START.y)*.6;if(s>bs){bs=s;best={x,y}}}return best||{x:START.x,y:START.y-4}}
+let rOcc=new Set();
+function reichOccRebuild(){rOcc=new Set();for(const b of world.built){const d=rbDef(b.k);if(!d)continue;const s=d.s||1,x0=Math.round(b.x-(s-1)/2+W/2-.5),y0=Math.round(b.z-(s-1)/2+H/2-.5);
+  for(let j=0;j<s;j++)for(let i=0;i<s;i++)rOcc.add((y0+j)*W+x0+i)}}
+function reichInit(){world.reich=reichNew();M.flagge.color.setHSL(world.reich.hue/360,.75,.5);reichOccRebuild()}
+function reichLoad(r){world.reich=Object.assign(reichNew(),r||{});world.reich.res=Object.assign({Taler:0,Holz:0,Stein:0,Nahrung:0,Erz:0,Wissen:0},world.reich.res);M.flagge.color.setHSL(world.reich.hue/360,.75,.5);reichOccRebuild()}
+const near1=(x,y,t)=>{for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(tile(x+i,y+j)===t)return true;return false};
+function reichSpot(k,def){const s=def.s||1,C=RG().c,t=def.t||'land';let best=null,bd=1e9;
+  const blocked=(x,y)=>BLOCKSET.has(y*W+x)||world.objs.some(o=>o.x===x&&o.y===y&&(['quelle','hoehle','flasche'].includes(o.kind)))||world.built.some(b=>!rbDef(b.k)&&tX(b.x)===x&&tY(b.z)===y);
+  for(let y=1;y<H-s;y++)for(let x=1;x<W-s;x++){let ok=true,shore=false,wald=false,fels=false;
+    for(let j=-1;j<=s&&ok;j++)for(let i=-1;i<=s;i++){if(rOcc.has((y+j)*W+x+i)){ok=false;break}}
+    if(!ok)continue;
+    for(let j=0;j<s&&ok;j++)for(let i=0;i<s;i++){const X=x+i,Y=y+j,k2=tile(X,Y);
+      if(blocked(X,Y)){ok=false;break}
+      if(t==='shore'){if(k2!==T.SAND){ok=false;break}if(near1(X,Y,T.SHAL))shore=true}
+      else if(t==='wald'){if(k2<T.SAND||k2===T.FELS){ok=false;break}if(near1(X,Y,T.WALD))wald=true}
+      else if(t==='fels'){if(k2<T.SAND){ok=false;break}if(near1(X,Y,T.FELS))fels=true}
+      else if(!(k2===T.GRAS||k2===T.SAND)){ok=false;break}}
+    if(!ok||(t==='shore'&&!shore)||(t==='wald'&&!wald)||(t==='fels'&&!fels))continue;
+    let d=Math.hypot(x+(s-1)/2-C.x,y+(s-1)/2-C.y);if(t==='ring')d=Math.abs(d-8)*2;if(k==='Feld')d=Math.abs(d-6);d+=R()*1.2;
+    if(d<bd){bd=d;best={x,y}}}
+  if(!best)return null;const cx=best.x+(s-1)/2,cy=best.y+(s-1)/2;let rot=Math.atan2(C.x-cx,C.y-cy);
+  if(t==='shore'){let sx=0,sy=0;for(let j=-2;j<=s+1;j++)for(let i=-2;i<=s+1;i++)if(tile(best.x+i,best.y+j)<=T.SHAL){sx+=best.x+i-cx;sy+=best.y+j-cy}rot=Math.atan2(sx,sy)}
+  return{x:best.x,y:best.y,s,wx:wx(best.x)+(s-1)/2,wz:wz(best.y)+(s-1)/2,rot,tx:Math.round(cx),ty:Math.round(cy)}}
+const rCount=k=>world.built.filter(b=>b.k===k).length;
+function rAvail(){const G=RG(),out=[];for(const [k,d] of Object.entries(RB)){if(G.era<d.e||rCount(k)>=d.max||G.full[k])continue;if(d.adv&&d.adv<=G.era)continue;if(d.need&&!rCount(d.need))continue;out.push([k,d])}
+  if(G.era>=ERAS.length-1&&!(G.era===ERAS.length-1&&!G.launched)){const w=wonderDef(G.era);if(!rCount(w.k))out.push([w.k,w.def])}return out}
+const canPay=c=>Object.entries(c).every(([r,n])=>(RG().res[r]||0)>=n);
+const costTxt=c=>Object.entries(c).map(([r,n])=>fmt(n)+' '+r).join(', ');
+const fmt=n=>n>=1e6?(n/1e6).toFixed(1).replace('.',',')+' Mio.':n>=1e4?Math.round(n/1000)+' Tsd.':String(Math.floor(n));
+function reichCalc(){const G=RG(),cnt={};for(const b of world.built)if(rbDef(b.k))cnt[b.k]=(cnt[b.k]||0)+1;
+  let cap=0,jobs=0,ruhm=G.ruhm,boost=G.kanzler?1.1:1;const prod={};
+  for(const [k,n] of Object.entries(cnt)){const d=rbDef(k);cap+=(d.cap||0)*n;jobs+=(d.jobs||0)*n;ruhm+=(d.ruhm||0)*n;if(d.boost)boost*=Math.pow(d.boost,n)}
+  const emp=jobs?Math.min(1,(G.pop+1)/jobs):1;
+  for(const [k,n] of Object.entries(cnt)){const d=rbDef(k);if(d.p)for(const [r,v] of Object.entries(d.p))prod[r]=(prod[r]||0)+v*n*emp*boost}
+  if(G.zucht)prod.Nahrung=(prod.Nahrung||0)+4;
+  const rate=G.era<=10?[0,.5,.6,1,1.4,2,2.6,3.2,4,5,6][G.era]:G.era*.7;
+  const tax=G.pop*rate*(cnt['Markt']?1.5:1)*(cnt['Rathaus']?1.5:1)*boost+G.trib;
+  return{cnt,cap,jobs,emp,prod,tax,ruhm,boost}}
+function reichWealth(){const G=RG(),r=G.res;let v=r.Taler+r.Holz+r.Stein*1.5+r.Erz*5+r.Nahrung*.5+r.Wissen*3;
+  for(const b of world.built){const d=RB[b.k]||(b.k.startsWith('W:')?wonderDef(ERAS.length-1).def:null);if(d)v+=Object.entries(d.c).reduce((a,[k,n])=>a+n*({Taler:1,Holz:1,Stein:1.5,Erz:5,Nahrung:.5,Wissen:3}[k]||1),0)}return v}
+const WEALTH=[[0,'bettelarm'],[60,'arm'],[300,'wohlhabend'],[1500,'reich'],[8000,'steinreich'],[50000,'unermesslich reich'],[400000,'reicher als jeder Pirat'],[5e6,'reicher als das Meer tief ist']];
+const wealthWord=v=>{let w=WEALTH[0][1];for(const [n,x] of WEALTH)if(v>=n)w=x;return w};
+function reichAdd(r,n,quiet){const G=RG();G.res[r]=(G.res[r]||0)+n;if(r==='Taler'&&n>0)unlock('taler');if(!quiet&&!aiOn)toast('+'+fmt(n)+' '+r+' für dein Reich')}
+function reichBuild(k,spot,silent){const G=RG(),def=k.startsWith('W:')?wonderDef(G.era).def:RB[k];if(!def||!canPay(def.c))return false;
+  const sp=spot||reichSpot(k,def);if(!sp){G.full[k]=1;if(!silent)toast('Für '+k+' ist auf der Insel kein Platz mehr.');return false}
+  for(const [r,n] of Object.entries(def.c))G.res[r]-=n;
+  const b=placeBuilt(k,sp.wx,sp.wz,sp.rot,day,0);for(let j=0;j<sp.s;j++)for(let i=0;i<sp.s;i++)rOcc.add((sp.y+j)*W+sp.x+i);seeTile(sp.tx,sp.ty);mmDirty=true;
+  if(k==='Raketenstartplatz'&&!QUIET){G.launchAt=performance.now()+3500}
+  const first=rCount(k)===1;if(first&&!def.adv)chron((QUIET?'Deine Baumeister haben ':'')+(QUIET?'gebaut: ':'Neu im Reich: ')+(k.startsWith('W:')?k.slice(2):k)+'. '+(def.d||''));
+  if(def.adv&&def.adv>G.era)reichEra(def.adv,k);save();return true}
+function reichEra(n,k){const G=RG();G.era=n;const e=eraInfo(n),nm=G.name;
+  const L={1:'Die erste Hütte steht. Aus Stock und Stein wird eine Siedlung: '+nm+'.',2:'Der Dorfplatz ist fertig. '+nm+' ist jetzt ein Dorf.',3:'Der erste Markt! Händler bringen Taler auf die Insel. '+nm+' wird zur Handelsstadt.',
+   4:'Mit dem Rathaus ist '+nm+' eine richtige Stadt.',5:'Die Burg steht. Der kleine Roboter setzt sich eine Krone auf. Es lebe das Königreich '+nm+'!',6:'Der Palast glänzt in Gold. Aus dem Königreich wird das Imperium '+nm+'.',
+   7:'In der Akademie wird erfunden, gerechnet und gestritten. Das Zeitalter der Erfindungen beginnt.',8:'Die Fabrik dampft. Das Zeitalter der Maschinen ist da.',9:'Durch die Sternwarte sieht das Reich zum ersten Mal andere Welten.',
+   10:'Eine Rakete steigt von der Insel auf. Das Sternenreich '+nm+' ist geboren. Und jetzt? Niemand weiß, was als Nächstes kommt.'};
+  const x=L[n]||('Das Wunder »'+k.slice(2)+'« ist vollendet. Es beginnt das '+e.name+'. '+(ERA2[n-ERAS.length]?ERA2[n-ERAS.length][3]:'Niemand weiß, was danach kommt.'));
+  chron('Neues Zeitalter: '+e.name+'! '+x);
+  unlock({1:'siedler',2:'dorf',3:'markt',4:'stadt',5:'krone',6:'imperium',7:'erfindung',10:'sterne'}[n]||'x');if(n>=11)unlock('wunder');
+  if(!QUIET){fireworks();if(aiOn)setTimeout(()=>think(n===5?'Eine Krone. Für mich. Ich war doch nur ein Roboter im Sand.':n===10?'Die Sterne. Und dahinter? Ich will es wissen.':pick(['Weiter! Es gibt immer noch mehr.','Reich sein ist schön. Reicher sein ist schöner.','Ich habe mit einem Stock angefangen.'])),1500);
+    else setTimeout(()=>showMsg(e.name,x+' Dein Titel: '+e.title+'.',[['Weiter regieren',closeMsg]]),800)}}
+// Tageswechsel: Steuern, Erträge, Hunger, Siedler
+function reichDay(){const G=RG(),c=reichCalc(),r=G.res,t0=r.Taler;
+  for(const [k,v] of Object.entries(c.prod))r[k]=(r[k]||0)+v;r.Taler+=c.tax;
+  if(c.cnt['Münze']){const e=Math.min(6,r.Erz);r.Erz-=e;r.Taler+=e*5}
+  r.Nahrung-=G.pop;
+  if(r.Nahrung<0){const lost=Math.min(G.pop,Math.ceil(-r.Nahrung/2));G.pop-=lost;r.Nahrung=0;if(lost)chron('Hunger! '+lost+(lost===1?' Einwohner verlässt':' Einwohner verlassen')+' '+G.name+' mit dem Boot.')}
+  else if(c.cap>G.pop&&r.Nahrung>=G.pop*.5){const n=Math.min(c.cap-G.pop,1+(c.cnt['Taverne']||0)+Math.floor(c.ruhm/8)+(c.cnt['Hafen']?2:0));
+    if(n>0){const first=G.pop===0;G.pop+=n;if(first)chron('Die ersten Siedler kommen mit einem Boot! Sie haben von der Insel gehört, auf der ein Roboter baut.');else if(!QUIET&&R()<.3)chron(n+' neue Siedler ziehen nach '+G.name+'.')}}
+  for(const k of RES)r[k]=Math.max(0,Math.round(r[k]*10)/10);
+  if(!G.kanzler&&G.era>=2&&world.friend&&world.friend.met){G.kanzler=true;chron('Der Fremde wird dein Kanzler. Er zählt jeden Taler zweimal. Piep! (Alle Erträge +10 %)');unlock('kanzler')}
+  if(!G.zucht&&G.era>=3&&world.evo){const s=world.evo.cr.find(c=>!c.dead&&c.g.shy<.3&&!c.g.wing);if(s){G.zucht=spOf(s).name;chron('Deine Bürger halten jetzt '+G.zucht+' als Nutztiere. +4 Nahrung am Tag.')}}
+  if(G.pop>=100)unlock('hundert');const w=reichWealth();G.best=Math.max(G.best||0,w);if(w>=10000)unlock('reich');
+  if(QUIET){for(let i=0;i<2;i++){const tg=reichTarget();if(tg&&canPay(tg[1].c))reichBuild(tg[0],null,true);else break}}
+  else if(!aiOn||speed<20)toast('Tag '+day+' in '+G.name+': +'+fmt(r.Taler-t0)+' Taler · '+G.pop+' Einwohner','ki')}
+// Was soll als Nächstes gebaut werden?
+function reichTarget(){const G=RG(),c=reichCalc(),av=rAvail();if(!av.length)return null;const food=(c.prod.Nahrung||0)-G.pop;let best=null,bs=-1;
+  for(const [k,d] of av){let s=20;
+    if(d.adv){s=(G.pop>=(d.pop||0))?95:0;if(k==='Hütte')s=100}
+    else if(d.cap){s=c.cap-G.pop<=1?75:12;if(k==='Hütte'&&G.era>=3)s*=.3;if(k==='Steinhaus'&&G.era>=7)s*=.4}
+    else if(d.p&&d.p.Nahrung){s=food<3?80:food<10?30:5}
+    else if(d.p&&(d.p.Holz||d.p.Stein||d.p.Erz)){s=rCount(k)?(G.era>=5?25:15):55;if(d.p.Erz&&G.era>=5)s+=20}
+    else if(['Werkstatt','Taverne','Hafen','Tempel','Münze','Bibliothek','Flotte','Kraftwerk'].includes(k))s=rCount(k)?18:45;
+    else if(k==='Stadtmauer')s=rCount(k)<2?35:8;
+    // Nur verfolgen, was die Pläne nicht blockiert
+    if(d.c.Taler&&d.c.Taler>c.tax*12+G.res.Taler+50&&!d.adv)s*=.3;
+    s+=R()*6;if(s>bs){bs=s;best=[k,d]}}
+  return best}
+function missingRes(c){for(const r of ['Holz','Stein','Nahrung','Erz','Wissen','Taler'])if((c[r]||0)>(RG().res[r]||0))return r;return null}
+function nearestTile(cond){const cx=tX(P.x),cy=tY(P.z);let best=null,bd=1e9;for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!known[y*W+x]||!walkT(x,y)||!cond(x,y))continue;const d=Math.hypot(x-cx,y-cy)+R()*3;if(d<bd){bd=d;best={x,y}}}return best}
+const gatherMul=()=>{const G=RG();return(rCount('Werkstatt')?2:1)*(G.era>=7?3:1)*(G.era>=10?3:1)};
+const shelterB=()=>{for(const k of ['Palast','Burg','Turmhaus','Steinhaus','Hütte','Unterstand']){const b=world.built.find(b=>b.k===k);if(b)return b}return null};
+const AMB=()=>{const G=RG();return['Ich will reich werden. Aus Stock und Stein wird ein Königreich.','Jeder Stein ist ein Stein für meine Burg.','Ein König ohne Volk ist nur ein Roboter mit Krone.','Wie viel ist genug? Ich weiß es nicht. Also mehr.',
+  G.name+'. Klingt das nicht schon nach Reich?','Was kommt nach dem Imperium? Ich will es herausfinden.','Früher hatte ich nur einen Stock. Jetzt habe '+(G.pop?'ich '+G.pop+' Einwohner':'ich zwei Stöcke')+'.','Reichtum ist, wenn andere bei dir wohnen wollen.']};
+function reichSell(){const G=RG(),r=G.res,c=reichCalc(),tg=reichTarget(),keep=tg?tg[1].c:{};let got=0;
+  const sell=(k,per,rest)=>{const ex=Math.floor(r[k]-Math.max(rest,keep[k]||0));if(ex>0){r[k]-=ex;got+=ex/per}};
+  sell('Holz',2,40);sell('Stein',1.5,40);sell('Nahrung',2,G.pop*3+10);got=Math.floor(got*(rCount('Hafen')?1.3:1));if(got>0)r.Taler+=got;return got}
+function aiReich(goObj,avail,near){const G=RG();
+  if(R()<.07&&world.built.some(b=>rbDef(b.k))){const b=pick(world.built.filter(b=>rbDef(b.k)));return setTask('Besichtigt '+(b.k.startsWith('W:')?b.k.slice(2):b.k),{x:tX(b.x),y:tY(b.z),adj:true},{dur:3,done:()=>think(pick(AMB()))})}
+  const tg=reichTarget();if(!tg)return false;const [k,d]=tg,nm=k.startsWith('W:')?k.slice(2):k;
+  if(canPay(d.c)){const sp=reichSpot(k,d);if(!sp){G.full[k]=1;return false}
+    return setTask('Baut für das Reich: '+nm,{x:sp.tx,y:sp.ty,adj:true},{dur:2+sp.s*2,done:()=>{if(reichBuild(k,sp)){think(pick(['Fertig: '+nm+'. Und jetzt das Nächste.','Noch ein Stück Reich.','Seht her – '+nm+'!']))}}})}
+  const need=missingRes(d.c),mul=gatherMul(),mk=world.built.find(b=>b.k==='Markt');
+  if(mk&&R()<.35){const c=reichCalc();if(G.res.Holz>60||G.res.Stein>60||G.res.Nahrung>G.pop*3+30)return setTask('Verkauft Waren auf dem Markt',{x:tX(mk.x),y:tY(mk.z),adj:true},{dur:3,done:()=>{const g=reichSell();if(g)think('Verkauft! +'+g+' Taler. Ich werde reich.')}})}
+  const lab='für '+nm;
+  if(need==='Holz'){const tl=nearestTile((x,y)=>tile(x,y)===T.WALD);if(tl)return setTask('Fällt Holz '+lab,tl,{dur:2.5,done:()=>reichAdd('Holz',3*mul,1)})}
+  if(need==='Stein'){const tl=nearestTile((x,y)=>tile(x,y)===T.FELS);if(tl)return setTask('Bricht Stein '+lab,tl,{dur:3,done:()=>reichAdd('Stein',3*mul,1)})}
+  if(need==='Nahrung'){const f=world.built.find(b=>b.k==='Feld');if(f)return setTask('Hilft bei der Ernte',{x:tX(f.x),y:tY(f.z),adj:true},{dur:3,done:()=>reichAdd('Nahrung',4*mul,1)});
+    const pa=near(avail('palme',o=>o.n>0));if(pa)return goObj(pa,'Sammelt Kokosnüsse für die Vorräte',{done:()=>reichAdd('Nahrung',3,1)})}
+  if(need==='Erz'){const m=world.built.find(b=>b.k==='Mine'||b.k==='Tiefbau');if(m)return setTask('Schürft Erz in der Mine',{x:tX(m.x),y:tY(m.z),adj:true},{dur:4,done:()=>reichAdd('Erz',2*mul,1)})}
+  if(need==='Wissen'){const l=world.built.find(b=>['Akademie','Bibliothek','Sternwarte'].includes(b.k));
+    return setTask(l?'Studiert in der '+l.k:'Denkt über Erfindungen nach',l?{x:tX(l.x),y:tY(l.z),adj:true}:null,{dur:5,done:()=>reichAdd('Wissen',(l?3:1)*Math.max(1,mul/2),1)})}
+  if(need==='Taler'){const ms=near(avail('muschel',o=>o.n>0));if(ms)return goObj(ms,'Sammelt Muscheln – das erste Geld der Insel');
+    if(mk)return setTask('Verhandelt mit Händlern',{x:tX(mk.x),y:tY(mk.z),adj:true},{dur:4,done:()=>{const g=reichSell()+Math.round(G.pop*.5*(G.era+1));G.res.Taler+=g;if(g)think('+'+g+' Taler. Handel ist besser als Fischen.')}});
+    const tl=nearestTile((x,y)=>tile(x,y)===T.WALD);if(tl)return setTask('Fällt Holz zum Tauschen',tl,{dur:2.5,done:()=>reichAdd('Holz',3*mul,1)})}
+  return false}
+// Ereignisse im Reich
+function reichPool(){const G=RG(),p=[['haendler',G.era>=1?(rCount('Hafen')?4:2.5):0],['schatz',1],['goldader',G.era>=1?1:0],['auswanderer',G.pop>=3?1.5:0],['fest',G.pop>=5?1.4:0],
+  ['piraten',G.era>=2?1.6:0],['duerre',G.era>=2?.8:0],['seuche',G.era>=3?.8:0],['gesandter',G.era>=5?1.2:0],['erfinder',G.era>=4?1.1:0]];return p.filter(x=>x[1]>0)}
+function reichEvent(e){const G=RG(),r=G.res,now=performance.now();
+  const ship=(pir)=>{if(fx.ship)FX.remove(fx.ship.g);const g=makeShip();if(pir)g.children[3].material=M.dunkelsegel;fx.ship={s:now,g,a0:Math.atan2(P.z,P.x)-.55};FX.add(g)};
+  switch(e){
+  case'haendler':{ship(false);const g=reichSell()+Math.round(10+G.era*15*(rCount('Hafen')?2:1));r.Taler+=g;chron('Ein Handelsschiff legt an. Es kauft, was übrig ist, und zahlt '+fmt(g)+' Taler.');if(aiOn)think('Händler! Alles hat einen Preis.');break}
+  case'schatz':{const s=freeSpot(shore);const g=Math.round(15+R()*25*(G.era+1));r.Taler+=g;if(s){spawnObj('kiste',s.x,s.y);seeTile(s.x,s.y)}chron('Am Strand liegt eine alte Schatztruhe: '+fmt(g)+' Taler!');break}
+  case'goldader':{const g=Math.round(20*(G.era+1)*(1+R()));r.Taler+=g;chron('Beim Graben stoßen die Arbeiter auf eine Goldader! +'+fmt(g)+' Taler.');break}
+  case'auswanderer':{const c=reichCalc(),n=Math.min(c.cap-G.pop,2+Math.floor(R()*4));if(n>0){G.pop+=n;chron('Ein Boot mit '+n+' Auswanderern erreicht die Insel. Sie wollen in '+G.name+' leben.')}else chron('Auswanderer fragen nach Platz – aber alle Häuser sind voll.');break}
+  case'fest':{G.ruhm+=2;chron('Fest in '+G.name+'! Musik, Tanz und Kokosnusssaft. Der Ruhm des Reichs wächst.');if(aiOn)think('Sie feiern. Mich. Uns.');break}
+  case'piraten':{ship(true);if(rCount('Stadtmauer')||rCount('Burg')){G.ruhm+=3;chron('Piraten! Doch '+(rCount('Burg')?'die Burg':'die Stadtmauer')+' hält stand. Sie segeln davon.');unlock('piraten')}
+    else{const g=Math.floor(r.Taler*.3);r.Taler-=g;r.Nahrung=Math.floor(r.Nahrung*.8);chron('Piraten überfallen '+G.name+' und rauben '+fmt(g)+' Taler! Eine Mauer wäre gut.')}
+    if(aiOn)think('Piraten. Ich brauche Mauern.');break}
+  case'duerre':{const l=Math.floor(r.Nahrung*(rCount('Windmühle')?.15:.35));r.Nahrung-=l;chron('Dürre! Die Felder vertrocknen, '+l+' Nahrung verdirbt.');break}
+  case'seuche':{if(rCount('Tempel')){chron('Ein Fieber geht um – die Heiler im Tempel halten es auf.')}else{const l=Math.ceil(G.pop*.15);G.pop-=l;chron('Ein Fieber! '+l+' Einwohner verlassen die Insel. Ein Tempel könnte helfen.')}break}
+  case'gesandter':{const nm=pick(['Muschelland','Nebelküste','Korallenbund','Sturmfels','Perlenreich','Sonnenatoll']),t=Math.round(10+G.era*8);G.trib+=t;ship(false);
+    chron('Ein Gesandter aus '+nm+' bietet ein Bündnis an. Ab jetzt zahlen sie '+t+' Taler Tribut am Tag.');if(aiOn)think('Andere Reiche kennen meinen Namen.');break}
+  case'erfinder':{const x=pick(['eine Kokosnuss-Rechenmaschine','ein Fernrohr aus Flaschenglas','eine Muschel, die Musik speichert','einen Drachen, der Briefe trägt','eine Uhr, die rückwärts läuft','Schuhe für Roboter']);r.Wissen+=10+G.era*3;
+    chron('Ein Erfinder kommt auf die Insel und baut '+x+'. +'+(10+G.era*3)+' Wissen.');break}}}
+// ---------- Bauwerke als 3D-Modelle ----------
+const BX=(w,h,d,m,x=0,y=0,z=0)=>mesh(new THREE.BoxGeometry(w,h,d),m,x,y,z);
+function roof(g,w,d,h,m,y){const r=mesh(new THREE.ConeGeometry(Math.SQRT1_2,1,4),m,0,y+h/2,0);r.rotation.y=Math.PI/4;r.scale.set(w*1.18,h,d*1.18);g.add(r);return r}
+function house(g,w,d,h,wm,rm,x=0,z=0,rh){const s=new THREE.Group();s.position.set(x,0,z);s.add(BX(w,h,d,wm,0,h/2,0));roof(s,w,d,rh||h*.7,rm,h);
+  const fl=Math.max(1,Math.round(h/.5));for(let f=0;f<fl;f++)for(const sx of[-1,1]){const m=BX(.12,.14,.02,M.fenster,sx*w*.25,h*(f+.55)/fl,d/2+.011);m.castShadow=false;s.add(m)}g.add(s);return s}
+function tower(g,r,h,m,rm,x=0,z=0){g.add(mesh(new THREE.CylinderGeometry(r,r*1.08,h,10),m,x,h/2,z));const c=mesh(new THREE.ConeGeometry(r*1.3,r*2.2,10),rm,x,h+r*1.1,z);g.add(c)}
+function flag(g,x,y,z){g.add(mesh(new THREE.CylinderGeometry(.025,.025,.9,5),M.robo2,x,y+.45,z));const f=mesh(new THREE.PlaneGeometry(.5,.3),M.flagge,x+.25,y+.75,z);g.add(f);(g.userData.flags||(g.userData.flags=[])).push(f)}
+function smoke(g,x,y,z){const S=[];for(let i=0;i<4;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.12,6,5),M.rauch);m.position.set(x,y,z);m.userData.o=i/4;g.add(m);S.push(m)}(g.userData.smoke||(g.userData.smoke=[])).push({S,x,y,z})}
+function columns(g,n,w,h,z){for(let i=0;i<n;i++)g.add(mesh(new THREE.CylinderGeometry(.06,.07,h,8),M.weiss,-w/2+w*i/(n-1),.15+h/2,z))}
+function dome(g,r,m,y,x=0,z=0){g.add(mesh(new THREE.SphereGeometry(r,14,8,0,Math.PI*2,0,Math.PI/2),m,x,y,z))}
+function makeReich(k,g){
+  switch(k){
+  case'Hütte':house(g,.75,.75,.5,M.lehm,M.stroh);break;
+  case'Feld':g.add(BX(1.8,.06,1.8,M.acker,0,.03,0));for(let i=-3;i<=3;i++)g.add(BX(1.6,.16,.1,M.korn,0,.12,i*.24));break;
+  case'Fischerhütte':house(g,.7,.6,.45,M.holz,M.stroh,0,-.15);g.add(BX(.25,.05,1,M.holz,.2,.08,.6));for(const z of[.3,.9])g.add(mesh(new THREE.CylinderGeometry(.03,.03,.5,5),M.holz,.32,-.1,z));break;
+  case'Holzfäller':house(g,.7,.65,.45,M.holz,M.dach||M.ziegel,-.1,-.1);for(let i=0;i<3;i++){const l=mesh(new THREE.CylinderGeometry(.08,.08,.6,6),M.stamm,.32,.09+i*.14*(i<2?1:.7),.25+(i%2)*.17-(i>1?.08:0));l.rotation.z=Math.PI/2;g.add(l)}break;
+  case'Steinbruch':for(let i=0;i<6;i++){const s=BX(.3,.22,.3,M.fels2,(i%3-1)*.32,.11+(i>2?.22:0),(i>2?0:.0)+(i%2)*.1);s.rotation.y=i;g.add(s)}g.add(mesh(new THREE.CylinderGeometry(.03,.03,1.1,5),M.holz,.4,.55,-.3));g.add(BX(.7,.04,.04,M.holz,.15,1.05,-.3));break;
+  case'Dorfplatz':g.add(mesh(new THREE.CylinderGeometry(1.05,1.05,.06,20),M.stein,0,.03,0));g.add(mesh(new THREE.CylinderGeometry(.25,.25,.3,12),M.fels2,0,.15,0),mesh(new THREE.CylinderGeometry(.18,.18,.31,12),M.quelle,0,.16,0));
+    for(const s of[-1,1])g.add(mesh(new THREE.CylinderGeometry(.025,.025,.5,5),M.holz,s*.22,.45,0));roof(g,.55,.35,.2,M.stroh,.65);flag(g,.7,0,.6);break;
+  case'Markt':g.add(BX(1.8,.04,1.8,M.stein,0,.02,0));for(let i=0;i<3;i++){const x=(i-1)*.6,z=i===1?.35:-.2;for(const [a,b] of[[-1,-1],[1,-1],[-1,1],[1,1]])g.add(BX(.04,.5,.04,M.holz,x+a*.2,.25,z+b*.15));
+      const r=BX(.5,.04,.42,M.stand[i],x,.52,z);r.rotation.x=.25;g.add(r);g.add(BX(.36,.14,.2,M.kiste,x,.2,z))}flag(g,.75,0,.75);break;
+  case'Werkstatt':house(g,.9,.8,.6,M.holz,M.ziegel);g.add(BX(.16,.5,.16,M.ziegel,.25,.85,-.15));smoke(g,.25,1.15,-.15);break;
+  case'Taverne':house(g,1,.9,.7,M.lehm,M.ziegel);g.add(BX(.3,.18,.03,M.kiste,.0,.62,.47));break;
+  case'Hafen':g.add(BX(.5,.08,2.2,M.holz,0,.12,.6));for(let i=0;i<4;i++)for(const s of[-1,1])g.add(mesh(new THREE.CylinderGeometry(.04,.04,.6,5),M.holz,s*.22,-.1,-.3+i*.6));
+    {const b=new THREE.Group();b.add(BX(.36,.16,.9,M.kiste,0,0,0),mesh(new THREE.CylinderGeometry(.02,.02,.8,5),M.holz,0,.4,0));const s=mesh(new THREE.PlaneGeometry(.5,.5),M.weiss,0,.45,0);s.rotation.y=Math.PI/2;b.add(s);b.position.set(.55,0,1.2);g.add(b);g.userData.boat=b}
+    flag(g,-.2,.12,-.4);break;
+  case'Steinhaus':house(g,.85,.85,1,M.stein,M.ziegel);break;
+  case'Mine':{const m=mesh(new THREE.SphereGeometry(.6,10,6,0,Math.PI*2,0,Math.PI/2),M.fels2,0,0,-.1);m.scale.set(1,1.1,.9);g.add(m);g.add(BX(.32,.4,.1,M.dunkel,0,.2,.42),BX(.4,.05,.12,M.holz,0,.42,.43));
+    g.add(BX(.25,.14,.18,M.metall,.4,.12,.55),mesh(new THREE.SphereGeometry(.08,6,5),M.gold,.4,.22,.55));break}
+  case'Tiefbau':makeReich('Mine',g);for(const s of[-1,1]){const p=BX(.06,1.6,.06,M.metall,s*.3,.8,-.3);p.rotation.z=-s*.12;g.add(p)}g.add(mesh(new THREE.CylinderGeometry(.18,.18,.06,12),M.metall,0,1.55,-.3));break;
+  case'Rathaus':house(g,1.6,1.1,.9,M.weiss,M.blaudach,0,0,.5);g.add(BX(.4,1.4,.4,M.weiss,0,.7,.3));g.add(mesh(new THREE.CylinderGeometry(.13,.13,.04,14),M.gold,0,1.2,.51).rotateX(Math.PI/2));roof(g,.4,.4,.45,M.blaudach,1.4).position.z=.3;flag(g,0,1.85,.3);break;
+  case'Münze':g.add(BX(1,.7,.85,M.weiss,0,.35,0));dome(g,.38,M.gold,.7);columns(g,4,.8,.5,.45);break;
+  case'Tempel':g.add(BX(1.6,.15,1.2,M.weiss,0,.075,0));columns(g,5,1.3,.8,.45);columns(g,5,1.3,.8,-.45);g.add(BX(1.5,.12,1.15,M.weiss,0,1.01,0));roof(g,1.4,1.05,.35,M.weiss,1.07);g.add(mesh(new THREE.SphereGeometry(.09,8,6),M.gold,0,1.5,0));break;
+  case'Stadtmauer':g.add(BX(1.05,.8,.32,M.fels2,0,.4,0));for(let i=-2;i<=2;i++)g.add(BX(.14,.16,.34,M.fels2,i*.22,.88,0));break;
+  case'Burg':for(const [x,z,ry] of[[0,1.25,0],[0,-1.25,0],[1.25,0,1],[-1.25,0,1]]){const w=BX(2.5,.9,.22,M.fels2,x,.45,z);w.rotation.y=ry*Math.PI/2;g.add(w)}
+    for(const x of[-1.25,1.25])for(const z of[-1.25,1.25])tower(g,.28,1.4,M.fels2,M.blaudach,x,z);g.add(BX(1,1.7,1,M.stein,0,.85,0));roof(g,1,1,.6,M.blaudach,1.7);
+    for(const s of[-1,1]){const m=BX(.14,.2,.02,M.fenster,s*.22,1.2,.51);m.castShadow=false;g.add(m)}g.add(BX(.36,.5,.05,M.dunkel,0,.25,1.26));flag(g,0,2.2,0);break;
+  case'Bibliothek':g.add(BX(1,.8,.8,M.weiss,0,.4,0));dome(g,.35,M.blaudach,.8);for(const s of[-1,0,1]){const m=BX(.14,.3,.02,M.fenster,s*.3,.45,.41);m.castShadow=false;g.add(m)}break;
+  case'Flotte':for(const [x,z] of[[-.5,.9],[.6,1.5]]){const s=makeShip();s.scale.setScalar(.33);s.position.set(x,-.05,z);s.rotation.y=Math.PI/2;g.add(s);(g.userData.ships||(g.userData.ships=[])).push(s)}g.add(BX(.4,.08,1.2,M.holz,0,.1,.3));break;
+  case'Palast':g.add(BX(2.6,.2,2,M.stein,0,.1,0),BX(2.2,1.1,1.5,M.weiss,0,.75,0));dome(g,.6,M.gold,1.3);g.add(mesh(new THREE.ConeGeometry(.1,.4,8),M.gold,0,2.05,0));
+    for(const x of[-.85,.85])dome(g,.3,M.gold,1.3,x,0);for(const x of[-1.15,1.15])for(const z of[-.85,.85]){g.add(mesh(new THREE.CylinderGeometry(.1,.12,1.9,8),M.weiss,x,.95,z),mesh(new THREE.ConeGeometry(.14,.35,8),M.gold,x,2.05,z))}
+    for(let f=0;f<2;f++)for(let i=-3;i<=3;i++){const m=BX(.12,.18,.02,M.fenster,i*.28,.5+f*.4,.76);m.castShadow=false;g.add(m)}flag(g,0,2.2,0);break;
+  case'Triumphbogen':for(const s of[-1,1])g.add(BX(.3,1.2,.4,M.weiss,s*.4,.6,0));g.add(BX(1.15,.35,.45,M.weiss,0,1.37,0),BX(.5,.15,.3,M.gold,0,1.62,0));break;
+  case'Akademie':g.add(BX(1.8,.15,1.4,M.weiss,0,.075,0),BX(1.4,.9,.9,M.stein,0,.6,-.1));columns(g,6,1.5,.85,.5);g.add(BX(1.6,.1,.3,M.weiss,0,1.05,.5));dome(g,.45,M.weiss,1.05,0,-.1);break;
+  case'Windmühle':{g.add(mesh(new THREE.CylinderGeometry(.25,.38,1.5,10),M.lehm,0,.75,0),mesh(new THREE.ConeGeometry(.33,.4,10),M.stroh,0,1.7,0));const b=new THREE.Group();b.position.set(0,1.35,.32);
+    for(let i=0;i<4;i++){const a=BX(.12,.9,.02,M.weiss,0,.45,0);const p=new THREE.Group();p.rotation.z=i*Math.PI/2;p.add(a);b.add(p)}g.add(b);g.userData.spin2=b;break}
+  case'Turmhaus':g.add(BX(.9,2.6,.9,M.fels2,0,1.3,0),BX(.95,.08,.95,M.robo2,0,2.64,0));for(let f=0;f<5;f++)for(const s of[-1,1]){const m=BX(.14,.18,.02,M.fenster,s*.22,.35+f*.48,.46);m.castShadow=false;g.add(m)}break;
+  case'Gewächshaus':g.add(BX(.95,.6,.95,M.glas,0,.3,0));for(let i=0;i<4;i++)g.add(mesh(new THREE.IcosahedronGeometry(.13,0),M.blatt,(i%2-.5)*.4,.18,(i>1?-.2:.2)));break;
+  case'Fabrik':g.add(BX(1.8,1,1.3,M.ziegel,0,.5,0));for(let i=0;i<3;i++){const r=BX(.6,.3,1.3,M.robo2,-.6+i*.6,1.1,0);r.rotation.z=.4;g.add(r)}
+    for(const x of[-.5,.5]){g.add(mesh(new THREE.CylinderGeometry(.12,.16,1.6,8),M.ziegel,x,1.5,-.4));smoke(g,x,2.35,-.4)}for(let i=-3;i<=3;i++){const m=BX(.14,.2,.02,M.fenster,i*.24,.5,.66);m.castShadow=false;g.add(m)}break;
+  case'Kraftwerk':g.add(mesh(new THREE.CylinderGeometry(.5,.75,1.8,16,1,true),M.weiss,-.3,.9,0));g.add(BX(.8,.7,.8,M.fels2,.55,.35,.2));smoke(g,-.3,1.9,0);
+    {const r=mesh(new THREE.TorusGeometry(.52,.04,6,20),M.auge,-.3,1.3,0);r.rotation.x=Math.PI/2;g.add(r)}break;
+  case'Sternwarte':g.add(mesh(new THREE.CylinderGeometry(.35,.4,1.3,12),M.weiss,0,.65,0));dome(g,.38,M.metall,1.3);{const t=mesh(new THREE.CylinderGeometry(.05,.07,.7,8),M.robo2,0,1.6,.1);t.rotation.x=-.8;g.add(t)}break;
+  case'Raketenstartplatz':{g.add(mesh(new THREE.CylinderGeometry(.9,.95,.12,16),M.fels2,0,.06,0),BX(.15,2.2,.15,M.rot,.55,1.1,0));const rk=new THREE.Group();
+    rk.add(mesh(new THREE.CylinderGeometry(.17,.17,1.5,12),M.weiss,0,.9,0),mesh(new THREE.ConeGeometry(.17,.45,12),M.rot,0,1.87,0));for(let i=0;i<3;i++){const f=BX(.03,.35,.25,M.rot,0,.25,0);const p=new THREE.Group();p.rotation.y=i*2.09;f.position.z=.2;p.add(f);rk.add(p)}
+    const fl=mesh(new THREE.ConeGeometry(.14,.7,8),M.feuer,0,-.2,0);fl.rotation.x=Math.PI;fl.visible=false;fl.castShadow=false;rk.add(fl);rk.userData.fl=fl;g.add(rk);g.userData.rocket=rk;if(world.reich&&world.reich.launched)rk.visible=false;break}
+  default:if(k.startsWith('W:')){let h=0;for(const ch of k)h=(h*31+ch.charCodeAt(0))>>>0;const r=mulberry(h),hue=r(),c=mat(new THREE.Color().setHSL(hue,.6,.6).getHex(),{emissive:new THREE.Color().setHSL(hue,.8,.3).getHex(),roughness:.3});
+    g.add(mesh(new THREE.CylinderGeometry(1,1.1,.2,8),M.weiss,0,.1,0));let y=.2;for(let i=0;i<4+Math.floor(r()*3);i++){const s=.75-i*.1,hh=.4+r()*.5,m=r()<.5?BX(s,hh,s,i%2?M.weiss:c,0,y+hh/2,0):mesh(new THREE.CylinderGeometry(s*.5,s*.6,hh,8),i%2?M.weiss:c,0,y+hh/2,0);m.rotation.y=r()*3;g.add(m);y+=hh}
+    const top=mesh(new THREE.OctahedronGeometry(.32),c,0,y+.5,0);top.scale.y=1.7;top.castShadow=false;g.add(top);g.userData.spin=top;const l=new THREE.PointLight(new THREE.Color().setHSL(hue,.8,.6),1.4,9,2);l.position.y=y+.5;g.add(l)}}}
+// ---------- Bürger, Krone, Feuerwerk ----------
+const crown=new THREE.Group();{crown.add(mesh(new THREE.CylinderGeometry(.2,.18,.1,10,1,true),M.gold,0,0,0));for(let i=0;i<5;i++){const a=i*1.2566;crown.add(mesh(new THREE.ConeGeometry(.04,.13,5),M.gold,Math.cos(a)*.19,.1,Math.sin(a)*.19))}
+  crown.add(mesh(new THREE.SphereGeometry(.04,6,5),M.koralle,0,.02,.2));crown.position.y=1.0;crown.visible=false;torso.add(crown)}
+const CIT_G=[new THREE.CylinderGeometry(.07,.09,.3,6),new THREE.SphereGeometry(.07,8,6)],CIT_M=[0xe07a5f,0x3d405b,0x81b29a,0xf2cc8f,0x6d597a,0xb56576,0x457b9d].map(c=>mat(c));
+let rLast=0;
+function citizens(dt,dl){const G=RG();world.cit=world.cit||[];const want=Math.min(G.pop,36),bs=world.built.filter(b=>rbDef(b.k));
+  while(world.cit.length<want&&bs.length){const g=new THREE.Group();g.add(mesh(CIT_G[0],pick(CIT_M),0,.15,0),mesh(CIT_G[1],M.lehm,0,.37,0));const b=pick(bs);const c={g,x:b.x+(R()-.5)*2,z:b.z+(R()-.5)*2,tx:0,tz:0,w:0,ph:R()*6};c.tx=c.x;c.tz=c.z;world.root.add(g);world.cit.push(c)}
+  while(world.cit.length>want){const c=world.cit.pop();world.root.remove(c.g)}
+  for(const c of world.cit){c.g.visible=dl>.12;if(!c.g.visible)continue;const dx=c.tx-c.x,dz=c.tz-c.z,d=Math.hypot(dx,dz);
+    if(d<.15){c.w-=dt;if(c.w<=0){const b=pick(bs);const tx=b.x+(R()-.5)*2.6,tz=b.z+(R()-.5)*2.6;if(tile(tX(tx),tY(tz))>=T.SAND){c.tx=tx;c.tz=tz}c.w=1+R()*4}}
+    else{const s=Math.min(d,.9*dt);c.x+=dx/d*s;c.z+=dz/d*s;c.g.rotation.y=Math.atan2(dx,dz);c.ph+=dt*10}
+    c.g.position.set(c.x,Math.max(hgt(tX(c.x),tY(c.z)),0)+Math.abs(Math.sin(c.ph))*.03,c.z)}}
+function fireworks(){const G=RG(),n=360,pos=new Float32Array(n*3),vel=[];const c=G.c;for(let i=0;i<n;i++){vel.push(new THREE.Vector3(R()-.5,R()-.5,R()-.5).normalize().multiplyScalar(3+R()*3))}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));const cols=new Float32Array(n*3);for(let i=0;i<n;i++){const k=new THREE.Color().setHSL(Math.floor(i/90)*.23+R()*.05,1,.6);cols.set([k.r,k.g,k.b],i*3)}
+  geo.setAttribute('color',new THREE.BufferAttribute(cols,3));const pts=new THREE.Points(geo,new THREE.PointsMaterial({size:.25,vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
+  pts.position.set(wx(c.x),9,wz(c.y));pts.userData={vel,s:performance.now()};if(fx.fw)FX.remove(fx.fw);fx.fw=pts;FX.add(pts)}
+function reichRender(now,dl){const dt=Math.min(.1,(now-(rLast||now))/1000)*(aiOn?Math.min(speed,5):1);rLast=now;const G=RG();if(!G)return;
+  M.fenster.emissiveIntensity=(1-dl)*1.6;citizens(dt,dl);
+  for(const b of world.built){const u=b.mesh.userData;if(!rbDef(b.k))continue;
+    if(u.flags)u.flags.forEach((f,i)=>{f.rotation.y=Math.sin(now/300+i+b.x)*.35});
+    if(u.spin2)u.spin2.rotation.z=now/700;if(u.spin){u.spin.rotation.y=now/700;u.spin.position.y+=Math.sin(now/500)*.002}
+    if(u.boat)u.boat.position.y=Math.sin(now/600+b.x)*.04;if(u.ships)u.ships.forEach((s,i)=>s.position.y=-.05+Math.sin(now/700+i)*.04);
+    if(u.smoke)for(const sm of u.smoke)sm.S.forEach(m=>{const p=(now/2600+m.userData.o)%1;m.position.set(sm.x+p*.5,sm.y+p*1.4,sm.z);m.scale.setScalar(.6+p*2.2);m.material.opacity=.45*(1-p)});
+    if(u.rocket&&G.launchAt){const p=(now-G.launchAt)/1000;const rk=u.rocket;if(p>0){rk.userData.fl.visible=true;rk.userData.fl.scale.y=1+Math.sin(now/40)*.3;rk.position.y=p<1.5?Math.sin(now/30)*.02:Math.pow(p-1.5,2)*3;
+      if(p>12){rk.visible=false;G.launchAt=0;G.launched=true;chron('Die Rakete ist zwischen den Sternen verschwunden. Unten auf der Insel jubeln '+G.pop+' Einwohner.');save()}}}}
+  if(fx.fw){const p=(now-fx.fw.userData.s)/1000,a=fx.fw.geometry.attributes.position,v=fx.fw.userData.vel;if(p>4){FX.remove(fx.fw);fx.fw=null}else{for(let i=0;i<a.count;i++){a.setXYZ(i,v[i].x*p,v[i].y*p-p*p*1.2,v[i].z*p)}a.needsUpdate=true;fx.fw.material.opacity=1-p/4}}}
+function reichHud(){const G=RG();if(!G)return;const e=eraInfo(G.era),c=reichCalc(),r=G.res,w=reichWealth();crown.visible=G.era>=5;
+  $('rs').innerHTML=`<div class="rt"><b>${esc(e.title)}</b> von ${esc(G.name)}</div><div class="re">${esc(e.name)} · ${esc(wealthWord(w))}</div>`+
+   `<div class="rr">${RES.filter(k=>k!=='Erz'&&k!=='Wissen'||r[k]>0||G.era>=5).map(k=>`<span>${k} <b>${fmt(r[k])}</b></span>`).join('')}<span>Einwohner <b>${G.pop}/${c.cap}</b></span></div>`}
+function reichPrompt(b){const d=rbDef(b.k),nm=b.k.startsWith('W:')?b.k.slice(2):b.k;if(['Hütte','Steinhaus','Burg','Palast','Turmhaus'].includes(b.k))return'In '+(b.k==='Hütte'?'der Hütte':b.k==='Burg'?'der Burg':'dem '+nm)+' schlafen';
+  if(b.k==='Markt')return'Waren verkaufen';return nm+' ansehen'}
+function reichUse(b){if(['Hütte','Steinhaus','Burg','Palast','Turmhaus'].includes(b.k)){sleep(true);return}
+  if(b.k==='Markt'){const g=reichSell();toast(g?'Verkauft! +'+g+' Taler.':'Du hast nichts übrig, das sich zu verkaufen lohnt.');save();return}
+  const d=rbDef(b.k);toast((b.k.startsWith('W:')?'Das Weltwunder '+b.k.slice(2):b.k)+': '+(d.d||'Ein Weltwunder.'))}
+function reichGather(g){P.energy=clamp(P.energy-2,0,100);const n=3*gatherMul();reichAdd(g,n,1);toast((g==='Holz'?'Holz geschlagen':'Stein gebrochen')+': +'+n+' '+g+' für '+RG().name+'.');save()}
+function renderReich(){const G=RG(),e=eraInfo(G.era),c=reichCalc(),r=G.res,w=reichWealth();
+  $('rT').textContent=e.title+' von '+G.name;
+  $('rP').innerHTML=`Zeitalter: <b>${esc(e.name)}</b> · Vermögen ${fmt(w)} (<b>${esc(wealthWord(w))}</b>) · Ruhm ${Math.round(c.ruhm)} · ${G.pop} von ${c.cap} Plätzen bewohnt`+(G.kanzler?' · Kanzler: der Fremde':'')+(G.zucht?' · Nutztiere: '+esc(G.zucht):'');
+  $('rRes').innerHTML=RES.map(k=>`<div class="slot" style="width:auto;padding:4px 10px"><span>${k}</span><b style="position:static">${fmt(r[k])}</b><small>${k==='Taler'?'+'+fmt(c.tax+(c.prod.Taler||0)):(c.prod[k]?'+'+fmt(c.prod[k]):'')}${k==='Nahrung'&&G.pop?' −'+G.pop:''} /Tag</small></div>`).join('');
+  const av=rAvail(),adv=av.find(([,d])=>d.adv);
+  $('rGoal').textContent=adv?'Nächstes Zeitalter: '+(adv[0].startsWith('W:')?'das Weltwunder »'+adv[0].slice(2)+'«':adv[0])+' bauen ('+costTxt(adv[1].c)+(adv[1].pop?', mindestens '+adv[1].pop+' Einwohner':'')+') → '+eraInfo(adv[1].adv).name+'.':(G.era===ERAS.length-1&&!G.launched?'Die Rakete fliegt gerade …':'Alles gebaut, was dieses Zeitalter kennt.');
+  $('rBuild').innerHTML=av.map(([k,d])=>{const ok=canPay(d.c)&&(!d.pop||G.pop>=d.pop);return`<div class="rec"><span><b>${esc(k.startsWith('W:')?'Wunder: '+k.slice(2):k)}</b>${rCount(k)?' ('+rCount(k)+')':''} · ${esc(costTxt(d.c))}<br><small>${esc(d.d||'')}${d.pop?' Braucht '+d.pop+' Einwohner.':''}</small></span><button data-rb="${esc(k)}" ${ok?'':'disabled'}>Bauen</button></div>`}).join('')||'<p>Gerade gibt es nichts Neues zu bauen.</p>';
+  $('rHave').innerHTML=Object.entries(c.cnt).map(([k,n])=>`<span class="tag">${esc(k.startsWith('W:')?k.slice(2):k)}${n>1?' ×'+n:''}</span>`).join(' ')||'<p>Noch nichts. Nur Stock und Stein.</p>';
+  $('bSell').disabled=!rCount('Markt')}
 
 // ================= EVOLUTION: Tiere mit Erbgut, die sich selbst weiterentwickeln =================
 let QUIET=false;
@@ -704,7 +1013,7 @@ function evoCatchUp(sec){const E=world.evo;if(!E||sec<30)return;sec=Math.min(sec
   const c0=(mem.chronik||[]).length;
   try{for(let s=0;s<sec;s+=2){t+=2;if(t>=CYCLE){t-=CYCLE;newDay()}evoStep(2)}}finally{QUIET=false}
   const nn=E.sp.length-sp0,ne=E.sp.filter(s=>s.ext).length-ex0,days=day-d0;
-  const msg='Die Insel hat ohne dich weitergelebt'+(days?': '+days+(days===1?' Tag ist':' Tage sind')+' vergangen.':'.')+(nn?' '+nn+(nn===1?' neue Tierart ist':' neue Tierarten sind')+' entstanden oder angekommen.':'')+(ne?' '+ne+(ne===1?' Art ist':' Arten sind')+' ausgestorben.':'')+' Was genau passiert ist, steht in der Chronik.';
+  const msg='Die Insel hat ohne dich weitergelebt'+(days?': '+days+(days===1?' Tag ist':' Tage sind')+' vergangen.':'.')+(nn?' '+nn+(nn===1?' neue Tierart ist':' neue Tierarten sind')+' entstanden oder angekommen.':'')+(ne?' '+ne+(ne===1?' Art ist':' Arten sind')+' ausgestorben.':'')+(REICH?' '+RG().name+' hat jetzt '+RG().pop+' Einwohner und '+fmt(RG().res.Taler)+' Taler.':'')+' Was genau passiert ist, steht in der Chronik.';
   chron(msg.replace(' Was genau passiert ist, steht in der Chronik.',''));setTimeout(()=>showMsg('Während du weg warst …',msg,[['Nachsehen',closeMsg]]),400);save()}
 
 // ================= Basteln =================
@@ -738,7 +1047,7 @@ function build(p){const t0=tile(tX(P.x),tY(P.z));
 
 // ================= Overlays =================
 function closeAll(){for(const o of document.querySelectorAll('.ov'))o.classList.remove('on');paused=false;sel=[]}
-function open(id){closeAll();$(id).classList.add('on');paused=true;if(id==='ovCraft')renderCraft();if(id==='ovMem')renderMems()}
+function open(id){closeAll();$(id).classList.add('on');paused=true;if(id==='ovCraft')renderCraft();if(id==='ovMem')renderMems();if(id==='ovReich')renderReich()}
 function showMsg(t,p,btns,input){if(aiOn&&!input&&!arguments[4]){toast(t+' – '+p,'ki');return}if(typeof btns==='string'){btns=input;input=arguments[4]}
   $('msgT').textContent=t;$('msgP').textContent=p;$('msgX').innerHTML=input?'<textarea id="bTxt" maxlength="140" placeholder="Schreib etwas…"></textarea>':'';
   $('msgB').innerHTML='';btns.forEach(([l,f],i)=>{const b=document.createElement('button');b.textContent=l;if(i===0)b.className='pri';b.onclick=f;$('msgB').appendChild(b)});open('ovMsg');if(input)setTimeout(()=>$('bTxt').focus(),50)}
@@ -746,6 +1055,8 @@ const closeMsg=()=>closeAll();
 function renderMems(){const n=Object.keys(mem.mems).length;$('memSum').textContent=n+' von '+MEMS.length+' Erinnerungen · '+(FREE?'Tag '+day:mem.cycles+' Zyklen erlebt')+' · Klettern '+Math.round(mem.skills.klettern*100)+' · Fischen '+Math.round(mem.skills.fischen*100)+' · Insel bekannt '+Math.round(knownFrac()*100)+'%';
   $('memList').innerHTML=MEMS.map(([id,t,d])=>`<li class="${mem.mems[id]?'':'no'}"><b>${mem.mems[id]?esc(t):'???'}</b>${esc(d)}${mem.mems[id]?' <small>('+(FREE?'Tag ':'Zyklus ')+mem.mems[id]+')</small>':''}</li>`).join('');
   $('chron').innerHTML=FREE?zooHtml()+'<h3>Chronik deiner Insel</h3>'+((mem.chronik||[]).slice(-40).reverse().map(c=>`<div class="rec"><span><b>Tag ${c.d}</b> · ${esc(c.x)}</span></div>`).join('')||'<p>Noch ist nichts passiert.</p>'):''}
+$('bReich').onclick=()=>open('ovReich');$('bClose3').onclick=closeAll;$('bSell').onclick=()=>{const g=reichSell();toast(g?'Verkauft! +'+g+' Taler.':'Nichts übrig, das sich zu verkaufen lohnt.');save();renderReich()};
+$('rBuild').addEventListener('click',e=>{const b=e.target.closest('[data-rb]');if(!b)return;if(reichBuild(b.dataset.rb))toast('Gebaut: '+b.dataset.rb.replace('W:','Wunder ')+'!','mem');renderReich()});
 $('bCraft').onclick=()=>open('ovCraft');$('bMem').onclick=()=>open('ovMem');$('bClose1').onclick=closeAll;$('bClose2').onclick=closeAll;
 $('bSleep').onclick=()=>{if(sleeping)wake();else if(!paused)sleep(false)};$('bAct').onclick=act;
 
@@ -764,6 +1075,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA')return;const k=K
   if(e.code==='KeyE'||e.code==='Space'||e.code==='Enter'){if(!paused){act();e.preventDefault()}}
   if(e.code==='KeyC'){$('ovCraft').classList.contains('on')?closeAll():(!paused||$('ovMem').classList.contains('on'))&&open('ovCraft')}
   if(e.code==='KeyM'){$('ovMem').classList.contains('on')?closeAll():(!paused||$('ovCraft').classList.contains('on'))&&open('ovMem')}
+  if(e.code==='KeyR'&&REICH){$('ovReich').classList.contains('on')?closeAll():(!paused||$('ovMem').classList.contains('on')||$('ovCraft').classList.contains('on'))&&open('ovReich')}
   if(e.code==='KeyZ'&&!paused&&!aiOn){sleeping?wake():sleep(false)}
   if(e.code==='KeyK'&&!$('ovStart').classList.contains('on'))setAI(!aiOn);
   if(aiOn&&/^Digit[1-4]$/.test(e.code))setSpeed([1,5,20,60][+e.code.slice(5)-1]);
@@ -824,7 +1136,7 @@ function render(now){
   // Kamera
   const target=new THREE.Vector3(P.x,P.y+.6,P.z),want=new THREE.Vector3(P.x,P.y+zoom*.85,P.z+zoom*.8);
   camPos.lerp(want,.08);camera.position.copy(camPos);camera.lookAt(target);
-  if(FREE)fantasyRender(now,dl);
+  if(FREE)fantasyRender(now,dl);if(REICH)reichRender(now,dl);
   renderer.render(scene,camera)}
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);
@@ -839,33 +1151,35 @@ function hud(){const N=[['Essen',P.food,'#3fb57f'],['Wasser',P.water,'#5bc0eb'],
   const p=aiOn?(rafting?'fährt aufs Meer hinaus':sleeping?'schläft':ai.task?ai.task.label:'überlegt, was sie tun möchte…'):paused||rafting?null:(sleeping?'Aufwachen':promptFor(nearest()));
   $('prompt').style.display=p?'block':'none';if(p)$('prompt').innerHTML=aiOn?'<span style="color:#3ee6ff">KI:</span> '+esc(p):'<kbd>E</kbd>'+esc(p);$('bAct').textContent=p?'E: '+p.split(' (')[0]:'E';
   $('bSleep').innerHTML=sleeping?'Aufstehen <small>(Z)</small>':'Hinlegen <small>(Z)</small>';
+  if(REICH)reichHud();
   if(mmDirty)drawMM()}
 const mmx=$('mmc').getContext('2d');
 function drawMM(){const C=['#0b4452','#2b8f9c','#f0d59c','#7cbf5a','#3f8a45','#9a948a'];mmx.fillStyle='#061e24';mmx.fillRect(0,0,W,H);
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(known[y*W+x]){mmx.fillStyle=C[map[y*W+x]];mmx.fillRect(x,y,1,1)}
   for(const o of objBase)if(known[o.y*W+o.x]&&['quelle','hoehle','flasche'].includes(o.kind)){mmx.fillStyle=o.kind==='quelle'?'#bff3ff':o.kind==='hoehle'?'#000':'#9effc8';mmx.fillRect(o.x-1,o.y-1,2,2)}
+  if(REICH)for(const b of world.built)if(rbDef(b.k)){mmx.fillStyle='#ffd08a';const s=rbDef(b.k).s||1;mmx.fillRect(Math.round(tX(b.x)-(s-1)/2),Math.round(tY(b.z)-(s-1)/2),s,s)}
   mmDirty=false;mmBase=mmx.getImageData(0,0,W,H)}
 let mmBase=null;
 function drawMMPlayer(){if(!mmBase)return;mmx.putImageData(mmBase,0,0);mmx.fillStyle='#ff6b4a';mmx.fillRect(tX(P.x)-1,tY(P.z)-1,3,3)}
 
 // ================= Start =================
-function startMode(m){FREE=m==='frei';MEMS=FREE?MEMS_F:MEMS_Z;loadMem();loadKnown();fantasyReset();newWorld();newPlayer();t=0;day=1;
+function startMode(m){REICH=m==='reich';FREE=m==='frei'||REICH;MEMS=REICH?MEMS_R:FREE?MEMS_F:MEMS_Z;document.body.classList.toggle('reich',REICH);crown.visible=false;loadMem();loadKnown();fantasyReset();newWorld();newPlayer();t=0;day=1;
   for(const k in spMats)delete spMats[k];
-  if(FREE){if(mem.world){const away=(Date.now()-(mem.world.at||Date.now()))/1000;restoreWorld(mem.world);evoCatchUp(away)}else{planDay();evoInit()}}
+  if(FREE){if(mem.world){const away=(Date.now()-(mem.world.at||Date.now()))/1000;restoreWorld(mem.world);evoCatchUp(away)}else{if(REICH)reichInit();planDay();evoInit()}}
   camPos.set(P.x,P.y+zoom*.85,P.z+zoom*.8);reveal();renderInv();mmDirty=true;
   for(const b of document.querySelectorAll('.mode'))b.setAttribute('aria-pressed',b.dataset.m===m);
   const n=Object.keys(mem.mems).length,has=FREE?!!mem.world:(mem.cycles>1||n>0);
-  $('modeTxt').innerHTML=FREE?'Hier setzt sich <b>nichts</b> zurück. Was du baust, bleibt. Gärten wachsen, Stürme ziehen auf, Sternschnuppen fallen, Wale tauchen auf, Schiffe fahren vorbei – und vielleicht bist du bald nicht mehr allein. Sammle '+MEMS.length+' Erinnerungen oder lass einfach geschehen.'
+  $('modeTxt').innerHTML=REICH?'Die KI hat ein <b>Ziel</b>: reich werden. Sie fängt mit Stock und Stein an, baut Hütten, Felder, Märkte und Häfen, lockt Siedler an, wehrt Piraten ab – und wird vielleicht König, Kaiser … und dann? Nach dem Imperium kommen Erfindungen, Maschinen, Sterne und Zeitalter, die noch niemand kennt. Nichts setzt sich zurück, und das Reich wächst weiter, auch wenn du weg bist.':FREE?'Hier setzt sich <b>nichts</b> zurück. Was du baust, bleibt. Gärten wachsen, Stürme ziehen auf, Sternschnuppen fallen, Wale tauchen auf, Schiffe fahren vorbei – und vielleicht bist du bald nicht mehr allein. Sammle '+MEMS.length+' Erinnerungen oder lass einfach geschehen.'
     :'Alle <b>6 Minuten</b> setzt sich die Insel zurück: Bauten, Rucksack und Nachrichten sind weg. Du behältst, was du <b>gelernt</b> hast – Rezepte, Kletterkünste, die Karte und deine Erinnerungen. Sammle alle '+MEMS.length+'.';
-  $('startInfo').textContent=has?(FREE?'Deine Fantasie-Insel wartet: Tag '+day+', '+n+' von '+MEMS.length+' Erinnerungen.':'Du erinnerst dich: '+(mem.cycles-1)+' Zyklen erlebt, '+n+' von '+MEMS.length+' Erinnerungen gesammelt.'):'';
+  $('startInfo').textContent=has?(REICH&&world.reich?eraInfo(RG().era).title+' von '+RG().name+': Tag '+day+', '+RG().pop+' Einwohner, '+fmt(RG().res.Taler)+' Taler.':FREE?'Deine Fantasie-Insel wartet: Tag '+day+', '+n+' von '+MEMS.length+' Erinnerungen.':'Du erinnerst dich: '+(mem.cycles-1)+' Zyklen erlebt, '+n+' von '+MEMS.length+' Erinnerungen gesammelt.'):'';
   $('bStart').textContent=has?(FREE?'Weiter (Tag '+day+')':'Weiter (Zyklus '+mem.cycles+')'):'Aufwachen'}
-startMode(location.hash==='#frei'?'frei':'zyklus');resize();
+startMode(location.hash.includes('reich')?'reich':location.hash.includes('frei')?'frei':'zyklus');resize();
 document.querySelector('.modes').addEventListener('click',e=>{const b=e.target.closest('.mode');if(b)startMode(b.dataset.m)});
-$('bStart').onclick=()=>{closeAll();toast('Sand unter dir. Meer um dich. Niemand sagt dir, was du tun sollst.')};
+$('bStart').onclick=()=>{closeAll();toast(REICH?'Stock und Stein. Mehr hast du nicht. Noch nicht.':'Sand unter dir. Meer um dich. Niemand sagt dir, was du tun sollst.')};
 $('bStartAI').onclick=()=>{closeAll();setAI(true);setSpeed(5)};
 $('bAI').onclick=()=>setAI(!aiOn);
 $('spd').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)setSpeed(+b.dataset.s)});
-$('bWipe').onclick=()=>{if($('bWipe').dataset.sure){try{localStorage.removeItem(keyNow())}catch(e){}startMode(FREE?'frei':'zyklus');$('startInfo').textContent='Alles vergessen.';delete $('bWipe').dataset.sure;$('bWipe').textContent='Neu beginnen (alles vergessen)'}
+$('bWipe').onclick=()=>{if($('bWipe').dataset.sure){try{localStorage.removeItem(keyNow())}catch(e){}startMode(REICH?'reich':FREE?'frei':'zyklus');$('startInfo').textContent='Alles vergessen.';delete $('bWipe').dataset.sure;$('bWipe').textContent='Neu beginnen (alles vergessen)'}
   else{$('bWipe').dataset.sure=1;$('bWipe').textContent='Sicher? Nochmal klicken'}};
 let last=performance.now(),hudT=0;
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!paused){let sim=dt*TEST*(aiOn?speed:1);while(sim>1e-6&&!paused){const st=Math.min(.05,sim);update(st);sim-=st}}render(now);hudT+=dt;if(hudT>.1){hudT=0;hud();drawMMPlayer()}requestAnimationFrame(loop)}
