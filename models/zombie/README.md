@@ -1,12 +1,19 @@
 # Zombie-Modelle
 
-**Aktuell:** `totenwacht_zombie.glb` – unser eigener Zombie, in Blender gebaut (Skript, kein Mixamo).
+**Aktuell:** `totenwacht_zombie.glb` – unser eigener Zombie, in Blender gebaut (Skript `tools/blender/mh_zombie.py`, kein Mixamo).
+Grundlage ist das realistische Menschen-Grundmodell von **MakeHuman** (Lizenz CC0, frei nutzbar):
+Körperformen, Skelett mit 52 Knochen (inkl. Finger) und Gewichtung stammen daraus; daraus formt das Skript
+den Zombie (abgemagert, eingefallenes Gesicht, aufgerissene Flanke, Bisswunde, zerrissene Kleidung, Stiefel),
+backt die Texturen und erzeugt 7 Animationen.
+
 Neu bauen:
 
 ```bash
-pip install bpy scikit-image scipy
-python tools/blender/zsdf.py zparts.npz
-python tools/blender/build_zombie.py -- zparts.npz models/zombie/totenwacht_zombie.glb 2048
+pip install bpy
+pip download makehuman --no-deps -d mh && cd mh && unzip -q makehuman-*.whl && cd ..
+git clone --depth 1 --filter=blob:none --sparse https://github.com/makehumancommunity/mpfb2
+git -C mpfb2 sparse-checkout set src/mpfb/data/3dobjs src/mpfb/data/rigs/standard
+python tools/blender/mh_zombie.py -- mpfb2/src/mpfb/data mh/makehuman/data/targets.npz models/zombie/totenwacht_zombie.glb 2048
 python3 tools/embed-models.py
 ```
 

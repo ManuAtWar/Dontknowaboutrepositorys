@@ -74,3 +74,4 @@ Browser-Version (Three.js), schnell testbar, läuft per Doppelklick.
 | 04.12.2026 | Echte Fototexturen, HDRI-Licht, Requisiten (Kisten, Fässer, Generator, Lampen), Flackerlicht, Einschusslöcher |
 | 04.12.2026 | Blut an Wänden, Rauch in den Lichtkegeln, Raumhall, eigene Geschichte mit 5 Tonbändern |
 | 16.12.2026 | Eigener Zombie in Blender modelliert: Skulptur, gebackene Texturen, Skelett, 7 Animationen |
+| 16.12.2026 | Zombie komplett neu und realistisch: MakeHuman-Grundmodell (CC0), echtes Gesicht, 52-Knochen-Skelett mit Fingern |
