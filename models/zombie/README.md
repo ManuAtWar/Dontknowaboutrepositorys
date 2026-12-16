@@ -1,4 +1,18 @@
-# Zombie-Modelle hier hochladen
+# Zombie-Modelle
+
+**Aktuell:** `totenwacht_zombie.glb` – unser eigener Zombie, in Blender gebaut (Skript, kein Mixamo).
+Neu bauen:
+
+```bash
+pip install bpy scikit-image scipy
+python tools/blender/zsdf.py zparts.npz
+python tools/blender/build_zombie.py -- zparts.npz models/zombie/totenwacht_zombie.glb 2048
+python3 tools/embed-models.py
+```
+
+Alternativ kann man unten beschriebene Mixamo-Figuren verwenden (dann die GLB-Datei entfernen).
+
+## Eigene Modelle hochladen
 
 Lege hier die `.fbx`- (oder `.glb`-)Dateien ab. Danach werden sie mit
 `python3 tools/embed-models.py` in `models/zombie-data.js` verpackt – dann erscheinen

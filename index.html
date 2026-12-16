@@ -1628,7 +1628,7 @@ class ZBuilder {
 }
 // ---------- Echte, animierte Zombie-Modelle (optional, aus models/zombie-data.js) ----------
 let ZMODEL = null;
-const ZCLIP_FALLBACK = { run: ['walk'], attack: ['scream', 'walk'], scream: ['idle', 'walk'], idle: ['walk'], rise: ['scream', 'idle', 'walk'], crawl: ['walk'], walk: [] };
+const ZCLIP_FALLBACK = { death: [], run: ['walk'], attack: ['scream', 'walk'], scream: ['idle', 'walk'], idle: ['walk'], rise: ['scream', 'idle', 'walk'], crawl: ['walk'], walk: [] };
 function b64ToBuf(s) { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
 async function parseAsset(a) {
   if (a.ext === 'fbx') { const o = new FBXLoader().parse(a.buf, ''); return { scene: o, animations: o.animations || [] }; }
@@ -1653,6 +1653,9 @@ async function loadZombieModel() {
       try { const p = a === chAsset ? base : await parseAsset(a); const c = p.animations.find(c => c.duration > 0); if (c) clips[k] = stripRootMotion(c.clone()); }
       catch (e) { console.warn('Animation', k, e); }
     }
+    // Mehrere Animationen in einer Datei (z. B. aus Blender): Zuordnung über den Clip-Namen
+    for (const c of base.animations) { const k = c.name.toLowerCase().replace(/^.*\|/, '');
+      if (k in ZCLIP_FALLBACK && !clips[k] && c.duration > 0) clips[k] = stripRootMotion(c.clone()); }
     if (!clips.walk && base.animations[0]) clips.walk = stripRootMotion(base.animations[0].clone());
     base.scene.traverse(o => { if (!o.isMesh) return;
       const conv = m => m.isMeshStandardMaterial ? m : new THREE.MeshStandardMaterial({ map: m.map || null, normalMap: m.normalMap || null, color: m.color || 0xffffff, roughness: .82, metalness: 0, transparent: !!m.transparent, alphaTest: m.alphaTest || 0, side: m.side });
@@ -1688,10 +1691,10 @@ class Zombie {
     const g = new THREE.Group(); this.mesh = g; g.rotation.order = 'YXZ';
     const inst = SkeletonUtils.clone(ZMODEL.template); g.add(inst);
     const wide = { bomber: 1.4, koloss: 1.3, boss: 1.15, sprinter: .9 }[this.type] || 1; inst.scale.x *= wide; inst.scale.z *= wide;
-    const tint = { sprinter: 0xd0d0d0, spitter: 0xa8d880, bomber: 0xe8b080, koloss: 0xb89080, boss: 0xa04848 }[this.type];
+    const tint = { sprinter: 0xb4bab0, spitter: 0x98c870, bomber: 0xd8a070, koloss: 0x9a8070, boss: 0x904040 }[this.type];
     const clones = new Map(); this.mats = [];
     inst.traverse(o => { if (!o.isMesh) return;
-      const cl = m => { if (!clones.has(m)) { const c = m.clone(); if (tint) c.color.multiply(new THREE.Color(tint)); if (this.type === 'walker') c.color.multiplyScalar(rand(.8, 1.05));
+      const cl = m => { if (!clones.has(m)) { const c = m.clone(); if (tint) c.color.multiply(new THREE.Color(tint)); if (this.type === 'walker') c.color.multiply(new THREE.Color(rand(.72, .85), rand(.82, .95), rand(.68, .8)));
         c.userData.c0 = c.emissive.clone(); c.userData.e0 = c.emissiveIntensity; clones.set(m, c); this.mats.push(c); } return clones.get(m); };
       o.material = Array.isArray(o.material) ? o.material.map(cl) : cl(o.material); o.castShadow = GFX >= 2; o.frustumCulled = false; });
     if (this.type === 'bomber') for (const m of this.mats) { m.userData.c0 = new THREE.Color(0xff3300); m.userData.e0 = .12; m.emissive.copy(m.userData.c0); m.emissiveIntensity = .12; }

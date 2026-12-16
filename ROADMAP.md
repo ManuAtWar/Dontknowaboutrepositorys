@@ -16,7 +16,8 @@ Browser-Version (Three.js), schnell testbar, läuft per Doppelklick.
 - [x] Nachladeanimationen (Magazin, Verschluss, Patrone für Patrone)
 - [ ] Detailliertere Waffenmodelle (Visiere, Aufsätze)
 - [x] Ladesystem für echte animierte Zombie-Modelle (FBX/glTF, Mixamo-kompatibel)
-- [ ] Zombie-Modelle von Mixamo herunterladen und hochladen
+- [x] Eigenes Zombie-Modell in Blender (Skript, mit Texturen, Rig und Animationen)
+- [ ] Weitere Zombie-Varianten aus Blender (Soldat, Arzt, Koloss)
 - [ ] Bessere Sounds (echte Aufnahmen statt synthetisch), Musik
 - [ ] Zweite Karte
 - [x] Eigene Geschichte: 5 Tonbänder zum Finden (Die Nachtglocke)
@@ -72,3 +73,4 @@ Browser-Version (Three.js), schnell testbar, läuft per Doppelklick.
 | 03.12.2026 | Neue Zombie-Designs mit Outfits und Kriechern, schlauere KI, echte Nachladeanimationen |
 | 04.12.2026 | Echte Fototexturen, HDRI-Licht, Requisiten (Kisten, Fässer, Generator, Lampen), Flackerlicht, Einschusslöcher |
 | 04.12.2026 | Blut an Wänden, Rauch in den Lichtkegeln, Raumhall, eigene Geschichte mit 5 Tonbändern |
+| 16.12.2026 | Eigener Zombie in Blender modelliert: Skulptur, gebackene Texturen, Skelett, 7 Animationen |
