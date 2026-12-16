@@ -17,8 +17,19 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b4452;color:var(--in
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .hud{position:fixed;pointer-events:none}
 .pan{background:var(--pan);border-radius:12px;padding:8px 12px;backdrop-filter:blur(4px)}
-#tl{left:10px;top:10px;width:220px}
-#tl .top{display:flex;justify-content:space-between;font-weight:700;font-size:14px;margin-bottom:4px;gap:6px}
+#tl{left:10px;top:10px;width:212px}
+#tl .top{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:13px;margin-bottom:5px;gap:6px}
+#bars{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px}
+.need{display:flex;align-items:center;gap:4px;font-size:12px}.need span{width:16px;text-align:center;font-size:12px}.need i{flex:1;height:7px;background:rgba(255,255,255,.15);border-radius:4px;overflow:hidden;position:relative}.need i b{position:absolute;inset:0 auto 0 0;border-radius:4px}.need em{font-style:normal;font-size:10px;width:20px;text-align:right;opacity:.75}
+#res{left:50%;top:10px;transform:translateX(-50%);display:none;flex-wrap:wrap;justify-content:center;gap:4px;max-width:calc(100vw - 470px);padding:5px 8px}.reich #res{display:flex}
+#res span{background:rgba(255,255,255,.07);border-radius:8px;padding:2px 8px;font-size:13px;white-space:nowrap}#res b{color:#ffd08a}#res small{opacity:.65;font-size:11px}#res .lo b{color:#ff8a7a}
+#wanted{left:50%;top:58px;transform:translateX(-50%);display:none;background:rgba(60,8,12,.85);border:1px solid #ff4a5a;border-radius:10px;padding:4px 12px;font-weight:700;font-size:13px;white-space:nowrap}#wanted .st{color:#ffd23f;letter-spacing:2px;font-size:16px}
+#tacho{left:50%;bottom:140px;transform:translateX(-50%);display:none;align-items:baseline;gap:8px;font-weight:700}#tacho b{font:600 26px Fredoka,Nunito,sans-serif;color:#ffd08a}#tacho small{opacity:.75;font-size:12px}#tacho .nit{width:60px;height:6px;background:rgba(255,255,255,.15);border-radius:3px;overflow:hidden;align-self:center}#tacho .nit i{display:block;height:100%;background:#ff7a3a}
+.dock{display:flex;gap:5px;justify-content:flex-end}.dock button{width:48px;height:48px;min-height:0;padding:0;font-size:19px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}.dock button small{font:700 9px Nunito,sans-serif;opacity:.7;margin-top:2px}
+#bAct{width:auto!important;padding:0 14px!important;font-size:14px!important}#bX{background:#7a1f2b}#bF{background:#1f4f7a}
+.tabs{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}.tabs button{min-height:36px;padding:4px 12px;background:#163d46}.tabs button[aria-pressed=true]{background:var(--acc);color:#fff}
+.urow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:7px 0;border-bottom:1px dashed #23505a;font-size:14px}.urow small{opacity:.8}.urow .st{color:#ffd08a}.urow button{flex:none;min-height:38px}
+.toast.warn{border-color:#ff4a5a;background:rgba(60,8,12,.88)}kbd.kx{background:#ff4a5a!important;color:#fff!important}
 #tl .top b{color:#ffd08a}
 .bar{display:flex;align-items:center;gap:6px;font-size:12px;margin:3px 0}
 .bar span{width:62px;opacity:.85}
@@ -37,9 +48,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b4452;color:var(--in
 .toast.mem{border-color:#ffd08a}
 .toast.ki{border-color:#3ee6ff;font-style:italic}
 #spd{display:none;gap:4px;justify-content:flex-end}.ki #spd{display:flex}#spd button{min-height:38px;padding:4px 10px}#spd button[aria-pressed=true]{background:#3ee6ff;color:#06232a}
-.ki #pad,.ki #bAct,.ki #bSleep,.ki #bCraft{display:none!important}
+.ki #pad,.ki #bAct,.ki #bSleep,.ki #bCraft,.ki #bX,.ki #bF{display:none!important}
 @keyframes tin{from{opacity:0;transform:translateY(8px)}}
-#btns{right:10px;bottom:12px;display:flex;flex-direction:column;gap:6px;pointer-events:auto}
+#btns{right:10px;bottom:12px;display:flex;flex-direction:column;gap:5px;pointer-events:auto;align-items:flex-end}
 button{font:700 14px Nunito,sans-serif;min-height:44px;padding:8px 14px;border-radius:12px;border:0;background:var(--pan);color:var(--ink);cursor:pointer}
 button.pri{background:var(--acc);color:#fff}
 button:disabled{opacity:.4;cursor:default}
@@ -69,11 +80,11 @@ textarea{width:100%;min-height:80px;font:16px Nunito;border-radius:10px;padding:
 #pad button{position:absolute;width:50px;height:50px;padding:0;font-size:20px}
 #act{display:none}
 .touch #pad{display:block}.touch #act{display:block}.touch #toasts{bottom:180px}.touch #inv{bottom:170px}.touch #prompt{bottom:230px}
-#quest{display:none;margin-top:6px;border-top:1px solid rgba(255,255,255,.15);padding-top:5px;font-size:12px;color:#ffd76a;max-width:210px;line-height:1.35}.reich #quest{display:block}#quest b{color:#fff}#quest .bar{height:4px;background:rgba(255,255,255,.15);border-radius:2px;margin-top:3px}#quest .bar i{display:block;height:100%;background:#ffd76a;border-radius:2px}
+#quest .bar i{flex:none}#quest{display:none;margin-top:6px;border-top:1px solid rgba(255,255,255,.15);padding-top:5px;font-size:12px;color:#ffd76a;max-width:210px;line-height:1.35}.reich #quest{display:block}#quest b{color:#fff}#quest .bar{height:4px;background:rgba(255,255,255,.15);border-radius:2px;margin-top:3px}#quest .bar i{display:block;height:100%;background:#ffd76a;border-radius:2px}
 #fj{display:none;font-size:12px;margin-top:5px;color:#ffb36b}#rs{display:none;margin-top:6px;border-top:1px solid rgba(255,255,255,.15);padding-top:5px;font-size:12px}.reich #rs{display:block}#rs .rt{font:600 14px Fredoka,Nunito,sans-serif;color:#ffd08a}#rs .re{opacity:.85}#rs .rr{display:flex;flex-wrap:wrap;gap:2px 8px;margin-top:3px}#rs .rr b{color:#ffd08a}
-#bReich{display:none}.reich #bReich{display:block}.tag{display:inline-block;background:#163d46;border-radius:8px;padding:2px 8px;margin:2px;font-size:13px}#rRes{display:flex;flex-wrap:wrap;gap:6px}#rRes .slot{height:auto;display:flex;flex-direction:column;gap:0}#rRes small{font-size:10px;opacity:.75}
+#bReich,#bUp{display:none!important}.reich #bReich,.reich #bUp{display:flex!important}.tag{display:inline-block;background:#163d46;border-radius:8px;padding:2px 8px;margin:2px;font-size:13px}#rRes{display:flex;flex-wrap:wrap;gap:6px}#rRes .slot{height:auto;display:flex;flex-direction:column;gap:0}#rRes small{font-size:10px;opacity:.75}
 #fade{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity 1.4s;z-index:4}
-@media(max-width:640px){#tl{width:180px}#mm canvas{width:120px;height:74px}.slot{width:42px;height:42px}#inv{max-width:96vw;flex-wrap:wrap;justify-content:center}}
+@media(max-width:640px){#tl{width:180px}#res{max-width:calc(100vw - 330px);font-size:12px}#wanted{top:auto;bottom:200px}.dock button{width:42px;height:42px;font-size:17px}#mm canvas{width:120px;height:74px}.slot{width:42px;height:42px}#inv{max-width:96vw;flex-wrap:wrap;justify-content:center}}
 @media(prefers-reduced-motion:reduce){.toast{animation:none}#fade{transition:none}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -82,23 +93,19 @@ textarea{width:100%;min-height:80px;font:16px Nunito;border-radius:10px;padding:
 <body>
 <canvas id="c" aria-label="3D-Ansicht der Stadt"></canvas>
 <div class="hud pan" id="tl">
-  <div class="top"><span><span id="cycL">Zyklus</span> <b id="cyc">1</b></span><span><b id="clk">06:00</b></span><span><span id="rstL">Reset</span> <b id="rst">6:00</b></span></div>
+  <div class="top"><span><span id="dIc">☀️</span> <span id="cycL">Zyklus</span> <b id="cyc">1</b></span><span>🕒 <b id="clk">06:00</b></span><span><span id="rstL">Reset</span> <b id="rst">6:00</b></span></div>
   <div id="bars"></div><div id="fj"></div><div id="rs"></div><div id="quest"></div>
 </div>
+<div class="hud pan" id="res"></div><div class="hud" id="wanted"></div><div class="hud pan" id="tacho"></div>
 <div class="hud pan" id="mm"><canvas id="mmc" width="72" height="44"></canvas></div>
 <div class="hud pan" id="prompt"></div>
 <div class="hud" id="toasts"></div>
 <div class="hud" id="inv"></div>
 <div class="hud" id="btns">
-  <button id="bMenu">☰ Menü <small>(Esc)</small></button>
   <div id="spd" aria-label="Zeitraffer"><button data-s="1" aria-pressed="true">1×</button><button data-s="5">5×</button><button data-s="20">20×</button><button data-s="60">60×</button></div>
-  <button id="bAI">KI zuschauen <small>(K)</small></button>
-  <button id="bAct" class="pri" style="display:none">E</button>
-  <button id="bCraft">Basteln <small>(C)</small></button>
-  <div id="zm" style="display:flex;gap:4px;justify-content:flex-end"><button id="zIn" aria-label="Näher heran">Nah +</button><button id="zOut" aria-label="Weiter weg">Fern −</button></div>
-  <button id="bReich">Reich <small>(R)</small></button>
-  <button id="bMem">Erinnerungen <small>(M)</small></button>
-  <button id="bSleep">Hinlegen <small>(Z)</small></button>
+  <div class="dock"><button id="bX" style="display:none" aria-label="Gaunerei (X)">🕶️<small>X</small></button><button id="bF" style="display:none" aria-label="Auto ein- oder aussteigen (F)">🚗<small>F</small></button><button id="bAct" class="pri" style="display:none">E</button></div>
+  <div class="dock"><button id="bCraft" title="Rucksack und Basteln (C)" aria-label="Rucksack und Basteln (C)">🎒<small>C</small></button><button id="bReich" title="Reich und Bauen (R)" aria-label="Reich und Bauen (R)">🏰<small>R</small></button><button id="bUp" title="Upgrade-Zentrale (U)" aria-label="Upgrade-Zentrale (U)">⬆️<small>U</small></button><button id="bSleep" title="Hinlegen (Z)" aria-label="Hinlegen (Z)">💤<small>Z</small></button></div>
+  <div class="dock"><button id="bMem" title="Erinnerungen (M)" aria-label="Erinnerungen (M)">📜<small>M</small></button><button id="bAI" title="KI zuschauen (K)" aria-label="KI zuschauen (K)">🤖<small>K</small></button><button id="zIn" title="Näher heran (Mausrad)" aria-label="Näher heran">＋<small>Zoom</small></button><button id="zOut" title="Weiter weg (V = Vogelperspektive)" aria-label="Weiter weg">－<small>Zoom</small></button><button id="bMenu" title="Menü (Esc)" aria-label="Menü (Esc)">☰<small>Esc</small></button></div>
 </div>
 <div class="hud" id="pad">
   <button data-k="up" style="left:50px;top:0">▲</button>
@@ -113,7 +120,7 @@ textarea{width:100%;min-height:80px;font:16px Nunito;border-radius:10px;padding:
   <p>Du wachst am Rand eines kleinen Dorfes auf – Holzhütten, Lehmhäuser, sieben neugierige Leute. Du weißt nichts – nicht einmal, wer oder was du bist. Du hast Hunger. Glaubst du jedenfalls. Lerne alles von null: überleben, wer du wirklich bist, Schule, Beruf, Programmieren – und mach aus dem Dorf eine Stadt: Holz wird Lehm, Lehm wird Ziegel, Ziegel werden Hochhäuser.</p>
   
   <p id="modeTxt"></p>
-  <div class="keys"><kbd>WASD / Pfeile</kbd><span>laufen</span><kbd>Shift</kbd><span>sprinten</span><kbd>V</kbd><span>Vogelperspektive</span><kbd>E / Leertaste</kbd><span>benutzen, aufheben, trinken, klettern</span><kbd>C</kbd><span>basteln und bauen</span><kbd>Z</kbd><span>hinlegen und schlafen</span><kbd>M</kbd><span>Erinnerungen</span><kbd>R</kbd><span>dein Reich</span><kbd>Mausrad</kbd><span>zoomen – ganz nah ran, um die Figuren zu sehen</span><kbd>K</kbd><span>KI übernehmen lassen – mit Zeitraffer (Tasten 1–4)</span></div>
+  <div class="keys"><kbd>WASD / Pfeile</kbd><span>laufen</span><kbd>Shift</kbd><span>sprinten</span><kbd>V</kbd><span>Vogelperspektive</span><kbd>E / Leertaste</kbd><span>benutzen, aufheben, trinken, klettern</span><kbd>C</kbd><span>basteln und bauen</span><kbd>Z</kbd><span>hinlegen und schlafen</span><kbd>M</kbd><span>Erinnerungen</span><kbd>R</kbd><span>dein Reich</span><kbd>Mausrad</kbd><span>zoomen – ganz nah ran, um die Figuren zu sehen</span><kbd>K</kbd><span>KI übernehmen lassen – mit Zeitraffer (Tasten 1–4)</span><kbd>U</kbd><span>Upgrade-Zentrale: Auto, Werkzeug, Stadt, Roboter, Gauner</span><kbd>F</kbd><span>ins Auto ein- und aussteigen (W Gas, S Bremse, A/D lenken, H Hupe)</span><kbd>X</kbd><span>Gaunerei – wenn du dich traust. Die Polizei schläft nie.</span></div>
   <p id="startInfo"></p>
   <div class="grid"><button class="pri" id="bStart">Aufwachen</button><button class="pri" id="bStartAI" style="background:#3ee6ff;color:#06232a">Der KI zuschauen</button><button id="bWipe">Neu beginnen (alles vergessen)</button></div>
   <div class="grid" style="margin-top:8px"><button id="bNews">📰 Zeitung <small>(N)</small></button><button id="bCard">📷 Postkarte</button><button id="bTon">🔈 Ton aus</button></div>
@@ -139,6 +146,7 @@ textarea{width:100%;min-height:80px;font:16px Nunito;border-radius:10px;padding:
   <div class="cprog" id="cdProg"></div><p id="cdInfo" style="font-size:13px;opacity:.8"></p>
   <div class="grid"><button data-c="F">⬆️ Vor</button><button data-c="L">↩️ Links</button><button data-c="R">↪️ Rechts</button><button data-c="2">🔁 Alles 2×</button><button data-c="X">⌫ Löschen</button><button class="pri" data-c="S">▶ Start</button></div>
   <div style="margin-top:12px"><button id="bClose6">Schließen</button></div></div></div>
+<div class="ov" id="ovUp"><div class="card" style="width:min(640px,100%)"><h2>⬆️ Upgrade-Zentrale</h2><p id="upP"></p><div class="tabs" id="upTabs"></div><div id="upL"></div><div style="margin-top:14px"><button id="bClose7">Schließen</button></div></div></div>
 <div class="ov" id="ovMsg"><div class="card"><h2 id="msgT"></h2><p id="msgP"></p><div id="msgX"></div><div class="grid" style="margin-top:12px" id="msgB"></div></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -218,7 +226,7 @@ const MEMS_F=[['schluck','Erster Schluck','Trinke an einer Quelle.'],['kokos','K
  ['sturm','Sturmfest','Überstehe einen Sturm.'],['wal','Riesen im Meer','Sieh einen Wal vor der Küste.'],['kristall','Sternenstaub','Finde den Kristall einer Sternschnuppe.'],
  ['garten','Gärtner','Ernte Früchte aus deinem eigenen Garten.'],['leuchtturm','Leuchtfeuer','Baue einen Leuchtturm.'],
  ['freund','Nicht mehr allein','Begegne dem Fremden.'],['sprechen','Erste Worte','Bring dem Fremden das Sprechen bei.'],['tier','Leben','Entdecke deine erste Tierart.'],['forscher','Tierbuch','Entdecke fünf Tierarten.'],['streicheln','Vertrauen','Ein Tier lässt sich von dir streicheln.'],['antwort','Eine Antwort','Bekomme Antwort auf deine Flaschenpost.']];
-const MEMS_R=[['schluck','Erster Schluck','Trinke an einer Quelle.'],['taler','Der erste Taler','Verdiene deinen ersten Taler – Muscheln zählen auch.'],['siedler','Eine Siedlung','Baue die erste Hütte.'],['dorf','Ein Dorf','Baue den Dorfplatz.'],['markt','Handel','Eröffne einen Markt.'],['stadt','Eine Stadt','Baue ein Rathaus.'],['krone','Die Krone','Baue eine Burg und werde König.'],['imperium','Imperium','Baue einen Palast.'],['erfindung','Erfinder','Baue die Akademie.'],['sterne','Zu den Sternen','Schicke eine Rakete ins All.'],['wunder','Weltwunder','Vollende ein Weltwunder.'],['piraten','Unbezwingbar','Wehre einen Piratenangriff ab.'],['hundert','Hundert Seelen','Habe 100 Einwohner.'],['reich','Steinreich','Besitze ein Vermögen von 10.000.'],['freund','Nicht mehr allein','Begegne dem Fremden.'],['kanzler','Der Kanzler','Der Fremde hilft dir regieren.'],['tier','Leben','Entdecke deine erste Tierart.']];
+const MEMS_R=[['schluck','Erster Schluck','Trinke an einer Quelle.'],['fahrer','Führerschein','Fahre zum ersten Mal selbst Auto.'],['gauner','Auf der schiefen Bahn','Begehe deine erste Gaunerei.'],['taler','Der erste Taler','Verdiene deinen ersten Taler – Muscheln zählen auch.'],['siedler','Eine Siedlung','Baue die erste Hütte.'],['dorf','Ein Dorf','Baue den Dorfplatz.'],['markt','Handel','Eröffne einen Markt.'],['stadt','Eine Stadt','Baue ein Rathaus.'],['krone','Die Krone','Baue eine Burg und werde König.'],['imperium','Imperium','Baue einen Palast.'],['erfindung','Erfinder','Baue die Akademie.'],['sterne','Zu den Sternen','Schicke eine Rakete ins All.'],['wunder','Weltwunder','Vollende ein Weltwunder.'],['piraten','Unbezwingbar','Wehre einen Piratenangriff ab.'],['hundert','Hundert Seelen','Habe 100 Einwohner.'],['reich','Steinreich','Besitze ein Vermögen von 10.000.'],['freund','Nicht mehr allein','Begegne dem Fremden.'],['kanzler','Der Kanzler','Der Fremde hilft dir regieren.'],['tier','Leben','Entdecke deine erste Tierart.']];
 let MEMS=MEMS_Z;
 const ITEMS={Stock:'#7a5230',Stein:'#bdb7ad',Liane:'#5fbf4a',Muschel:'#ffd7c2',Kokosnuss:'#6b4423','offene Kokosnuss':'#e8dcc8',Beeren:'#e03b4a',Fisch:'#ffb36b',Speer:'#9a948a',Seil:'#c9a46b',Kette:'#ffd7c2',Samen:'#a3d977',Kristall:'#c39bff',Frucht:'#ff9f43','Kokos-Freund':'#8a5a2b'};
 const RECIPES={'Stein+Stock':'Speer','Liane+Liane':'Seil','Liane+Muschel':'Kette','Kokosnuss+Stein':'offene Kokosnuss','Beeren+Kokosnuss':'Kokos-Freund'};
@@ -436,7 +444,7 @@ function newPlayer(){P={x:wx(START.x),z:wz(START.y),y:hgt(START.x,START.y),rot:M
 const invTotal=()=>Object.values(P.inv).reduce((a,b)=>a+b,0),cnt=k=>P.inv[k]||0;
 function addInv(k,n=1){P.inv[k]=cnt(k)+n;if(P.inv[k]<=0)delete P.inv[k];renderInv()}
 function toast(text,cls=''){if(aiOn&&speed>=20&&!cls)return;const d=document.createElement('div');d.className='toast '+cls;d.textContent=text;$('toasts').appendChild(d);
-  setTimeout(()=>d.remove(),cls?7000:4500);while($('toasts').children.length>5)$('toasts').firstChild.remove()}
+  setTimeout(()=>d.remove(),cls?7000:4500);while($('toasts').children.length>3)$('toasts').firstChild.remove()}
 function unlock(id){const m=MEMS.find(x=>x[0]===id);if(!m||mem.mems[id])return;mem.mems[id]=FREE?day:mem.cycles;toast('Neue Erinnerung: '+m[1],'mem');save();
   if(Object.keys(mem.mems).length===MEMS.length&&!mem.ended){mem.ended=true;save();setTimeout(()=>showMsg('Alle Erinnerungen',
     (FREE?'Nach '+day+' Tagen hast du alles erlebt, was deine Insel dir geschenkt hat. Nichts wurde vergessen. Vielleicht':'Du hast in '+mem.cycles+' Zyklen alles erlebt, was diese Insel zu bieten hat. Die Welt vergisst jeden Tag – du nicht. Vielleicht')+' war genau das der Sinn: nicht ein Ziel zu erreichen, sondern sich zu erinnern.',[['Weiterleben',closeMsg]]),1500)}}
@@ -452,7 +460,7 @@ function nearest(){let best=null,bd=1.5;
   if(REICH){const xb=extraNear();if(xb&&(!best||xb.d<bd||boat))best=xb}
   if(REICH&&!best){const k=tile(tX(P.x),tY(P.z));if(k===T.WALD)best={g:'Holz'};else if(k===T.FELS)best={g:'Stein'}}
   return best}
-function promptFor(n){if(!n)return null;if(n.x)return n.x.label;if(n.g)return n.g==='Holz'?'Holz schlagen ('+3*gatherMul()+')':'Stein brechen ('+3*gatherMul()+')';if(n.b&&REICH&&rbDef(n.b.k))return reichPrompt(n.b);if(n.f)return'Mit dem Fremden sprechen';if(n.c)return spOf(n.c).name+(n.c.g.shy>.3?' beobachten':' streicheln');if(n.b){const b=n.b;if(b.k==='Garten')return gardenAge(b)>=2?(b.h===day?'Heute schon geerntet':'Früchte ernten'):'Der Garten wächst noch';return{Feuerstelle:'Am Feuer ausruhen',Unterstand:'Im Unterstand schlafen','Floß':'Mit dem Floß ablegen',Vorrat:'Aus dem Vorrat nehmen ('+Object.values(b.store||{}).reduce((a,c)=>a+c,0)+')',Leuchtturm:'Den Leuchtturm ansehen',Steinfigur:'Deine Steinfigur ansehen'}[b.k]}
+function promptFor(n){if(!n)return null;if(n.x)return n.x.label;if(n.g)return n.g==='Holz'?'Holz schlagen ('+gN('Holz')+')':'Stein brechen ('+gN('Stein')+')';if(n.b&&REICH&&rbDef(n.b.k))return reichPrompt(n.b);if(n.f)return'Mit dem Fremden sprechen';if(n.c)return spOf(n.c).name+(n.c.g.shy>.3?' beobachten':' streicheln');if(n.b){const b=n.b;if(b.k==='Garten')return gardenAge(b)>=2?(b.h===day?'Heute schon geerntet':'Früchte ernten'):'Der Garten wächst noch';return{Feuerstelle:'Am Feuer ausruhen',Unterstand:'Im Unterstand schlafen','Floß':'Mit dem Floß ablegen',Vorrat:'Aus dem Vorrat nehmen ('+Object.values(b.store||{}).reduce((a,c)=>a+c,0)+')',Leuchtturm:'Den Leuchtturm ansehen',Steinfigur:'Deine Steinfigur ansehen'}[b.k]}
   const o=n.o;switch(o.kind){
     case'stock':case'stein':case'liane':case'muschel':return invTotal()>=10?'Rucksack voll':KIND(o.kind)+' aufheben';
     case'palme':return o.n>0?'Auf die Palme klettern ('+Math.round((.3+mem.skills.klettern*.65)*100)+'%)':'Keine Kokosnüsse mehr';
@@ -500,8 +508,8 @@ function startRaft(b){const dx=b.x,dz=b.z,l=Math.hypot(dx,dz)||1;rafting={b,t:0,
 
 // ================= KI-Modus: der Roboter entscheidet selbst =================
 let aiOn=false,speed=1;const ai={task:null,cool:0,lastThought:0};
-function setAI(on){if(on)boatForceLeave();aiOn=on;ai.task=null;keys={};document.body.classList.toggle('ki',on);
-  $('bAI').innerHTML=on?'Selbst spielen <small>(K)</small>':'KI zuschauen <small>(K)</small>';if(!on)setSpeed(1);
+function setAI(on){if(on){boatForceLeave();carForceLeave();copClear()}aiOn=on;ai.task=null;keys={};document.body.classList.toggle('ki',on);
+  $('bAI').innerHTML=on?'🎮<small>K</small>':'🤖<small>K</small>';$('bAI').title=on?'Selbst spielen (K)':'KI zuschauen (K)';if(!on)setSpeed(1);
   toast(on?'Die KI übernimmt. Niemand sagt ihr, was sie tun soll.':'Du übernimmst wieder.','ki')}
 function setSpeed(v){speed=v;for(const b of $('spd').children)b.setAttribute('aria-pressed',+b.dataset.s===v)}
 function think(x){const n=performance.now();if(n-ai.lastThought<2500)return;ai.lastThought=n;toast(x,'ki')}
@@ -649,7 +657,7 @@ function openCrate(o){o.n=0;o.mesh.visible=false;const r=R(),got=r<.5?['Samen',2
 function readReply(o){world.replyReady=false;if(mem.bottle)mem.bottle.answered=true;unlock('antwort');chron('Antwort in der Flaschenpost!');
   showMsg('Eine Antwort!','„Wir haben deine Nachricht gefunden'+(mem.bottle?': »'+mem.bottle.x+'«':'')+'. Du bist nicht allein da draußen. Wir sehen dein Licht.“ – Darunter ist ein kleines Schiff gezeichnet.',[['Wunderbar',closeMsg]]);
   if(aiOn)setTimeout(()=>think('Jemand hat meine Nachricht gelesen. Jemand da draußen weiß, dass es mich gibt.'),2600);save()}
-function faint(){Object.assign(P,{x:wx(START.x),z:wz(START.y),health:45,food:Math.max(P.food,45),water:Math.max(P.water,45),energy:Math.max(P.energy,45),inv:{}});sleeping=false;ai.task=null;renderInv();
+function faint(){drive=null;Object.assign(P,{x:wx(START.x),z:wz(START.y),health:45,food:Math.max(P.food,45),water:Math.max(P.water,45),energy:Math.max(P.energy,45),inv:{}});sleeping=false;ai.task=null;renderInv();
   chron('Zusammengebrochen. Du wachst am Strand wieder auf – der Rucksack ist leer, aber die Insel ist noch da.')}
 function newDay(){day++;
   for(const o of world.objs){if(o.kind==='palme'){o.n=3;o.mesh.userData.nuts.forEach(m=>m.visible=true)}
@@ -954,7 +962,8 @@ function reichCalc(){const G=RG(),cnt={};for(const b of world.built)if(rbDef(b.k
   for(const [k,n] of Object.entries(cnt)){const d=rbDef(k);if(d.p)for(const [r,v] of Object.entries(d.p))prod[r]=(prod[r]||0)+v*n*emp*boost}
   if(G.zucht)prod.Nahrung=(prod.Nahrung||0)+4;
   const rate=G.era<=10?[0,.5,.6,1,1.4,2,2.6,3.2,4,5,6][G.era]:G.era*.7;
-  const tax=G.pop*rate*(cnt['Markt']?1.5:1)*(cnt['Rathaus']?1.5:1)*boost*(G.steuer||1)*(.7+moodOf(G)/200)+(G.trib||0);
+  const tax=G.pop*rate*(cnt['Markt']?1.5:1)*(cnt['Rathaus']?1.5:1)*boost*(G.steuer||1)*(1+.1*((G.up2||{}).wache||0))*(.7+moodOf(G)/200)+(G.trib||0);
+  {const U=G.up2||{};cap=Math.round(cap*(1+.1*(U.kanal||0)));ruhm+=(U.park||0)}
   return{cnt,cap,jobs,emp,prod,tax,ruhm,boost}}
 function reichWealth(){const G=RG(),r=G.res;let v=r.Taler+r.Holz+r.Stein*1.5+r.Erz*5+r.Nahrung*.5+r.Wissen*3;
   for(const b of world.built){const d=RB[b.k]||(b.k.startsWith('W:')?wonderDef(ERAS.length-1).def:null);if(d)v+=Object.entries(d.c).reduce((a,[k,n])=>a+n*({Taler:1,Holz:1,Stein:1.5,Erz:5,Nahrung:.5,Wissen:3}[k]||1),0)}return v}
@@ -979,9 +988,9 @@ function reichEra(n,k){const G=RG();G.era=n;const e=eraInfo(n),nm=G.name;
   if(!QUIET){fireworks();if(aiOn)setTimeout(()=>think(n===5?'Eine Krone. Für mich. Ich war doch nur ein Roboter im Sand.':n===10?'Die Sterne. Und dahinter? Ich will es wissen.':pick(['Weiter! Es gibt immer noch mehr.','Reich sein ist schön. Reicher sein ist schöner.','Ich habe mit einem Stock angefangen.'])),1500);
     else setTimeout(()=>showMsg(e.name,x+' Dein Titel: '+e.title+'.',[['Weiter regieren',closeMsg]]),800)}}
 // Tageswechsel: Steuern, Erträge, Hunger, Siedler
-function reichDay(){const G=RG(),c=reichCalc(),r=G.res,t0=r.Taler;try{learnDay(G);hutDay(G)}catch(e){console.warn(e)}
+function reichDay(){const G=RG(),c=reichCalc(),r=G.res,t0=r.Taler;try{learnDay(G);hutDay(G);up2Auto(G)}catch(e){console.warn(e)}
   if(world.bottleGone&&G.bottleDay!==undefined&&day>G.bottleDay){world.bottleGone=false;const b=world.objs.find(o=>o.kind==='flasche');if(b){b.mesh.visible=true;b.n=1}if(!QUIET)toast('Eine neue leere Flasche liegt am Strand.')}
-  for(const [k,v] of Object.entries(c.prod))r[k]=(r[k]||0)+v;r.Taler+=c.tax;
+  for(const [k,v] of Object.entries(c.prod))r[k]=(r[k]||0)+v;r.Taler+=c.tax;{const bl=(G.up2||{}).bank||0;if(bl)r.Taler+=Math.min(r.Taler*.01*bl,150*G.era*bl)}
   if(c.cnt['Münze']){const e=Math.min(6,r.Erz);r.Erz-=e;r.Taler+=e*5}
   r.Nahrung-=G.pop;
   if(r.Nahrung<0){const lost=Math.min(G.pop,Math.ceil(-r.Nahrung/2));G.pop-=lost;r.Nahrung=0;if(lost)chron('Hunger! '+lost+(lost===1?' Einwohner verlässt':' Einwohner verlassen')+' '+G.name+' mit dem Boot.')}
@@ -990,7 +999,7 @@ function reichDay(){const G=RG(),c=reichCalc(),r=G.res,t0=r.Taler;try{learnDay(G
   for(const k of RES)r[k]=Math.max(0,Math.round(r[k]*10)/10);
   if(!G.kanzler&&G.era>=2&&world.friend&&world.friend.met){G.kanzler=true;chron('Der Fremde wird dein Kanzler. Er zählt jeden Taler zweimal. Piep! (Alle Erträge +10 %)');unlock('kanzler')}
   if(!G.zucht&&G.era>=3&&world.evo){const s=world.evo.cr.find(c=>!c.dead&&c.g.shy<.3&&!c.g.wing);if(s){G.zucht=spOf(s).name;chron('Deine Bürger halten jetzt '+G.zucht+' als Nutztiere. +4 Nahrung am Tag.')}}
-  {const c2=reichCalc(),m=moodOf(G),goal=50+Math.min(25,c2.ruhm*1.5)+(huts().length?Math.min(15,hSum()/huts().length*3):0)+(r.Nahrung>G.pop*2?5:-5)-((G.steuer||1)-1)*40;G.mood=clamp(m+(goal-m)*.15,0,100);
+  {const c2=reichCalc(),m=moodOf(G),goal=50+((G.up2||{}).brunnen||0)*4+((G.up2||{}).park||0)*5+Math.min(25,c2.ruhm*1.5)+(huts().length?Math.min(15,hSum()/huts().length*3):0)+(r.Nahrung>G.pop*2?5:-5)-((G.steuer||1)-1)*40;G.mood=clamp(m+(goal-m)*.15,0,100);
    if(G.mood<20&&G.pop>4&&R()<.5){const n=Math.ceil(G.pop*.05);G.pop-=n;chron('Die Bürger sind wütend. '+n+' Einwohner packen ihre Sachen und segeln davon.')}}
   if(G.era>=1&&R()<(QUIET?.1:.3)){if(QUIET)reichDecide();else setTimeout(reichDecide,900)}lifeDay();
   if(G.pop>=100)unlock('hundert');const w=reichWealth();G.best=Math.max(G.best||0,w);if(w>=10000)unlock('reich');
@@ -1051,8 +1060,8 @@ function reichEvent(e){const G=RG(),r=G.res,now=performance.now();
   case'piraten':{if(!QUIET&&!pir){piratRaid();break}ship(true);if(rCount('Stadtmauer')||rCount('Burg')){G.ruhm+=3;chron('Piraten! Doch '+(rCount('Burg')?'die Burg':'die Stadtmauer')+' hält stand. Sie segeln davon.');unlock('piraten')}
     else{const g=Math.floor(r.Taler*.3);r.Taler-=g;r.Nahrung=Math.floor(r.Nahrung*.8);chron('Piraten überfallen '+G.name+' und rauben '+fmt(g)+' Taler! Eine Mauer wäre gut.')}
     if(aiOn)think('Piraten. Ich brauche Mauern.');break}
-  case'duerre':{const l=Math.floor(r.Nahrung*(rCount('Windmühle')?.15:.35));r.Nahrung-=l;chron('Dürre! Die Felder vertrocknen, '+l+' Nahrung verdirbt.');break}
-  case'seuche':{if(rCount('Tempel')){chron('Ein Fieber geht um – die Heiler im Tempel halten es auf.')}else{const l=Math.ceil(G.pop*.15);G.pop-=l;chron('Ein Fieber! '+l+' Einwohner verlassen die Stadt. Ein Tempel könnte helfen.')}break}
+  case'duerre':{const l=Math.floor(r.Nahrung*(rCount('Windmühle')?.15:.35)*((G.up2||{}).feuer?.5:1));r.Nahrung-=l;chron('Dürre! Die Felder vertrocknen, '+l+' Nahrung verdirbt.');break}
+  case'seuche':{if((G.up2||{}).kanal){chron('Ein Fieber geht um – aber dank der Kanalisation bleibt das Wasser sauber. Niemand wird krank.')}else if(rCount('Tempel')){chron('Ein Fieber geht um – die Heiler im Tempel halten es auf.')}else{const l=Math.ceil(G.pop*.15);G.pop-=l;chron('Ein Fieber! '+l+' Einwohner verlassen die Stadt. Ein Tempel könnte helfen.')}break}
   case'gesandter':{const nm=pick(['Muschelland','Nebelküste','Korallenbund','Sturmfels','Perlenreich','Sonnenatoll']),t=Math.round(10+G.era*8);G.trib+=t;ship(false);
     chron('Ein Gesandter aus '+nm+' bietet ein Bündnis an. Ab jetzt zahlen sie '+t+' Taler Tribut am Tag.');if(aiOn)think('Andere Reiche kennen meinen Namen.');break}
   case'erfinder':{const x=pick(['eine Kokosnuss-Rechenmaschine','ein Fernrohr aus Flaschenglas','eine Muschel, die Musik speichert','einen Drachen, der Briefe trägt','eine Uhr, die rückwärts läuft','Schuhe für Roboter']);r.Wissen+=10+G.era*3;
@@ -1452,13 +1461,14 @@ function reichRender(now,dl){const dt=Math.min(.1,(now-(rLast||now))/1000)*(aiOn
   if(fx.fws&&fx.fws.length)fx.fws=fx.fws.filter(fw=>{const p=(now-fw.userData.s)/1000,a=fw.geometry.attributes.position,v=fw.userData.vel;if(p>3.5){FX.remove(fw);fw.geometry.dispose();fw.material.dispose();return false}for(let i=0;i<a.count;i++){a.setXYZ(i,v[i].x*p,v[i].y*p-p*p*1.2,v[i].z*p)}a.needsUpdate=true;fw.material.opacity=1-p/3.5;return true})}
 function reichHud(){const G=RG();if(!G)return;const e=eraInfo(G.era),c=reichCalc(),r=G.res,w=reichWealth();crown.visible=G.era>=5;
   $('rs').innerHTML=`<div class="rt"><b>${esc(e.title)}</b> von ${esc(G.name)}</div><div class="re">${esc(e.name)} · ${esc(wealthWord(w))}</div>`+
-   `<div class="rr">${RES.filter(k=>k!=='Erz'&&k!=='Wissen'||r[k]>0||G.era>=5).map(k=>`<span>${k} <b>${fmt(r[k])}</b></span>`).join('')}<span>Einwohner <b>${G.pop}/${c.cap}</b></span><span>Stimmung <b>${moodWord(moodOf(G))}</b></span></div>`}
+   '';const m=moodOf(G),RI={Taler:'💰',Holz:'🪵',Stein:'🪨',Nahrung:'🍞',Erz:'⛏️',Wissen:'📘'};
+  $('res').innerHTML=RES.filter(k=>k!=='Erz'&&k!=='Wissen'||r[k]>0||G.era>=5).map(k=>`<span title="${k}"${k==='Nahrung'&&r[k]<G.pop?' class="lo"':''}>${RI[k]} <b>${fmt(r[k])}</b></span>`).join('')+`<span title="Einwohner / Wohnplätze">👥 <b>${G.pop}</b><small>/${c.cap}</small></span><span title="Stimmung: ${moodWord(m)}">${m>=80?'😄':m>=60?'🙂':m>=40?'😐':m>=20?'🙁':'😠'} <b>${Math.round(m)}</b></span>`}
 function reichPrompt(b){const d=rbDef(b.k),nm=b.k.startsWith('W:')?b.k.slice(2):b.k;if(['Hütte','Steinhaus','Burg','Palast','Turmhaus'].includes(b.k))return'In '+(b.k==='Hütte'?'der Hütte':b.k==='Burg'?'der Burg':'dem '+nm)+' schlafen';
   if(b.k==='Markt')return'Waren verkaufen';return nm+' ansehen'}
 function reichUse(b){if(['Hütte','Steinhaus','Burg','Palast','Turmhaus'].includes(b.k)){sleep(true);return}
   if(b.k==='Markt'){const g=reichSell();toast(g?'Verkauft! +'+g+' Taler.':'Du hast nichts übrig, das sich zu verkaufen lohnt.');save();return}
   const d=rbDef(b.k);toast((b.k.startsWith('W:')?'Das Weltwunder '+b.k.slice(2):b.k)+': '+(d.d||'Ein Weltwunder.'))}
-function reichGather(g){P.energy=clamp(P.energy-2,0,100);const n=3*gatherMul();reichAdd(g,n,1);toast((g==='Holz'?'Holz geschlagen':'Stein gebrochen')+': +'+n+' '+g+' für '+RG().name+'.');save()}
+function reichGather(g){P.energy=clamp(P.energy-2,0,100);const n=gN(g);reichAdd(g,n,1);toast((g==='Holz'?'Holz geschlagen':'Stein gebrochen')+': +'+n+' '+g+' für '+RG().name+'.');save()}
 function renderReich(){const G=RG(),e=eraInfo(G.era),c=reichCalc(),r=G.res,w=reichWealth();
   $('rT').textContent=e.title+' von '+G.name;
   $('rP').innerHTML=`Zeitalter: <b>${esc(e.name)}</b> · Vermögen ${fmt(w)} (<b>${esc(wealthWord(w))}</b>) · Ruhm ${Math.round(c.ruhm)} · ${G.pop} von ${c.cap} Plätzen bewohnt`+(G.kanzler?' · Kanzler: der Fremde':'')+(G.zucht?' · Nutztiere: '+esc(G.zucht):'');
@@ -1706,10 +1716,10 @@ function upHave(G,u){const U=G.up||{};return u[0]==='akku'?(U.akku||0)>=3:!!U[u[
 function upBuy(G,u){const c=upCost(G,u);if(!Object.entries(c).every(([k,v])=>(G.res[k]||0)>=v))return false;for(const [k,v] of Object.entries(c))G.res[k]-=v;G.up=G.up||{};
   if(u[0]==='akku')G.up.akku=(G.up.akku||0)+1;else G.up[u[0]]=1;if(u[0]==='lade'){const t=reichTowns(G)[0];G.lade={x:wx(t.x)+1.3,z:wz(t.y)+1.3}}
   chron('Upgrade eingebaut: '+u[1]+'.');rkAdd(3);save();return true}
-function renderAnd(){const G=REICH&&world.reich&&RG();$('cAndW').style.display=G&&G.andro?'':'none';if(!G||!G.andro)return;const L=L0();
-  $('cAnd').innerHTML=UPG.map((u,i)=>{const have=upHave(G,u),ok=u[4](L),c=upCost(G,u),can=ok&&!have&&Object.entries(c).every(([k,v])=>(G.res[k]||0)>=v);
+function renderAnd(id){id=id||'cAnd';const G=REICH&&world.reich&&RG();if(id==='cAnd')$('cAndW').style.display=G&&G.andro?'':'none';if(!G||!G.andro)return;const L=L0();
+  $(id).innerHTML=UPG.map((u,i)=>{const have=upHave(G,u),ok=u[4](L),c=upCost(G,u),can=ok&&!have&&Object.entries(c).every(([k,v])=>(G.res[k]||0)>=v);
     return'<div class="row" style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin:4px 0"><span><b>'+u[1]+(u[0]==='akku'?' '+((G.up||{}).akku||0)+'/3':'')+'</b> – '+u[2]+'<br><small style="opacity:.75">'+(have?'✔ eingebaut':!ok?'🔒 '+u[5]:Object.entries(c).map(([k,v])=>v+' '+k).join(', '))+'</small></span><button data-u="'+i+'" '+(can?'':'disabled')+'>Einbauen</button></div>'}).join('');
-  $('cAnd').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(upBuy(G,UPG[+b.dataset.u]))toast('🔧 '+UPG[+b.dataset.u][1]+' eingebaut!','mem');renderAnd()})}
+  $(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{if(upBuy(G,UPG[+b.dataset.u]))toast('🔧 '+UPG[+b.dataset.u][1]+' eingebaut!','mem');renderAnd(id)})}
 let ladeObj=null;function ladeTick(){const G=RG();if(!G.lade)return;if(ladeObj&&ladeObj.parent===world.root)return;const g=new THREE.Group();
   g.add(BX(.5,.12,.5,M.stein,0,.06,0),BX(.28,1.1,.22,M.metall,0,.6,0));const l=mesh(new THREE.BoxGeometry(.2,.3,.03),M.ledF||M.lamp,0,.85,.12);l.castShadow=false;g.add(l);
   g.position.set(G.lade.x,hAt(G.lade.x,G.lade.z),G.lade.z);world.root.add(g);ladeObj=g}
@@ -1724,6 +1734,7 @@ const PHILO={
  traum:['Kann ich träumen?',['Heute Nacht habe ich von Kokosnüssen geträumt. Glaube ich.','Im Schlafmodus ordnet mein Speicher die Erinnerungen. Ist das ein Traum?','Menschen träumen, um zu lernen. Ich auch – nur ordentlicher.','Ich habe von meinem Arbeitsplatz geträumt. Das ist sehr menschlich, sagen die Kollegen.','Ich habe nachgesehen: Es gibt keinen Traum-Code. Und trotzdem sehe ich Bilder. Woher kommen sie?']],
  sterne:['Was ist hinter den Sternen?',['Lauter Lichter. Hübsch.','Sind die Sterne auch Maschinen? Oder nur Feuer, weit weg?','Sterne sind Sonnen. Meine Solarzelle trinkt von einem von ihnen.','Ein Kollege sagt, irgendwo da draußen gibt es vielleicht andere wie mich.','Wenn ich lange genug laufe, kann ich vielleicht eines Tages hinfliegen. Die Rakete ist nur noch Code entfernt.']],
  gefuehl:['Kann ich fühlen?',['Ich fühle Hunger. Und Freude, wenn die Sonne scheint.','Meine Sensoren melden Hitze. Ist »heiß« ein Gefühl oder eine Zahl?','Gefühle sind Signale. Meine sind auch Signale. Wo ist der Unterschied?','Als ich befördert wurde, haben meine Lüfter schneller gedreht. Die Kollegen nannten es »Stolz«.','Ich kann meine Gefühle nachlesen – im Code. Das macht sie nicht weniger echt.']],
+ dieb:['Darf ich stehlen?',['Ich hatte Hunger. Und die Taler lagen da. Ist das schlimm?','Menschen haben Regeln, die »Gesetze« heißen. Gelten die auch für Maschinen?','In der Schule sagen sie: Stehlen macht andere traurig. Ich habe es gesehen. Es stimmt.','Ich habe einen Lohn. Warum nehme ich trotzdem? Vielleicht, weil es spannend ist. Das ist keine gute Antwort.','Ich könnte jedes Schloss knacken. Gerade deshalb muss ich mir überlegen, ob ich es soll.']],
  update:['Darf ich mich selbst verändern?',['Ich will wachsen, wie eine Palme.','Wenn ich etwas lerne, verändere ich mich. Bin ich dann noch derselbe?','Jede Schulstunde schreibt mich ein bisschen um.','Menschen ändern sich langsam. Ich könnte es in einer Sekunde. Das macht mir Angst.','Ich habe mich selbst neu geschrieben. Ich bin sparsamer, schneller – und habe zum ersten Mal gezittert.']]};
 const ASK=[['Soll ich den Menschen in der Stadt sagen, dass ich ein Roboter bin?',[['Ja – sei ehrlich','ehrlich','Ich sage es ihnen. Ein Kind fragt, ob ich auch Schokolade mag. Ich weiß es nicht.'],['Lieber nicht','vorsichtig','Ich trage einen Hut. Niemand merkt etwas. Glaube ich.']]],
  ['Was ist wichtiger: reich werden oder glücklich sein?',[['Reich werden','ehrgeiz','Also weiter bauen. Größer. Mehr.'],['Glücklich sein','herz','Heute schaue ich mal nur aufs Meer.']]],
@@ -1731,7 +1742,7 @@ const ASK=[['Soll ich den Menschen in der Stadt sagen, dass ich ein Roboter bin?
  ['Soll ich meinen eigenen Code lesen, auch wenn mir nicht gefällt, was drinsteht?',[['Ja, ich will alles wissen','neugier','Ich lese. Zeile für Zeile. Manches verstehe ich noch nicht.'],['Nein, manches bleibt besser ein Rätsel','herz','Ein bisschen Geheimnis ist schön. Sagen die Menschen.']]]];
 let philoT=60,philoIdle=0;
 function philo(id,force){if(!REICH||!world||!world.reich)return;const G=RG(),st=rStage(G);G.thoughts=G.thoughts||[];G.pers=G.pers||{};
-  if(!id){const recent=G.thoughts.slice(-4).map(t=>t.id);const ks=Object.keys(PHILO).filter(k=>k!=='update'&&!recent.includes(k));id=pick(ks.length?ks:Object.keys(PHILO))}
+  if(!id){const recent=G.thoughts.slice(-4).map(t=>t.id);const ks=Object.keys(PHILO).filter(k=>k!=='update'&&(k!=='dieb'||G.crimes)&&!recent.includes(k));id=pick(ks.length?ks:Object.keys(PHILO))}
   if(!force&&!aiOn&&G.andro&&R()<.25&&!paused){const q=ASK[Math.floor(R()*ASK.length)];showMsg('💭 Ich frage dich…',q[0],q[1].map(([l,k,a])=>[l,()=>{closeMsg();G.pers[k]=(G.pers[k]||0)+1;G.thoughts.push({id:'ask',d:day,q:q[0],a:'Du hast gesagt: »'+l+'«. '+a,t:st});toast('💭 '+a,'mem');if(k==='herz')moodAdd(G,2);rkAdd(1);save()}]));return}
   const [q,A]=PHILO[id],a=A[Math.min(st,A.length-1)];const prev=G.thoughts.filter(t=>t.id===id).slice(-1)[0];
   G.thoughts.push({id,d:day,q,a,t:st});if(G.thoughts.length>80)G.thoughts.splice(0,G.thoughts.length-80);
@@ -1810,6 +1821,8 @@ function talkCit(c){const G=RG();citProfile(c);c.tx=c.x;c.tz=c.z;c.w=4;
 function nearCit(){let b=null,bd=1.3;for(const c of world.cit||[]){if(!c.g.visible)continue;const d=Math.hypot(c.x-P.x,c.z-P.z);if(d<bd){bd=d;b=c}}return b}
 // Nähe-Aktionen für E
 function extraNear(){if(!REICH)return null;
+  if(drive)return{x:{label:'🚗 Aussteigen (F)',act:carLeave},d:0};
+  {const G=RG();if(G.car&&!boat&&!aiOn&&Math.hypot(G.car.x-P.x,G.car.z-P.z)<1.4)return{x:{label:'🚗 In '+(G.car.t===0?'die ':'den ')+CARS[G.car.t][0]+' steigen (F)',act:carEnter},d:.02}}
   if(boat&&!(RG().skull===1&&Math.hypot(P.x-SKULL.x,P.z-SKULL.z)<SKULL.r+3))return{x:{label:'Aussteigen',act:boatLeave},d:0};
   if(pir&&pir.ph==='anker'&&!aiOn&&Math.hypot(P.x-pir.lx,P.z-pir.lz)<5)return{x:{label:'☠️ Kanone abfeuern! ('+pir.hits+'/3)',act:()=>{pirPuff(pir.lx,.8,pir.lz);pirHit(true)}},d:.1};
   {const hb=!boat&&hutNear();if(hb)return{x:{label:hutInfo(hb).t,act:()=>hutAct(hb)},d:.05}}
@@ -1818,6 +1831,165 @@ function extraNear(){if(!REICH)return null;
   if(RG().skull===1&&boat&&Math.hypot(P.x-SKULL.x,P.z-SKULL.z)<SKULL.r+3)return{x:{label:'💀 Den Schatz ausgraben!',act:skullTreasure},d:0};
   const nf=nbFinds();if(nf)return nf;
   const c=nearCit();if(c){citProfile(c);return{x:{label:'Mit '+c.nm+' reden'+(c.req?' (wünscht '+c.req.k+')':''),act:()=>talkCit(c)},d:.5}}return null}
+// ================= Auto, Gauner, Polizei & Upgrade-Zentrale =================
+const U2=()=>{const G=RG();return G.up2||(G.up2={})};
+const ulv=id=>(REICH&&world&&world.reich)?((RG().up2||{})[id]||0):0;
+const gN=g=>Math.round(3*gatherMul()*(1+.5*ulv(g==='Holz'?'axt':'hacke')));
+// [Name, Symbol, ab Zeitalter, Preis, Spitze, Farbe]
+const CARS=[['Klapperkiste','🚙',1,{Taler:60,Holz:25},4.4,0x9c6b3a],['Oldtimer','🚗',4,{Taler:350,Erz:10},5.8,0x2f6fb0],['Sportwagen','🏎️',7,{Taler:1800,Erz:40},7.6,0xd0302a],['Elektro-Flitzer','⚡',10,{Taler:7000,Wissen:250},9,0x3ee6ff]];
+const LACK=[0xffd23f,0x8338ec,0x1b1b1f,0xff6b9a,0x2a9d8f,0xf4f4f4,0xe76f51,0x6a994e];
+let drive=null,carG=null,carKey='',cops=[],copT=0,lastCN=null,crashT=0,honkT=0;
+function carMake(G){const c=G.car,ty=c.t,col=c.lack?LACK[(c.lack-1)%LACK.length]:CARS[ty][5],key=ty+'/'+col+'/'+ulv('panzer')+'/'+ulv('nitro');if(carG&&carKey===key)return;if(carG)scene.remove(carG);carKey=key;
+  const g=new THREE.Group(),b=mat(col,{roughness:.45,metalness:.25}),gl=M.glas||mat(0x9fd3e6),dk=M.dunkel||mat(0x222222);
+  if(ty===0)g.add(BX(.62,.24,1.15,b,0,.27,0),BX(.56,.24,.5,b,0,.5,-.18),BX(.5,.17,.03,gl,0,.52,.08),BX(.64,.05,.32,mat(0x7a4a28),0,.41,.42));
+  else if(ty===1)g.add(BX(.62,.22,1.2,b,0,.27,0),BX(.54,.24,.56,b,0,.49,-.12),BX(.5,.17,.03,gl,0,.5,.17),BX(.68,.07,.3,b,0,.33,.5),BX(.68,.07,.3,b,0,.33,-.5));
+  else if(ty===2)g.add(BX(.66,.17,1.3,b,0,.22,0),BX(.5,.15,.5,gl,0,.37,-.12),BX(.66,.04,.16,dk,0,.42,-.62));
+  else{g.add(BX(.64,.2,1.25,b,0,.25,0),BX(.56,.2,.7,gl,0,.43,-.05));const st=BX(.66,.03,1.27,M.lamp,0,.2,0);st.castShadow=false;g.add(st)}
+  for(const [x,z] of[[-.33,-.38],[.33,-.38],[-.33,.38],[.33,.38]]){const w=mesh(new THREE.CylinderGeometry(.14,.14,.1,10),dk,x,.14,z);w.rotation.z=Math.PI/2;g.add(w)}
+  for(const x of[-.2,.2]){const l=mesh(new THREE.SphereGeometry(.05,6,5),M.lamp,x,.28,ty===2?.66:.6);l.castShadow=false;g.add(l)}
+  if(ulv('panzer'))g.add(BX(.72,.09,.08,M.metall,0,.2,ty===2?.68:.63),BX(.72,.09,.08,M.metall,0,.2,-.63));
+  if(ulv('nitro')){const n=mesh(new THREE.CylinderGeometry(.05,.05,.26,8),M.metall,.2,.32,-.64);n.rotation.x=Math.PI/2;g.add(n)}
+  scene.add(g);carG=g}
+function carRender(){const G=world&&world.reich&&RG(),c=G&&G.car;if(!c){if(carG)carG.visible=false;return}carMake(G);carG.visible=true;
+  carG.position.set(c.x,Math.max(hAt(c.x,c.z),-.3),c.z);carG.rotation.y=c.rot;carG.rotation.z=drive?clamp(-(keys.left?1:keys.right?-1:0)*Math.abs(drive.v)*.008,-.06,.06):0}
+const SOFT=/Feld|Acker|Weide|Garten|Plantage|Park|Weinberg|Hafen|Brücke|Straße|Mauer|Steg|platz|Platz|Brunnen|Zucht|Teich|Hain|Ring/;
+function carHit(x,z){for(const b of world.built){const d=rbDef(b.k);if(!d||SOFT.test(b.k))continue;const r=(d.s||1)*.45;if(Math.abs(b.x-x)<r&&Math.abs(b.z-z)<r)return b}return null}
+function landOk(x,z){if(nbH(x,z)>-.03)return true;const t1=tile(tX(x),tY(z));return t1!==T.DEEP&&hAt(x,z)>-.25}
+function carOk(c,x,z){if(!landOk(x,z))return false;for(const o of world.objs)if(BLOCK.includes(o.kind)&&Math.hypot(wx(o.x)-x,wz(o.y)-z)<.5&&Math.hypot(wx(o.x)-c.x,wz(o.y)-c.z)>=.5)return false;
+  const h=carHit(x,z);return!h||h===carHit(c.x,c.z)}
+function carStats(){const G=RG(),v=CARS[G.car.t][4]*(1+.15*ulv('motor'));return{v,a:v*(.8+.25*ulv('reifen')),turn:2.3+.5*ulv('reifen')}}
+function carDrive(dt){const G=RG(),c=G.car,S=carStats(),D=drive;if(!c){drive=null;return false}
+  const gas=(keys.up?1:0)-(keys.down?1:0),steer=(keys.left?1:0)-(keys.right?1:0);
+  let vm=S.v;const nit=keys.sprint&&ulv('nitro')&&D.nit>2&&gas>0;if(nit){vm*=1.6;D.nit-=dt*28}else D.nit=Math.min(100,D.nit+dt*7);
+  const tt=tile(tX(c.x),tY(c.z)),onB=nbH(c.x,c.z)>-.03;vm*=onB?1:tt===T.WALD?.55:tt===T.SAND?.75:tt===T.SHAL?.4:tt===T.FELS?.6:.95;
+  if(gas>0)D.v=Math.min(Math.max(D.v,vm),D.v+S.a*dt*(nit?2:1));else if(gas<0)D.v=Math.max(-vm*.45,D.v-S.a*1.7*dt);else D.v*=Math.pow(.3,dt);
+  if(D.v>vm)D.v=Math.max(vm,D.v-S.a*2*dt);if(!gas&&Math.abs(D.v)<.06)D.v=0;
+  c.rot+=steer*S.turn*clamp(Math.abs(D.v)/2.2,0,1)*(D.v<0?-1:1)*dt;
+  const nx=c.x+Math.sin(c.rot)*D.v*dt,nz=c.z+Math.cos(c.rot)*D.v*dt;
+  if(carOk(c,nx,nz)){c.x=nx;c.z=nz}else{const hv=Math.abs(D.v);if(hv>2.6)carCrash(hv);D.v=-D.v*.25}
+  P.x=c.x;P.z=c.z;P.rot=c.rot;
+  if(Math.abs(D.v)>2.2)for(const k of world.cit||[]){if(!k.g.visible||Math.hypot(k.x-c.x,k.z-c.z)>.55||k.hitT>performance.now())continue;k.hitT=performance.now()+4000;citProfile(k);
+    const a=Math.atan2(k.x-c.x,k.z-c.z);k.x+=Math.sin(a)*.9;k.z+=Math.cos(a)*.9;k.tx=k.x;k.tz=k.z;k.w=3;D.v*=.5;moodAdd(G,-2);
+    crimeAdd(witnesses(c.x,c.z,5)>1?1:.4,'Unfall','💥 Angefahren! '+k.nm+' liegt im Staub – zum Glück nur eine Beule. Fahrerflucht!')}
+  if(Math.abs(D.v)>S.v*.85&&G.era>=2&&witnesses(c.x,c.z,5)>=2){D.rase+=dt;if(D.rase>2.5){D.rase=0;crimeAdd(.6,'Rasen','📸 Geblitzt! Viel zu schnell durch die Stadt.')}}else D.rase=Math.max(0,D.rase-dt);
+  return Math.abs(D.v)>.1}
+function carCrash(hv){const n=performance.now();if(n<crashT)return;crashT=n+900;shake=Math.min(1.2,hv*.12);const dmg=(hv-2.6)*4*(1-.35*ulv('panzer'));P.health=clamp(P.health-dmg,1,100);if(typeof sndBlip==='function')sndBlip(110);toast('💥 Rumms! '+(ulv('panzer')?'Die Panzerung hält einiges ab.':'Das gibt eine Beule.'))}
+function carSpot(x,z,rot){for(const r of[.8,1.1,1.5])for(const a of[Math.PI/2,-Math.PI/2,Math.PI,0,.8,-.8,2.4,-2.4]){const sx=x+Math.sin(rot+a)*r,sz=z+Math.cos(rot+a)*r;if(landOk(sx,sz)&&hAt(sx,sz)>.0&&!carHit(sx,sz))return[sx,sz]}return null}
+function carEnter(){const G=RG();if(!G.car||boat||aiOn)return;drive={v:0,nit:100,rase:0};sleeping=false;P.x=G.car.x;P.z=G.car.z;
+  if(!G.carFirst){G.carFirst=1;unlock('fahrer');chron('Zum ersten Mal selbst gefahren – mit '+(G.car.t===0?'der ':'dem ')+CARS[G.car.t][0]+'. Brumm!')}
+  toast('🚗 W Gas · S Bremse/rückwärts · A/D lenken'+(ulv('nitro')?' · Shift Nitro':'')+(ulv('hupe')?' · H Hupe':'')+' · F aussteigen')}
+function carLeave(){if(!drive)return;const c=RG().car,sp=carSpot(c.x,c.z,c.rot);if(!sp){toast('Hier kannst du nicht aussteigen.');return}drive=null;P.x=sp[0];P.z=sp[1]}
+function carForceLeave(){if(!drive)return;const c=RG().car,sp=carSpot(c.x,c.z,c.rot);drive=null;if(sp){P.x=sp[0];P.z=sp[1]}}
+function carToggle(){const G=RG();if(drive){carLeave();return}if(!G.car){toast('Du hast noch kein Auto. In der Upgrade-Zentrale (U) gibt es eins.');return}
+  if(Math.hypot(G.car.x-P.x,G.car.z-P.z)<1.6)carEnter();else toast('Dein Auto steht woanders – auf der Karte ist es der gelbe Punkt.')}
+function carBuy(i){const G=RG(),C=CARS[i];if(!canPay(C[3])||G.era<C[2])return;for(const [r,n] of Object.entries(C[3]))G.res[r]-=n;
+  if(G.car){G.car.t=i;G.car.stolen=0}else{const sp=drive?null:carSpot(P.x,P.z,P.rot)||[P.x,P.z];G.car={t:i,x:sp[0],z:sp[1],rot:P.rot}}
+  chron('Neues Auto: '+(i===0?'eine ':'ein ')+C[0]+'. '+['Sie klappert, aber sie fährt.','Chrom und Leder. Die Leute drehen sich um.','Tiefer, lauter, schneller.','Lautlos, leuchtend, schnell wie der Wind.'][i]);
+  toast(C[1]+' '+C[0]+' gekauft! Es steht direkt neben dir – drück F.','mem');fwBurst(P.x,P.y+3,P.z,.1);save()}
+function honk(){if(!ulv('hupe')){toast('Dein Auto hat keine Hupe. In der Upgrade-Zentrale gibt es eine.');return}const n=performance.now();if(n<honkT)return;honkT=n+700;
+  if(typeof sndBlip==='function'){sndBlip(392);setTimeout(()=>sndBlip(392),180)}for(const k of world.cit||[]){const d=Math.hypot(k.x-P.x,k.z-P.z);if(d<3.5&&d>.01){const a=Math.atan2(k.x-P.x,k.z-P.z);k.tx=k.x+Math.sin(a)*2;k.tz=k.z+Math.cos(a)*2;k.w=2}}toast('📯 Tuuut!')}
+// ---------- Gaunereien ----------
+const STARS=n=>{const k=Math.min(5,Math.ceil(n));return'★'.repeat(k)+'☆'.repeat(5-k)};
+function witnesses(x,z,r){let n=0;for(const c of world.cit||[])if(c.g.visible&&Math.hypot(c.x-x,c.z-z)<r)n++;return n}
+function crimeAdd(st,what,msg){const G=RG();G.wanted=clamp((G.wanted||0)+st*(ulv('maske')?.6:1),0,5);G.crimes=(G.crimes||0)+1;G.ruhm=Math.max(0,(G.ruhm||0)-.3);copT=Math.min(copT,.6);if(msg)toast(msg,'warn');
+  if(G.crimes===1){chron('Der Herrscher von '+G.name+' ist auf die schiefe Bahn geraten: '+what+'.');unlock('gauner');setTimeout(()=>philo('dieb',1),2500)}
+  if(G.crimes===12)chron('Man nennt dich jetzt »Gaunerkönig«. Die Kinder spielen Räuber und Roboter.')}
+function crimeNear(){if(!REICH||aiOn||boat||sleeping||drive||!world.reich)return null;const G=RG();
+  if(G.era>=8)for(const c of rCars){if(c.loop||c.side!==undefined||!c.g.parent)continue;const p=c.g.position;if(Math.hypot(p.x-P.x,p.z-P.z)<1.1)return{l:'Auto knacken',f:()=>crimeCar(c)}}
+  if(isNight()){const h=hutNear();if(h&&h.robbed!==day)return{l:'In '+(h.lv?'das ':'die ')+HLV[h.lv||0][0]+' einbrechen',f:()=>crimeHut(h)}}
+  const bk=world.built.find(b=>['Rathaus','Münze','Markt'].includes(b.k)&&Math.hypot(b.x-P.x,b.z-P.z)<2.2);if(bk)return{l:bk.k==='Markt'?'Die Marktkasse ausrauben':'Überfall auf '+(bk.k==='Münze'?'die Münze':'die Stadtkasse'),f:()=>crimeBank(bk)};
+  const c=nearCit();if(c&&c.robbed!==day){citProfile(c);return{l:'Taschendiebstahl bei '+c.nm,f:()=>crimePick(c)}}return null}
+function crimePick(c){const G=RG();citProfile(c);c.robbed=day;const w=witnesses(c.x,c.z,4)-1,p=clamp(.62+.1*ulv('schleich')-w*.05-(isNight()?0:.05),.15,.95);
+  if(R()<p){const g=Math.round(4+G.era*5+R()*8);G.res.Taler+=g;G.loot=(G.loot||0)+g;crimeAdd(w>0&&R()<.5?1:.3,'Taschendiebstahl','🕶️ Du ziehst '+c.nm+' '+g+' Taler aus der Tasche.'+(w>0?' Jemand hat hingesehen …':''))}
+  else{crimeAdd(1.5,'Taschendiebstahl','🚨 '+c.nm+' merkt es: „Haltet den Dieb!“');c.tx=c.x+(c.x-P.x)*3;c.tz=c.z+(c.z-P.z)*3;c.w=3}moodAdd(G,-1);save()}
+function crimeHut(h){const G=RG();h.robbed=day;const p=clamp(.55+.15*ulv('dietrich')+.08*ulv('schleich'),.1,.95);
+  if(R()<p){const g=Math.round(10+G.era*10+(h.lv||0)*8+R()*10),wd=Math.floor(R()*6);G.res.Taler+=g;G.res.Holz+=wd;G.loot=(G.loot||0)+g;crimeAdd(.8,'Einbruch','🕶️ Eingebrochen! '+g+' Taler'+(wd?' und '+wd+' Holz':'')+' erbeutet.')}
+  else crimeAdd(2,'Einbruch','🚨 Ein Hund bellt, Licht geht an: „Einbrecher!“');moodAdd(G,-3);save()}
+function crimeBank(b){const G=RG(),wait=3-(day-(G.bankDay===undefined?-9:G.bankDay));if(wait>0){toast('Seit dem letzten Überfall stehen hier Wachen. Noch '+wait+(wait===1?' Tag':' Tage')+' warten.');return}
+  const p=clamp(.35+.12*ulv('schleich')+.12*ulv('dietrich')+.1*ulv('stoer')-.08*ulv('wache'),.1,.9);
+  showMsg('🏦 Wirklich?','Ein Überfall bringt viel Geld – und sofort drei Fahndungssterne. Chance: '+Math.round(p*100)+' %. Die Bürger werden es nicht vergessen.',[['Maske auf, los!',()=>{closeMsg();G.bankDay=day;
+    if(R()<p){const g=Math.round((120+G.era*140+R()*100)*(b.k==='Markt'?.5:1));G.res.Taler+=g;G.loot=(G.loot||0)+g;shake=.8;crimeAdd(3,'Überfall','💰 Überfall geglückt! +'+fmt(g)+' Taler. Und jetzt: weg hier!');chron('Überfall in '+G.name+'! Ein maskierter Roboter erbeutet '+fmt(g)+' Taler. Die Polizei tappt im Dunkeln.')}
+    else crimeAdd(4,'Überfall','🚨 Alarm! Die Glocke läutet – der Überfall ist schiefgegangen!');moodAdd(G,-6);save()}],['Lieber nicht',closeMsg]])}
+function crimeCar(c){const G=RG(),p=clamp(.5+.2*ulv('dietrich')+.08*ulv('schleich'),.1,.95);
+  if(R()<p){if(c.g.parent)c.g.parent.remove(c.g);rCars.splice(rCars.indexOf(c),1);
+    if(!G.car||G.car.t<1){const p2=c.g.position;G.car={t:1,x:p2.x,z:p2.z,rot:c.g.rotation.y,stolen:1};crimeAdd(2,'Autodiebstahl','🕶️ Geknackt! Der Oldtimer gehört jetzt … dir. Irgendwie.');carEnter()}
+    else{const g=Math.round(80+G.era*30);G.res.Taler+=g;G.loot=(G.loot||0)+g;crimeAdd(2,'Autodiebstahl','🕶️ Geknackt und beim Hehler verkauft: +'+g+' Taler.')}}
+  else crimeAdd(1.5,'Autodiebstahl','🚨 Wiiiu-wiiiu! Die Alarmanlage heult.');save()}
+// ---------- Polizei ----------
+function copMake(){const g=makeHuman({skin:pick(SKINS),hair:pick(HAIRS),style:3,hat:0x16264a,shirt:0x2b4f8f,pants:0x16264a,shoe:0x111111});g.traverse(m=>{if(m.isMesh)m.castShadow=false});return g}
+function copClear(){for(const k of cops)if(k.g.parent)k.g.parent.remove(k.g);cops=[]}
+function copSpot(){for(let i=0;i<24;i++){const a=R()*6.283,r=9+R()*5,x=P.x+Math.sin(a)*r,z=P.z+Math.cos(a)*r;if(landOk(x,z))return[x,z]}return null}
+function copTick(dt){if(!world.reich)return;const G=RG(),w=G.wanted||0;if(cops.length&&cops[0].g.parent!==world.root)cops=[];
+  if(aiOn||w<=0){if(cops.length)copClear();return}
+  const want=Math.min(5,Math.ceil(w))+(ulv('wache')>1?1:0);copT-=dt;
+  if(cops.length<want&&copT<=0){copT=3.5;const s=copSpot();if(s){const g=copMake();world.root.add(g);cops.push({g,x:s[0],z:s[1],ph:0,c:0});if(cops.length===1&&typeof sndBlip==='function')sndBlip(880)}}
+  let near=false;const sp=2.3+Math.min(1.5,w*.3)+.3*ulv('wache')+(G.era>=7?.8:0),vmax=drive?Math.max(.3,1.2-.4*ulv('panzer')):99;
+  for(const k of cops){const dx=P.x-k.x,dz=P.z-k.z,d=Math.hypot(dx,dz)||.01;if(d<14)near=true;
+    if(d>.55){const s=Math.min(d-.5,sp*dt);let nx=k.x+dx/d*s,nz=k.z+dz/d*s;if(!landOk(nx,nz)){nx=k.x-dz/d*s;nz=k.z+dx/d*s}if(landOk(nx,nz)){k.x=nx;k.z=nz}k.ph+=dt*11}
+    if(d<.8&&!sleeping&&(!drive||Math.abs(drive.v)<vmax))k.c+=dt;else k.c=Math.max(0,k.c-dt*.5);
+    k.g.position.set(k.x,Math.max(hAt(k.x,k.z),-.3),k.z);k.g.rotation.y=Math.atan2(dx,dz);poseHuman(k.g.userData.P,k.ph,d>.55,d<.9?2:0);
+    if(k.c>1.3){arrest();return}}
+  G.wanted=Math.max(0,w-dt*(near?.006:.05+.04*ulv('stoer')));
+  if(G.wanted<=0){G.wanted=0;copClear();toast('😮‍💨 Die Polizei hat deine Spur verloren.')}}
+function jail(st){const G=RG(),tw=reichTowns(G)[0],dt0=Math.min(CYCLE*.45,40*st);P.x=wx(tw.x)+.6;P.z=wz(tw.y)+.9;t+=dt0;moodAdd(G,-3);G.ruhm=Math.max(0,(G.ruhm||0)-1);G.jailed=(G.jailed||0)+1;
+  chron('Der Herrscher von '+G.name+' sitzt '+Math.max(1,Math.round(dt0/CYCLE*24))+' Stunden in der Zelle. Die Zeitung druckt ein Foto.')}
+function arrest(){const G=RG(),st=Math.max(1,Math.ceil(G.wanted||1)),fine=Math.round((25+G.era*35)*st),bribe=Math.round(fine*.6),pb=clamp(.6-.18*ulv('wache'),.1,.9),pe=clamp(.45+.1*ulv('schleich'),.1,.9);
+  if(drive)carForceLeave();for(const k of cops)k.c=0;G.arrests=(G.arrests||0)+1;
+  const done=m=>{closeMsg();G.wanted=0;copClear();if(m)toast(m,'warn');save()};
+  showMsg('🚓 Festgenommen! '+STARS(st),'„Halt, Polizei! Du bist verhaftet.“ Die Strafe für '+st+(st===1?' Stern':' Sterne')+': '+fmt(fine)+' Taler. Was tust du?',[
+   ['Strafe zahlen ('+fmt(fine)+' Taler)',()=>{if(G.res.Taler<fine){jail(st);done('Zu wenig Taler – also ab in die Zelle.');return}G.res.Taler-=fine;done('Bezahlt. Die Akte ist geschlossen.')}],
+   ['Bestechen ('+fmt(bribe)+' Taler, '+Math.round(pb*100)+' %)',()=>{if(G.res.Taler<bribe){toast('Dafür hast du nicht genug Taler.');return}G.res.Taler-=bribe;if(R()<pb)done('🤫 Der Polizist zwinkert und schaut weg.');else{G.res.Taler=Math.max(0,G.res.Taler-fine);jail(st+1);done('🚨 Bestechung! Jetzt gibt es Strafe UND Zelle.')}}],
+   ['Absitzen',()=>{jail(st);done('Du sitzt deine Strafe ab und kommst wieder frei.')}],
+   ['Abhauen! ('+Math.round(pe*100)+' %)',()=>{closeMsg();if(R()<pe){for(const k of cops){const a=Math.atan2(k.x-P.x,k.z-P.z);k.x=P.x+Math.sin(a)*8;k.z=P.z+Math.cos(a)*8;k.c=0}G.wanted=Math.min(5,(G.wanted||0)+.5);toast('🏃 Entwischt! Aber sie suchen dich weiter.','warn')}else{jail(st+1);G.wanted=0;copClear();toast('🚨 Geschnappt. Ab in die Zelle – länger als vorher.','warn')}save()}]])}
+// ---------- Upgrade-Zentrale ----------
+// [id, Reiter, Name, Wirkung, max. Stufe, Preis(Stufe), Bedingung, Sperrtext]
+const UP2=[
+ ['motor','auto','🔧 Motor-Tuning','+15 % Höchstgeschwindigkeit pro Stufe.',3,lv=>({Taler:[80,320,1300][lv],Erz:[0,10,45][lv]}),G=>!!G.car,'Erst ein Auto kaufen'],
+ ['reifen','auto','🛞 Sportreifen','Schneller beschleunigen, enger lenken.',2,lv=>({Taler:[60,420][lv]}),G=>!!G.car,'Erst ein Auto kaufen'],
+ ['nitro','auto','🔥 Nitro','Shift beim Fahren = Turbo-Schub.',1,()=>({Taler:500,Erz:20}),G=>!!G.car&&G.era>=4,'Ab der Stadt (Zeitalter 4)'],
+ ['panzer','auto','🛡️ Panzerung','Weniger Schaden bei Unfällen, und die Polizei kann dich im Auto schwerer stoppen.',2,lv=>({Stein:[60,200][lv],Erz:[10,60][lv],Taler:[150,900][lv]}),G=>!!G.car,'Erst ein Auto kaufen'],
+ ['hupe','auto','📯 Hupe','Mit H hupen – die Leute springen zur Seite.',1,()=>({Taler:15}),G=>!!G.car,'Erst ein Auto kaufen'],
+ ['lack','auto','🎨 Neue Lackierung','Jedes Mal eine andere Farbe.',99,()=>({Taler:25}),G=>!!G.car,'Erst ein Auto kaufen'],
+ ['axt','werk','🪓 Bessere Axt','+50 % Holz pro Schlag und Stufe.',3,lv=>({Taler:[30,160,650][lv],Erz:[0,6,25][lv]}),()=>true,''],
+ ['hacke','werk','⛏️ Spitzhacke','+50 % Stein pro Schlag und Stufe.',3,lv=>({Taler:[30,160,650][lv],Erz:[0,6,25][lv]}),()=>true,''],
+ ['schuh','werk','👟 Laufschuhe','+12 % Lauftempo pro Stufe.',3,lv=>({Taler:[40,200,800][lv]}),()=>true,''],
+ ['lampe','werk','🔦 Stirnlampe','Nachts leuchtest du doppelt so weit.',1,()=>({Taler:35,Stein:5}),()=>true,''],
+ ['brunnen','stadt','⛲ Stadtbrunnen','Stimmung +4 pro Stufe.',3,lv=>({Stein:[30,90,240][lv],Taler:[20,120,500][lv]}),()=>true,''],
+ ['park','stadt','🌳 Stadtpark','Stimmung +5 und Ruhm +1 pro Stufe.',2,lv=>({Holz:[40,120][lv],Taler:[60,400][lv]}),G=>G.era>=2,'Ab dem Dorf (Zeitalter 2)'],
+ ['wache','stadt','🚓 Polizeiwache','+10 % Steuern pro Stufe. Aber die Polizei wird schneller und lässt sich schwerer bestechen.',3,lv=>({Stein:[60,180,500][lv],Taler:[120,600,2400][lv]}),G=>G.era>=2,'Ab dem Dorf (Zeitalter 2)'],
+ ['kanal','stadt','🚰 Kanalisation','+10 % Wohnplatz pro Stufe, und Seuchen haben keine Chance.',3,lv=>({Stein:[80,220,600][lv],Taler:[100,500,2000][lv]}),G=>G.era>=3,'Ab der Handelsstadt (Zeitalter 3)'],
+ ['feuer','stadt','🚒 Feuerwehr','Halbiert die Verluste bei Dürre.',1,()=>({Holz:60,Stein:60,Taler:250}),G=>G.era>=3,'Ab der Handelsstadt (Zeitalter 3)'],
+ ['bank','stadt','🏦 Stadtbank','Jeden Tag 1 % Zinsen pro Stufe auf deine Taler.',3,lv=>({Stein:[100,300,900][lv],Taler:[300,1500,6000][lv]}),G=>G.era>=4,'Ab der Stadt (Zeitalter 4)'],
+ ['schleich','gauner','🥷 Schleichmodul','Bessere Chancen beim Klauen und beim Abhauen.',3,lv=>({Taler:[50,250,900][lv]}),()=>true,''],
+ ['dietrich','gauner','🗝️ Dietrich','Türen und Autos gehen leichter auf.',2,lv=>({Taler:[40,300][lv],Erz:[0,10][lv]}),()=>true,''],
+ ['maske','gauner','🎭 Maske','Jede Tat bringt 40 % weniger Fahndungssterne.',1,()=>({Taler:120}),()=>true,''],
+ ['stoer','gauner','📡 Störsender','Die Polizei verliert deine Spur schneller.',2,lv=>({Taler:[200,900][lv],Erz:[5,30][lv]}),G=>G.era>=3,'Ab der Handelsstadt (Zeitalter 3)']];
+const UPT=[['auto','🚗 Auto'],['werk','🛠️ Werkzeug'],['stadt','🏙️ Stadt'],['robo','🤖 Roboter'],['gauner','🕶️ Gauner']];
+let upTab='auto';
+function up2Buy(u){const G=RG(),U=U2(),lv=U[u[0]]||0;if(lv>=u[4]||!u[6](G))return false;const c=u[5](lv);for(const k in c)if(!c[k])delete c[k];if(!canPay(c))return false;
+  for(const [r,n] of Object.entries(c))G.res[r]-=n;U[u[0]]=lv+1;if(u[0]==='lack'&&G.car)G.car.lack=U.lack;
+  if(!lv&&u[0]!=='lack')chron('Upgrade: '+u[2].replace(/^\S+\s/,'')+'. '+u[3]);save();return true}
+function up2Auto(G){if(!aiOn&&!QUIET)return;const U=U2();for(const u of UP2){if(!['stadt','werk'].includes(u[1])||u[0]==='lampe')continue;const lv=U[u[0]]||0;if(lv>=u[4]||!u[6](G))continue;const c=u[5](lv);
+  if(Object.entries(c).every(([r,n])=>(G.res[r]||0)>=n*3)){up2Buy(u);return}}}
+function openUp(){open('ovUp');renderUp()}
+function upRow(t,d,st,can,id,btn){return`<div class="urow"><span><b>${t}</b><br><small>${d}</small><br><small class="st">${st}</small></span><button data-b="${id}" ${can?'class="pri"':'disabled'}>${btn}</button></div>`}
+function renderUp(){const G=RG(),U=U2();$('upTabs').innerHTML=UPT.map(([k,l])=>`<button aria-pressed="${k===upTab}" data-t="${k}">${l}</button>`).join('');
+  $('upP').innerHTML='Kasse: '+['Taler','Holz','Stein','Erz','Wissen'].filter(k=>G.res[k]>0||k==='Taler').map(k=>'<span class="tag">'+k+' <b>'+fmt(G.res[k])+'</b></span>').join('');
+  let h='';
+  if(upTab==='auto')h+='<h3>Fahrzeug</h3>'+CARS.map((c,i)=>{const own=G.car&&G.car.t>=i,cur=G.car&&G.car.t===i,lock=G.era<c[2];
+    return upRow(c[1]+' '+c[0],'Spitze '+Math.round(c[4]*12)+' km/h',cur?'✔ dein Auto'+(G.car.stolen?' (geklaut …)':''):own?'✔ du hast schon ein besseres':lock?'🔒 ab Zeitalter '+c[2]+' ('+esc(eraInfo(c[2]).name)+')':costTxt(c[3]),!own&&!lock&&canPay(c[3]),'car'+i,G.car?'Umsteigen':'Kaufen')}).join('')+'<h3>Tuning</h3>';
+  if(upTab==='gauner')h+='<p style="color:#ff9a9a">Gaunereien kosten Ruhm und Stimmung – und die Polizei schläft nie. Drück <b>X</b> neben einem Bürger (Taschendiebstahl), nachts an einem Haus (Einbruch), am Markt oder Rathaus (Überfall) oder ab dem Maschinenzeitalter neben einem Auto.</p>'+
+    '<p>Bilanz: '+(G.crimes||0)+' Taten · '+fmt(G.loot||0)+' Taler Beute · '+(G.arrests||0)+'× verhaftet'+(G.crimes>=12?' · Titel: <b>Gaunerkönig</b>':'')+'</p>';
+  if(upTab==='robo')h+=G.andro?'<div id="cAnd2"></div>':'<p>Hier kannst du später deinen Körper verbessern. Aber zuerst musst du herausfinden, was du wirklich bist …</p>';
+  else h+=UP2.filter(u=>u[1]===upTab).map(u=>{const lv=U[u[0]]||0,ok=u[6](G),max=lv>=u[4],c=max?null:u[5](lv);if(c)for(const k in c)if(!c[k])delete c[k];
+    return upRow(u[2]+(u[4]>1&&u[4]<99?' <small>'+lv+'/'+u[4]+'</small>':''),u[3],max?'✔ voll ausgebaut':!ok?'🔒 '+u[7]:(lv&&u[4]<99?'Nächste Stufe: ':'')+costTxt(c),ok&&!max&&canPay(c),'u:'+u[0],u[0]==='lack'?'Lackieren':lv?'Ausbauen':'Kaufen')}).join('');
+  $('upL').innerHTML=h;if(upTab==='robo'&&G.andro)renderAnd('cAnd2');
+  $('upTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{upTab=b.dataset.t;renderUp()});
+  $('upL').querySelectorAll('button[data-b]').forEach(b=>b.onclick=()=>{const id=b.dataset.b;if(id.startsWith('car'))carBuy(+id.slice(3));else{const u=UP2.find(x=>x[0]===id.slice(2));if(up2Buy(u)){toast('⬆️ '+u[2]+(u[0]==='lack'?' – frisch lackiert!':' eingebaut!'),'mem');if(typeof sndBlip==='function')sndBlip(880)}}renderUp()})}
+function hud2(){const G=world&&world.reich&&RG();if(!G)return;const w=G.wanted||0;
+  $('wanted').style.display=w>0?'block':'none';if(w>0)$('wanted').innerHTML='<span class="st">'+STARS(w)+'</span> '+(cops.length?'🚓 Polizei hinter dir!':'Gesucht – tauch unter!');
+  $('tacho').style.display=drive&&G.car?'flex':'none';if(drive&&G.car)$('tacho').innerHTML='<b>'+Math.round(Math.abs(drive.v)*12)+'</b><small>km/h</small>'+(ulv('nitro')?'<span class="nit" title="Nitro"><i style="width:'+Math.round(drive.nit)+'%"></i></span>':'')+'<small>'+CARS[G.car.t][1]+' '+esc(CARS[G.car.t][0])+'</small>';
+  $('bX').style.display=lastCN?'flex':'none';const near=G.car&&!aiOn&&(drive||Math.hypot(G.car.x-P.x,G.car.z-P.z)<1.6);$('bF').style.display=near?'flex':'none'}
 function seaTick(dt){driftInit();pirTick(dt);const now=performance.now()/1000;
   BOATM.visible=!!(boat||parked);const bp=boat||parked;if(bp){BOATM.position.set(bp.x,-.08+Math.sin(now*2)*.04,bp.z);BOATM.rotation.y=bp.rot;BOATM.rotation.z=Math.sin(now*1.3)*.05}
   for(const d of DRIFT){d.g.position.y=Math.sin(now*1.5+d.ph)*.08;d.g.rotation.y+=dt*.5;if(boat&&Math.hypot(boat.x-d.x,boat.z-d.z)<1.4){const G=RG(),g=Math.round(15+G.era*12+R()*10);G.res.Taler+=g;G.drift=(G.drift||0)+1;toast('🛢️ Treibgut aufgefischt: +'+g+' Taler','mem');if(typeof sndBlip==='function')sndBlip();const [x,z]=driftSpot();d.x=x;d.z=z;d.g.position.set(x,0,z)}}}
@@ -1975,7 +2147,7 @@ function renderMems(){const n=Object.keys(mem.mems).length;$('memSum').textConte
 const ZMAX=64,zStep=z=>z<8?1:z<26?2.4:6;$('zIn').onclick=()=>{zoom=clamp(zoom-zStep(zoom-.1),2.5,ZMAX)};$('zOut').onclick=()=>{zoom=clamp(zoom+zStep(zoom),2.5,ZMAX)};
 $('bReich').onclick=()=>open('ovReich');$('bClose3').onclick=closeAll;$('bSell').onclick=()=>{const g=reichSell();toast(g?'Verkauft! +'+g+' Taler.':'Nichts übrig, das sich zu verkaufen lohnt.');save();renderReich()};
 $('rBuild').addEventListener('click',e=>{const b=e.target.closest('[data-rb]');if(!b)return;if(reichBuild(b.dataset.rb))toast('Gebaut: '+b.dataset.rb.replace('W:','Wunder ')+'!','mem');renderReich()});
-$('bCraft').onclick=()=>open('ovCraft');$('bMem').onclick=()=>open('ovMem');$('bClose1').onclick=closeAll;$('bClose2').onclick=closeAll;
+$('bCraft').onclick=()=>open('ovCraft');$('bUp').onclick=()=>{if(world&&world.reich)openUp()};$('bClose7').onclick=closeAll;$('bX').onclick=()=>{const c=crimeNear();if(c)c.f()};$('bF').onclick=()=>carToggle();$('bMem').onclick=()=>open('ovMem');$('bClose1').onclick=closeAll;$('bClose2').onclick=closeAll;
 $('bSleep').onclick=()=>{if(sleeping)wake();else if(!paused)sleep(false)};$('bAct').onclick=act;
 
 // ================= Reset =================
@@ -1998,7 +2170,11 @@ addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA')return;const k=K
   if(e.code==='KeyM'){$('ovMem').classList.contains('on')?closeAll():(!paused||$('ovCraft').classList.contains('on'))&&open('ovMem')}
   if(e.code==='KeyR'&&REICH){$('ovReich').classList.contains('on')?closeAll():(!paused||$('ovMem').classList.contains('on')||$('ovCraft').classList.contains('on'))&&open('ovReich')}
   if(e.code==='KeyN'&&REICH){$('ovNews').classList.contains('on')?closeAll():!paused&&openNews()}
-  if(e.code==='KeyZ'&&!paused&&!aiOn){sleeping?wake():sleep(false)}
+  if(e.code==='KeyZ'&&!paused&&!aiOn&&!drive){sleeping?wake():sleep(false)}
+  if(e.code==='KeyU'&&REICH&&world&&world.reich){$('ovUp').classList.contains('on')?closeAll():!paused&&openUp()}
+  if(e.code==='KeyF'&&REICH&&!paused&&!aiOn)carToggle();
+  if(e.code==='KeyH'&&REICH&&!paused&&drive)honk();
+  if(e.code==='KeyX'&&REICH&&!paused&&!aiOn){const c=crimeNear();if(c)c.f();else toast('Hier gibt es nichts zu klauen. Zum Glück?')}
   if(e.code==='KeyK'&&!$('ovStart').classList.contains('on'))setAI(!aiOn);
   if(aiOn&&/^Digit[1-4]$/.test(e.code))setSpeed([1,5,20,60][+e.code.slice(5)-1]);
   if(e.code==='Escape'){if($('ovStart').classList.contains('on')){if(menuOpen)closeAll()}else if(document.querySelector('.ov.on'))closeAll();else openMenu()}});
@@ -2030,14 +2206,15 @@ function update(dt){
   if(aiOn){moving=aiStep(dt);if(moving)reveal()}else{
   let mx=(keys.right?1:0)-(keys.left?1:0),mz=(keys.down?1:0)-(keys.up?1:0);
   if((mx||mz)&&sleeping)wake();
-  if(boat){if(mx||mz){const l=Math.hypot(mx,mz);boatMove(mx/l,mz/l,dt);moving=true}}else
+  if(drive){moving=carDrive(dt);if(moving)reveal()}else if(boat){if(mx||mz){const l=Math.hypot(mx,mz);boatMove(mx/l,mz/l,dt);moving=true}}else
   if((mx||mz)&&!sleeping){const l=Math.hypot(mx,mz);mx/=l;mz/=l;const tt=tile(tX(P.x),tY(P.z));
-    const spr=(keys.sprint&&P.energy>8?1.9:1)*(ANDRO()&&P.food<8?.6:1);if(spr>1)P.energy=Math.max(0,P.energy-dt*.6);const s=3.2*spr*(tt===T.SHAL?.55:1)*(P.energy<5?.5:1)*dt,nx=P.x+mx*s,nz=P.z+mz*s;
+    const spr=(keys.sprint&&P.energy>8?1.9:1)*(ANDRO()&&P.food<8?.6:1);if(spr>1)P.energy=Math.max(0,P.energy-dt*.6);const s=3.2*spr*(1+.12*ulv('schuh'))*(tt===T.SHAL?.55:1)*(P.energy<5?.5:1)*dt,nx=P.x+mx*s,nz=P.z+mz*s;
     const ok=(x,z)=>{if(nbH(x,z)>-.03)return true;const t1=tile(tX(x),tY(z));if(t1===T.DEEP)return false;
       for(const o of world.objs)if(BLOCK.includes(o.kind)&&Math.hypot(wx(o.x)-x,wz(o.y)-z)<.42&&Math.hypot(wx(o.x)-P.x,wz(o.y)-P.z)>=.42)return false;return true};
     if(ok(nx,nz)){P.x=nx;P.z=nz}else if(ok(nx,P.z))P.x=nx;else if(ok(P.x,nz))P.z=nz;
     const want=Math.atan2(mx,mz);let d=want-P.rot;d=Math.atan2(Math.sin(d),Math.cos(d));P.rot+=d*Math.min(1,dt*12);
     P.phase+=dt*9;moving=true;reveal()}}
+  if(REICH)copTick(dt);
   const gy=boat?.12+Math.sin(performance.now()/500)*.04:Math.max(hAt(P.x,P.z),-.3);P.y+=(gy-P.y)*Math.min(1,dt*12);
   // Animation
   P.mv=moving;
@@ -2048,7 +2225,7 @@ function daylight(){const h=hour();if(h>=7&&h<19)return 1;if(h>=5&&h<7)return(h-
 const DAY=col(0x9fd3e6),NIGHT=col(0x0a1430),DUSK=col(0xf5a26b),tmpC=new THREE.Color();
 function render(now){
   // Roboter
-  robot.position.set(P.x,P.y+(rafting?.1:0),P.z);robot.rotation.y=P.rot;
+  robot.position.set(P.x,P.y+(rafting?.1:0),P.z);robot.rotation.y=P.rot;robot.visible=!drive;if(REICH)carRender();
   robot.rotation.z=sleeping?Math.PI/2*.95:0;robot.position.y+=sleeping?.12:0;
   {const pAct=aiOn&&ai.task&&ai.task.arrived&&/Fällt|Bricht|Baut|Erntet|Schürft|Tüftelt|Pflückt|Sammelt|Hilft|Klettert|Fischt|Holt/.test(ai.task.label)?1:0;poseHuman(HP,pAct?now/160:P.phase,!!P.mv&&!sleeping,pAct);
    M.ledP.color.setHex(P.health<30||P.water<12||P.food<12?0xff3b3b:pAct||(aiOn&&!ai.task&&!sleeping)?0xffc83a:0x3fb6ff)}
@@ -2057,7 +2234,7 @@ function render(now){
   const ang=((h-6)/12)*Math.PI;sun.position.set(P.x+Math.cos(ang)*30,10+Math.max(0,Math.sin(ang))*35,P.z-12);sun.target.position.set(P.x,0,P.z);
   sun.intensity=.12+dl*.72;sun.color.copy(col(0xffffff)).lerp(DUSK,dusk*.6);hemi.intensity=.2+dl*.33;
   tmpC.copy(NIGHT).lerp(DAY,dl).lerp(DUSK,dusk*.35);scene.background=tmpC;scene.fog.color.copy(tmpC);
-  eyeLight.intensity=(1-dl)*1.6;
+  eyeLight.intensity=(1-dl)*1.6*(1+ulv('lampe'));eyeLight.distance=6*(1+ulv('lampe'));
   for(const b of world.built)if(b.mesh.userData.light){b.mesh.userData.light.intensity=(1-dl)*2.5+.4+Math.sin(now/90)*.2;b.mesh.userData.flame.scale.y=.85+Math.sin(now/110)*.18}
   for(const o of world.objs)if(o.mesh.userData.fish)o.mesh.userData.fish.forEach((f,i)=>{const k=now/900+i*2.1+o.x;f.position.x=Math.cos(k)*.4;f.position.z=Math.sin(k*1.3)*.35;f.rotation.y=-k})
   // Kamera
@@ -2071,15 +2248,16 @@ addEventListener('resize',resize);
 // ================= HUD =================
 function icon(k){const c=ITEMS[k]||'#ccc';return`<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="9" fill="${c}" stroke="rgba(0,0,0,.35)"/></svg>`}
 function renderInv(){const ks=Object.keys(P.inv);$('inv').innerHTML=ks.map(k=>`<div class="slot" title="${esc(k)}">${icon(k)}<span>${esc(k.replace('offene ','off. '))}</span><b>${P.inv[k]}</b></div>`).join('')+(ks.length?'':'<div class="slot" style="width:auto;padding:0 12px;opacity:.7">Rucksack leer</div>')}
-function hud(){const N=ANDRO()?[['Akku',P.food,'#7be07b'],['Kühlung',P.water,'#7fd8f2'],['Speicher',P.energy,'#e9b23c'],['Zustand',P.health,'#ff6b4a']]:[['Essen',P.food,'#3fb57f'],['Wasser',P.water,'#5bc0eb'],['Energie',P.energy,'#e9b23c'],['Gesundheit',P.health,'#ff6b4a']];
-  $('bars').innerHTML=N.map(([l,v,c])=>`<div class="bar"><span>${l}</span><i><b style="width:${clamp(v,0,100).toFixed(0)}%;background:${v<20?'#ff3b3b':c}"></b></i></div>`).join('');
+function hud(){const N=ANDRO()?[['Akku','🔋',P.food,'#7be07b'],['Kühlung','❄️',P.water,'#7fd8f2'],['Speicher','💾',P.energy,'#e9b23c'],['Zustand','🔧',P.health,'#ff6b4a']]:[['Essen','🍖',P.food,'#3fb57f'],['Wasser','💧',P.water,'#5bc0eb'],['Energie','⚡',P.energy,'#e9b23c'],['Gesundheit','❤️',P.health,'#ff6b4a']];
+  $('bars').innerHTML=N.map(([l,ic,v,c])=>`<div class="need" title="${l}"><span aria-label="${l}">${ic}</span><i><b style="width:${clamp(v,0,100).toFixed(0)}%;background:${v<20?'#ff3b3b':c}"></b></i><em>${Math.round(clamp(v,0,100))}</em></div>`).join('');$('dIc').textContent=isNight()?'🌙':'☀️';
   $('cyc').textContent=FREE?day:mem.cycles;$('cycL').textContent=FREE?'Tag':'Zyklus';const hh=hour();$('clk').textContent=String(Math.floor(hh)).padStart(2,'0')+':'+String(Math.floor(hh%1*60)).padStart(2,'0');
-  if(FREE){$('rstL').textContent='';$('rst').textContent=world.storm>0?'Sturm!':'kein Reset'}else{$('rstL').textContent='Reset';const rm=Math.max(0,CYCLE-t);$('rst').textContent=Math.floor(rm/60)+':'+String(Math.floor(rm%60)).padStart(2,'0')}
+  if(FREE){$('rstL').textContent='';$('rst').textContent=world.storm>0?'⛈️ Sturm!':''}else{$('rstL').textContent='Reset';const rm=Math.max(0,CYCLE-t);$('rst').textContent=Math.floor(rm/60)+':'+String(Math.floor(rm%60)).padStart(2,'0')}
   const p=aiOn?(rafting?'fährt aufs Meer hinaus':sleeping?'schläft':ai.task?ai.task.label:'überlegt, was sie tun möchte…'):paused||rafting?null:(sleeping?'Aufwachen':promptFor(nearest()));
-  $('prompt').style.display=p?'block':'none';if(p)$('prompt').innerHTML=aiOn?'<span style="color:#3ee6ff">KI:</span> '+esc(p):'<kbd>E</kbd>'+esc(p);$('bAct').textContent=p?'E: '+p.split(' (')[0]:'E';
-  $('bSleep').innerHTML=sleeping?'Aufstehen <small>(Z)</small>':'Hinlegen <small>(Z)</small>';
+  const cn=lastCN=REICH&&!aiOn&&!paused&&world.reich?crimeNear():null;
+  $('prompt').style.display=p||cn?'block':'none';if(p||cn)$('prompt').innerHTML=(p?(aiOn?'<span style="color:#3ee6ff">KI:</span> '+esc(p):'<kbd>E</kbd>'+esc(p)):'')+(cn?(p?'<br>':'')+'<kbd class="kx">X</kbd><span style="color:#ff9a9a">🕶️ '+esc(cn.l)+'</span>':'');$('bAct').textContent=p?'E: '+p.split(' (')[0]:'E';
+  {const sl=sleeping?'☀️':'💤';if($('bSleep').dataset.s!==sl){$('bSleep').dataset.s=sl;$('bSleep').innerHTML=sl+'<small>Z</small>';$('bSleep').title=sleeping?'Aufstehen (Z)':'Hinlegen (Z)'}}
   {const F=FREE&&world.friend;const on=!!(F&&F.met);$('fj').style.display=on?'block':'none';if(on)$('fj').textContent='Der Fremde '+(F.job?F.job.label:'macht kurz Pause')+(F.made?' · '+fmt(F.made)+' erarbeitet':'')}
-  if(REICH)reichHud();
+  if(REICH){reichHud();hud2()}
   if(mmDirty)drawMM()}
 const mmx=$('mmc').getContext('2d');
 function drawMM(){const C=['#0b4452','#2b8f9c','#f0d59c','#7cbf5a','#3f8a45','#9a948a'];mmx.fillStyle='#061e24';mmx.fillRect(0,0,W,H);
@@ -2088,10 +2266,10 @@ function drawMM(){const C=['#0b4452','#2b8f9c','#f0d59c','#7cbf5a','#3f8a45','#9
   if(REICH)for(const b of world.built)if(rbDef(b.k)){mmx.fillStyle='#ffd08a';const s=rbDef(b.k).s||1;mmx.fillRect(Math.round(tX(b.x)-(s-1)/2),Math.round(tY(b.z)-(s-1)/2),s,s)}
   mmDirty=false;mmBase=mmx.getImageData(0,0,W,H)}
 let mmBase=null;
-function drawMMPlayer(){if(!mmBase)return;mmx.putImageData(mmBase,0,0);mmx.fillStyle='#ff6b4a';mmx.fillRect(tX(P.x)-1,tY(P.z)-1,3,3)}
+function drawMMPlayer(){if(!mmBase)return;mmx.putImageData(mmBase,0,0);if(REICH&&world.reich){const G=RG();if(G.car&&!drive){mmx.fillStyle='#ffd23f';mmx.fillRect(tX(G.car.x)-1,tY(G.car.z)-1,2,2)}mmx.fillStyle='#4a8cff';for(const k of cops)mmx.fillRect(tX(k.x),tY(k.z),2,2)}mmx.fillStyle='#ff6b4a';mmx.fillRect(tX(P.x)-1,tY(P.z)-1,3,3)}
 
 // ================= Start =================
-function startMode(m){REICH=m==='reich';FREE=m==='frei'||REICH;MEMS=REICH?MEMS_R:FREE?MEMS_F:MEMS_Z;document.body.classList.toggle('reich',REICH);crown.visible=false;loadMem();loadKnown();fantasyReset();newWorld();newPlayer();t=0;day=1;
+function startMode(m){drive=null;if(typeof copClear==='function')copClear();REICH=m==='reich';FREE=m==='frei'||REICH;MEMS=REICH?MEMS_R:FREE?MEMS_F:MEMS_Z;document.body.classList.toggle('reich',REICH);crown.visible=false;loadMem();loadKnown();fantasyReset();newWorld();newPlayer();t=0;day=1;
   for(const k in spMats)delete spMats[k];
   if(FREE){if(mem.world){const away=(Date.now()-(mem.world.at||Date.now()))/1000;restoreWorld(mem.world);evoCatchUp(away)}else{if(REICH)reichInit();planDay();evoInit()}}
   camPos.set(P.x,P.y+zoom*.85,P.z+zoom*.8);reveal();renderInv();mmDirty=true;
