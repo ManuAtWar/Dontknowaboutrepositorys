@@ -32,7 +32,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.25fr) min
 .queue h2,.desk h2{margin:0;padding:10px 14px;font-size:15px;color:var(--mute);display:flex;justify-content:space-between;border-bottom:2px solid var(--line)}
 #calls{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:9px}
 .empty{margin:auto;color:var(--mute);text-align:center;font-size:15px}
-.call{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;align-items:center;padding:10px 12px 14px;border-radius:14px;background:#f6f2e7;color:#13292a;position:relative;overflow:hidden;cursor:pointer;border:3px solid transparent;animation:in .28s ease-out;transition:transform .15s,border-color .15s;text-align:left;width:100%}
+.call{flex:none;display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;align-items:center;padding:10px 12px 14px;border-radius:14px;background:#f6f2e7;color:#13292a;position:relative;overflow:hidden;cursor:pointer;border:3px solid transparent;animation:in .28s ease-out;transition:transform .15s,border-color .15s;text-align:left;width:100%}
 .call.sel{border-color:var(--sun);transform:translateX(6px);box-shadow:0 0 0 3px #ffd23f55}
 .call svg{width:58px;height:58px}
 .call .who{font-weight:800;font-size:14px;color:#2e6363}
@@ -87,11 +87,34 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.25fr) min
  .jack small,.jack kbd,.desk h2{display:none}
  .jack b{font-size:14px;margin-top:4px}
  #say{min-height:0;font-size:14px;padding:8px 10px;margin:0 8px 8px}
- header{padding:8px 10px}.btns{margin-left:auto}.stats{order:3;width:100%;margin:0;justify-content:space-between}#lives i{width:13px;height:13px}
+ header{padding:8px 10px}h1{font-size:18px}.cof{padding:0 8px}.btns{gap:6px}.btns .icon{height:40px;min-width:40px}.btns{margin-left:auto}.stats{order:3;width:100%;margin:0;justify-content:space-between}#lives i{width:13px;height:13px}
  .stat b{font-size:17px}
  .call{grid-template-columns:46px minmax(0,1fr)}.call svg{width:46px;height:46px}
  .call .what{font-size:15px}
 }
+.cof{width:auto;padding:0 12px;gap:6px;display:flex;color:#ffd9a8;border-color:#8a5a2b}
+.cof b{font:400 16px Bungee,sans-serif}
+.cof:disabled{opacity:.45;cursor:default}
+.stat.hot b{color:var(--sun)}
+.call .who{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.tag{font-size:12px;font-weight:800;background:#13292a;color:var(--sun);border-radius:6px;padding:1px 7px}
+.tag.red{background:var(--hot);color:#fff}.tag.ev{background:#4fb3ff;color:#07203a}
+.call.boss{background:linear-gradient(135deg,#fff4c2,#ffd96b);border-color:#c99a00}
+.call.again{background:#ffe6df}
+#evb{margin:8px 10px 0;padding:8px 12px;border-radius:10px;background:var(--hot);color:#fff;font-size:14px;animation:blink 1s infinite}
+#evb[hidden]{display:none}
+@keyframes blink{50%{background:#b8271b}}
+.fl{position:fixed;z-index:6;font:400 22px Bungee,sans-serif;color:var(--ok);text-shadow:0 2px 0 #000a;pointer-events:none;animation:fl .9s ease-out forwards}
+.fl.gold{color:var(--sun);font-size:28px}
+@keyframes fl{to{opacity:0;transform:translateY(-50px)}}
+body.shake main{animation:shk .3s}
+@keyframes shk{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+body.slow{background:radial-gradient(circle at 50% -20%,#6b4a2b,#2a1c12 65%)}
+body.slow .queue,body.slow .desk{border-color:#a8703a;background:#3a2a1c}
+.nr{display:inline-block;margin:10px 0 0;color:#13292a!important;background:var(--ok);font-weight:800;border-radius:999px;padding:3px 12px}
+.fstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px;margin:14px 0}
+.fstats div{background:var(--deep);border-radius:12px;padding:8px;display:flex;flex-direction:column}
+.fstats b{font:400 22px Bungee,sans-serif}.fstats small{color:var(--mute);font-size:13px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -104,10 +127,10 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.25fr) min
   <div class="stat"><small>Combo</small><b id="cb">×1</b></div>
   <div class="stat"><small>Nerven</small><div id="lives"></div></div>
  </div>
- <div class="btns"><button class="icon" id="snd" aria-label="Ton an oder aus">Ton</button><button class="icon" id="pz" aria-label="Pause">II</button></div>
+ <div class="btns"><button class="icon cof" id="cof" aria-label="Kaffee benutzen" title="Kaffee: Zeit verlangsamen (Leertaste)" disabled><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z" fill="currentColor"/><path d="M16 10h2a2.5 2.5 0 0 1 0 5h-2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M8 3c-1 1.5 1 2.5 0 4M12 3c-1 1.5 1 2.5 0 4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><b>0</b></button><button class="icon" id="snd" aria-label="Ton an oder aus">Ton</button><button class="icon" id="pz" aria-label="Pause">II</button></div>
 </header>
 <main>
- <section class="queue"><h2>Warteschlange <span id="qn">0 Anrufe</span></h2><div id="calls"><p class="empty">Noch ist es ruhig…</p></div></section>
+ <section class="queue"><h2>Warteschlange <span id="qn">0 Anrufe</span></h2><div id="evb" hidden></div><div id="calls"><p class="empty">Noch ist es ruhig…</p></div></section>
  <section class="desk"><h2>Vermittlung <span>Tasten 1–5</span></h2><div id="depts"></div><p id="say">Der gelb markierte Anruf wird verbunden. Tipp einen anderen Anruf an, um ihn zuerst zu nehmen.</p></section>
 </main>
 <div id="pop"></div>
@@ -121,6 +144,9 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.25fr) min
    <li>Lies das Anliegen und drück die richtige Abteilung (oder Taste 1–5).</li>
    <li>Wer zu lange wartet, legt wütend auf. Falsch verbinden kostet Nerven.</li>
    <li>Mit jedem Level klingelt es schneller und die Kunden werden … seltsamer.</li>
+   <li><b>Chef-Anrufe</b> (gold) zählen dreifach, Fehler dort kosten doppelt.</li>
+   <li>Alle 8 richtigen Anrufe gibt’s <b>Kaffee</b>: Leertaste oder Knopf verlangsamt die Zeit.</li>
+   <li>Ab Level 4 drohen <b>Störungen</b>: Netzausfall, Rechnungstag, Vollmond …</li>
   </ol>
   <p id="bestS"></p>
   <button class="big" id="go">Headset auf!</button>
@@ -133,7 +159,9 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.25fr) min
   <h2>Feierabend!</h2>
   <div class="score" id="fs">0</div>
   <span class="rank" id="rk"></span>
-  <p id="fd"></p>
+  <p id="nr" class="nr" hidden>Neuer Rekord!</p>
+  <div class="fstats" id="fstats"></div>
+  <p id="fq" class="note"></p>
   <button class="big" id="again">Nochmal</button>
  </div>
 </div>
@@ -153,27 +181,34 @@ const D=[
 ];
 // [Stufe, Abteilung, Text]
 const C=[
-[1,0,'Mein Internet ist seit heute früh weg.'],[1,0,'Das WLAN-Lämpchen am Router blinkt rot.'],[1,0,'Im Büro habe ich null Empfang.'],[1,0,'Wie richte ich meine Mailbox ein?'],[1,0,'Mein Router macht komische Geräusche.'],[1,0,'Mein neues Handy findet keine SIM-Karte.'],
-[1,1,'Warum ist meine Rechnung doppelt so hoch?'],[1,1,'Sie haben zweimal abgebucht!'],[1,1,'Kann ich die Rechnung per Post bekommen?'],[1,1,'Was ist der Posten „Sonstiges“ auf meiner Rechnung?'],[1,1,'Ich möchte meine Bankverbindung ändern.'],
-[1,2,'Ich möchte kündigen.'],[1,2,'Wann läuft mein Vertrag aus?'],[1,2,'Ich hätte gern einen Tarif mit mehr Daten.'],[1,2,'Ich ziehe um. Was passiert mit meinem Vertrag?'],[1,2,'Kann ich eine zweite SIM-Karte dazubuchen?'],
-[1,3,'Ich hänge seit 40 Minuten in der Warteschleife!'],[1,3,'Ihr Techniker ist nicht gekommen.'],[1,3,'Ich will sofort Ihren Vorgesetzten sprechen.'],[1,3,'Das ist schon mein fünfter Anruf diese Woche!'],
-[1,4,'Ist da die Pizzeria Bella?'],[1,4,'Oma? Oma, bist du das?'],[1,4,'Ich hätte gern einen Tisch für vier um 19 Uhr.'],[1,4,'Ist das die Tierarztpraxis?'],[1,4,'Guten Tag, ich möchte ein Taxi bestellen.'],
-[2,0,'Mein Router ist heiß genug für Spiegeleier.'],[2,0,'Mein Kater hat das LAN-Kabel gefressen. Hat er jetzt Internet?'],[2,0,'Kann ich das WLAN in die Badewanne mitnehmen?'],[2,0,'Mein Handy ruft nachts alleine meinen Ex an.'],[2,0,'Das Internet geht, aber es fühlt sich emotional langsam an.'],
-[2,1,'Kann ich meine Rechnung in Schnitzel-Gutscheinen bezahlen?'],[2,1,'Auf meiner Rechnung steht „Kosmischer Zuschlag“.'],[2,1,'Ich zahle nur, wenn sich die Rechnung reimt.'],[2,1,'Kann ich die Rechnung in Raten zu 3 Cent zahlen?'],
-[2,2,'Ich will meinen Vertrag auf meinen Hund überschreiben.'],[2,2,'Gibt es einen Tarif nur für Katzenvideos?'],[2,2,'Kann ich nur montags kündigen? Montage verdienen das.'],[2,2,'Ich möchte meinen Tarif gegen ein Fahrrad tauschen.'],
-[2,3,'Ihre Warteschleifen-Musik ist mir zu fröhlich.'],[2,3,'Der Techniker hat alle meine Kekse gegessen.'],[2,3,'Mein Handy hat sich nicht bei mir entschuldigt.'],[2,3,'Ihr Logo schaut mich so vorwurfsvoll an.'],
-[2,4,'Ich möchte einen Drachen melden. Er sitzt im Garten.'],[2,4,'Ist da die Zeitansage? Wie spät ist es auf dem Mars?'],[2,4,'Ich möchte ein Lied für meine Frau im Radio wünschen.'],[2,4,'Ist dort der Hausmeister vom Schloss Schönbrunn?'],
-[3,0,'Mein Router hat mir gerade einen Heiratsantrag gemacht.'],[3,0,'Mein Kühlschrank hat das WLAN-Passwort geändert und verrät es nicht.'],[3,0,'Die Cloud regnet auf meine Urlaubsfotos.'],[3,0,'Seit dem Update spricht mein Handy nur noch Latein.'],[3,0,'Mein Smart-Toaster hackt die Nachbarn.'],
-[3,1,'Ich zahle meine Rechnung mit 4.000 Kronkorken. Wohin schicken?'],[3,1,'Warum kostet ein Gigabyte Gefühle 12 Euro?'],[3,1,'Mein Papagei hat einen Tarif bestellt. Ich zahle nicht!'],[3,1,'Kann ich die Rechnung in der Zukunft bezahlen? Ich bin Zeitreisender.'],
-[3,2,'Ich will den Vertrag meines Ex kündigen. Aus Prinzip.'],[3,2,'Ich hätte gern den Tarif „Unendlich plus eins“.'],[3,2,'Ich brauche einen Zweitvertrag für mein Paralleluniversum.'],[3,2,'Kann mein Goldfisch meinen Vertrag erben?'],
-[3,3,'Der Mond scheint direkt in meinen Router. Ich bin empört!'],[3,3,'Ihr Chatbot hat mich geghostet.'],[3,3,'Die Warteschleife hat mich zu Tränen gerührt. Ich will Schadensersatz.'],[3,3,'Mein Router hat meinen Heiratsantrag abgelehnt!'],
-[3,4,'Hier spricht ein Pinguin. Ich habe mich verwählt.'],[3,4,'Ich bin’s, du in 20 Jahren. Kauf bloß keinen Kaktus!'],[3,4,'Kann ich bei Ihnen eine Gondel nach Venedig buchen?'],[3,4,'Ist dort der Weihnachtsmann? Ich habe eine Liste.'],[3,4,'Guten Tag, hier ist das Universum. Haben Sie kurz Zeit?']
+[1,0,'Mein Internet ist seit heute früh weg.'],[1,0,'Das WLAN-Lämpchen am Router blinkt rot.'],[1,0,'Im Büro habe ich null Empfang.'],[1,0,'Wie richte ich meine Mailbox ein?'],[1,0,'Mein Router macht komische Geräusche.'],[1,0,'Mein neues Handy findet keine SIM-Karte.'],[1,0,'Ich habe mein WLAN-Passwort vergessen.'],[1,0,'Mein Fernseher sagt „Kein Signal“.'],
+[1,1,'Warum ist meine Rechnung doppelt so hoch?'],[1,1,'Sie haben zweimal abgebucht!'],[1,1,'Kann ich die Rechnung per Post bekommen?'],[1,1,'Was ist der Posten „Sonstiges“ auf meiner Rechnung?'],[1,1,'Ich möchte meine Bankverbindung ändern.'],[1,1,'Ich habe eine Mahnung bekommen, aber schon bezahlt.'],
+[1,2,'Ich möchte kündigen.'],[1,2,'Wann läuft mein Vertrag aus?'],[1,2,'Ich hätte gern einen Tarif mit mehr Daten.'],[1,2,'Ich ziehe um. Was passiert mit meinem Vertrag?'],[1,2,'Kann ich eine zweite SIM-Karte dazubuchen?'],[1,2,'Gibt es ein neues Handy zur Vertragsverlängerung?'],
+[1,3,'Ich hänge seit 40 Minuten in der Warteschleife!'],[1,3,'Ihr Techniker ist nicht gekommen.'],[1,3,'Ich will sofort Ihren Vorgesetzten sprechen.'],[1,3,'Das ist schon mein fünfter Anruf diese Woche!'],[1,3,'Ihr Kollege war gestern sehr unfreundlich.'],
+[1,4,'Ist da die Pizzeria Bella?'],[1,4,'Oma? Oma, bist du das?'],[1,4,'Ich hätte gern einen Tisch für vier um 19 Uhr.'],[1,4,'Ist das die Tierarztpraxis?'],[1,4,'Guten Tag, ich möchte ein Taxi bestellen.'],[1,4,'Wann fährt der nächste Zug nach Linz?'],
+[2,0,'Mein Router ist heiß genug für Spiegeleier.'],[2,0,'Mein Kater hat das LAN-Kabel gefressen. Hat er jetzt Internet?'],[2,0,'Kann ich das WLAN in die Badewanne mitnehmen?'],[2,0,'Mein Handy ruft nachts alleine meinen Ex an.'],[2,0,'Das Internet geht, aber es fühlt sich emotional langsam an.'],[2,0,'Mein Handy ist in die Suppe gefallen. Ist das Suppe-kompatibel?'],
+[2,1,'Kann ich meine Rechnung in Schnitzel-Gutscheinen bezahlen?'],[2,1,'Auf meiner Rechnung steht „Kosmischer Zuschlag“.'],[2,1,'Ich zahle nur, wenn sich die Rechnung reimt.'],[2,1,'Kann ich die Rechnung in Raten zu 3 Cent zahlen?'],[2,1,'Meine Rechnung ist auf Klingonisch. Ist das normal?'],
+[2,2,'Ich will meinen Vertrag auf meinen Hund überschreiben.'],[2,2,'Gibt es einen Tarif nur für Katzenvideos?'],[2,2,'Kann ich nur montags kündigen? Montage verdienen das.'],[2,2,'Ich möchte meinen Tarif gegen ein Fahrrad tauschen.'],[2,2,'Gibt es einen Tarif für Leute, die nie telefonieren wollen?'],
+[2,3,'Ihre Warteschleifen-Musik ist mir zu fröhlich.'],[2,3,'Der Techniker hat alle meine Kekse gegessen.'],[2,3,'Mein Handy hat sich nicht bei mir entschuldigt.'],[2,3,'Ihr Logo schaut mich so vorwurfsvoll an.'],[2,3,'Der Mann in der Warteschleife singt falsch!'],
+[2,4,'Ich möchte einen Drachen melden. Er sitzt im Garten.'],[2,4,'Ist da die Zeitansage? Wie spät ist es auf dem Mars?'],[2,4,'Ich möchte ein Lied für meine Frau im Radio wünschen.'],[2,4,'Ist dort der Hausmeister vom Schloss Schönbrunn?'],[2,4,'Hallo, ist das die Wettervorhersage? Ich will Sonne bestellen.'],
+[3,0,'Mein Router hat mir gerade einen Heiratsantrag gemacht.'],[3,0,'Mein Kühlschrank hat das WLAN-Passwort geändert und verrät es nicht.'],[3,0,'Die Cloud regnet auf meine Urlaubsfotos.'],[3,0,'Seit dem Update spricht mein Handy nur noch Latein.'],[3,0,'Mein Smart-Toaster hackt die Nachbarn.'],[3,0,'Mein Staubsauger-Roboter hat sich ins Darknet verirrt.'],
+[3,1,'Ich zahle meine Rechnung mit 4.000 Kronkorken. Wohin schicken?'],[3,1,'Warum kostet ein Gigabyte Gefühle 12 Euro?'],[3,1,'Mein Papagei hat einen Tarif bestellt. Ich zahle nicht!'],[3,1,'Kann ich die Rechnung in der Zukunft bezahlen? Ich bin Zeitreisender.'],[3,1,'Kann ich mit Komplimenten bezahlen? Sie haben eine schöne Stimme.'],
+[3,2,'Ich will den Vertrag meines Ex kündigen. Aus Prinzip.'],[3,2,'Ich hätte gern den Tarif „Unendlich plus eins“.'],[3,2,'Ich brauche einen Zweitvertrag für mein Paralleluniversum.'],[3,2,'Kann mein Goldfisch meinen Vertrag erben?'],[3,2,'Ich will einen Vertrag mit 0 Minuten, 0 Daten und 100 % Ruhe.'],
+[3,3,'Der Mond scheint direkt in meinen Router. Ich bin empört!'],[3,3,'Ihr Chatbot hat mich geghostet.'],[3,3,'Die Warteschleife hat mich zu Tränen gerührt. Ich will Schadensersatz.'],[3,3,'Mein Router hat meinen Heiratsantrag abgelehnt!'],[3,3,'Meine Mailbox hat mich ausgelacht.'],
+[3,4,'Hier spricht ein Pinguin. Ich habe mich verwählt.'],[3,4,'Ich bin’s, du in 20 Jahren. Kauf bloß keinen Kaktus!'],[3,4,'Kann ich bei Ihnen eine Gondel nach Venedig buchen?'],[3,4,'Ist dort der Weihnachtsmann? Ich habe eine Liste.'],[3,4,'Guten Tag, hier ist das Universum. Haben Sie kurz Zeit?'],[3,4,'Hier ist ein Geist. Wo ist das nächste Spukschloss?']
 ];
-const NAMES=['Frau Huber','Herr Gruber','Frau Wagner','Herr Pichler','Frau Steiner','Herr Moser','Dr. Bauer','Frau Hofer','Herr Leitner','Frau Mayer','Herr Novak','Frau Yilmaz','Herr Berger','Frau Kovač','Oma Fritzi','Herr Schmid','Frau Aigner','Herr Wimmer'];
-const THX=['Danke, endlich!','Wunderbar, merci!','Na bitte, geht doch.','Sie sind ein Schatz!','Super, schnell erledigt.','Danke, schönen Tag noch!'];
+const BOSS=[[0,'Hier Chef. Mein Laptop zeigt nur noch Kätzchen. Sofort reparieren!'],[1,'Chef hier. Wer hat 300 Kaffeekapseln auf Firmenkosten bestellt?'],[2,'Chef. Ich will den Tarif „Chef Deluxe“. Gibt’s nicht? Dann erfinden!'],[3,'Chef hier. Ich beschwere mich über … alles. Heute.'],[4,'Chef hier. Ist das die Kantine? Ich will Schnitzel.'],[0,'Chef. Mein Handy vibriert dauernd. Ist das kaputt oder bin ich beliebt?'],[1,'Hier Chef. Warum steht mein Gehalt auf der Kundenrechnung?']];
+const EVENTS=[
+ {d:0,t:'Netzausfall!',s:'Alle Leitungen glühen – Technik-Anrufe überall',calls:['Bei mir ist auch alles weg!','Ist das eine Störung? Bei mir geht nix.','Meine Nachbarin hat auch kein Internet!','Netzausfall?! Ich hab gleich ein Meeting!','Mein Router blinkt wie ein Christbaum!','Ich kann meine Serie nicht weiterschauen!']},
+ {d:1,t:'Rechnungstag!',s:'Die Monatsrechnungen sind raus',calls:['Die neue Rechnung ist da – was ist das alles?','Die Rechnung kam heute doppelt!','Warum ist die Rechnung grün statt blau?','Ich verstehe Seite 7 meiner Rechnung nicht.','Seit wann kostet Roaming in Wien was?']},
+ {d:4,t:'Vollmond!',s:'Heute rufen nur Verwirrte an',calls:['Ist da die Mondbeobachtungsstation?','Ich möchte einen Werwolf als vermisst melden.','Hallo? Ich wollte eigentlich die Feuerwehr anrufen. Nein, alles gut.','Ist das das Pizza-Taxi für Vampire?']}
+];
+const NAMES=['Frau Huber','Herr Gruber','Frau Wagner','Herr Pichler','Frau Steiner','Herr Moser','Dr. Bauer','Frau Hofer','Herr Leitner','Frau Mayer','Herr Novak','Frau Yilmaz','Herr Berger','Frau Kovač','Oma Fritzi','Herr Schmid','Frau Aigner','Herr Wimmer','Frau Lang','Herr Haas','Frau Weber','Herr Fuchs'];
+const THX=['Danke, endlich!','Wunderbar, merci!','Na bitte, geht doch.','Sie sind ein Schatz!','Super, schnell erledigt.','Danke, schönen Tag noch!','Ich hab Sie lieb!','Sie haben meinen Tag gerettet.'];
+const BOSSTHX=['Gut gemacht. Gehaltserhöhung? Nein. Aber gut gemacht.','Sehr schön. Ich erwähne Sie im Meeting.','Ausgezeichnet. Sie dürfen heute 5 Minuten früher Pause machen.'];
 const WRONG={0:'Was soll ich bei der Technik?!',1:'Warum Rechnung? Ich will doch nichts zahlen!',2:'Ich will keinen neuen Vertrag!',3:'Ich beschwer mich doch gar nicht … noch nicht!',4:'Wieso falsch verbunden? Ich bin hier richtig!'};
-const QUIT=['*tuut tuut* – aufgelegt.','„Unglaublich!“ – aufgelegt.','Kunde hat entnervt aufgelegt.','„Dann eben nicht!“ – aufgelegt.'];
-const RANK=[[0,'Praktikant:in'],[1500,'Hotline-Neuling'],[4000,'Telefon-Profi'],[8000,'Vermittlungs-Ass'],[14000,'Hotline-Held:in'],[22000,'Callcenter-Legende']];
+const QUIT=['*tuut tuut* – aufgelegt.','„Unglaublich!“ – aufgelegt.','Kunde hat entnervt aufgelegt.','„Dann eben nicht!“ – aufgelegt.','„Ich schreib eine Ein-Stern-Bewertung!“ – aufgelegt.'];
+const RANK=[[0,'Praktikant:in'],[1500,'Hotline-Neuling'],[4000,'Telefon-Profi'],[8000,'Vermittlungs-Ass'],[14000,'Hotline-Held:in'],[22000,'Schichtleitung'],[32000,'Callcenter-Legende']];
 
 const $=i=>document.getElementById(i);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -185,50 +220,67 @@ const jacks=[...document.querySelectorAll('.jack')];
 
 const SK=['#f6cfa8','#e0ad80','#b87a4f','#7a4b2c','#ffe0c4'],HR=['#2b1b10','#5a3a1a','#d19a3a','#9a9a9a','#d9572b','#1b1b1b','#7a4fc9'];
 const MOUTH=['M24 42q8 7 16 0','M25 44h14','M24 47q8-8 16 0'];
-function face(){
- const sk=pick(SK),hr=pick(HR),h=Math.floor(Math.random()*4);
- const hair=[`<path d="M12 32a20 20 0 0 1 40 0c-6-9-14-11-20-11s-14 2-20 11z" fill="${hr}"/>`,`<path d="M12 32a20 20 0 0 1 40 0c-6-9-14-11-20-11s-14 2-20 11z" fill="${hr}"/><circle cx="32" cy="11" r="7" fill="${hr}"/>`,`<path d="M18 22q14-10 28 0" stroke="${hr}" stroke-width="4" fill="none"/>`,`<path d="M11 50V32a21 21 0 0 1 42 0v18h-6V30c-6-7-24-7-30 0v20z" fill="${hr}"/>`][h];
- return `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="35" r="20" fill="${sk}"/>${hair}<circle cx="25" cy="33" r="2.4" fill="#222"/><circle cx="39" cy="33" r="2.4" fill="#222"/><path class="brow" d="M21 27l7 3M43 27l-7 3" stroke="#222" stroke-width="2.4" stroke-linecap="round" opacity="0"/><path class="m" d="${MOUTH[0]}" stroke="#222" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M7 24c-5 8-5 18 0 26" stroke="#1d2b2b" stroke-width="7" stroke-linecap="round" fill="none"/></svg>`;
+function face(boss){
+ const sk=pick(SK),hr=boss?'#3a3a3a':pick(HR),h=boss?2:Math.floor(Math.random()*5);
+ const hair=[`<path d="M12 32a20 20 0 0 1 40 0c-6-9-14-11-20-11s-14 2-20 11z" fill="${hr}"/>`,`<path d="M12 32a20 20 0 0 1 40 0c-6-9-14-11-20-11s-14 2-20 11z" fill="${hr}"/><circle cx="32" cy="11" r="7" fill="${hr}"/>`,`<path d="M18 22q14-10 28 0" stroke="${hr}" stroke-width="4" fill="none"/>`,`<path d="M11 50V32a21 21 0 0 1 42 0v18h-6V30c-6-7-24-7-30 0v20z" fill="${hr}"/>`,`<path d="M13 30q-2-16 19-17 21 1 19 17-4-6-8-5-3-6-11-5-8-1-11 5-4-1-8 5z" fill="${hr}"/>`][h];
+ const extra=boss?`<path d="M20 22l4-10 8 7 8-7 4 10z" fill="#ffd23f" stroke="#a87b00" stroke-width="1.5"/><rect x="21" y="29" width="9" height="7" rx="2" fill="none" stroke="#222" stroke-width="2"/><rect x="34" y="29" width="9" height="7" rx="2" fill="none" stroke="#222" stroke-width="2"/><path d="M30 32h4" stroke="#222" stroke-width="2"/>`:'';
+ return `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="35" r="20" fill="${sk}"/>${hair}<circle cx="25" cy="33" r="2.4" fill="#222"/><circle cx="39" cy="33" r="2.4" fill="#222"/>${extra}<path class="brow" d="M21 27l7 3M43 27l-7 3" stroke="#222" stroke-width="2.4" stroke-linecap="round" opacity="0"/><path class="m" d="${MOUTH[0]}" stroke="#222" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M7 24c-5 8-5 18 0 26" stroke="#1d2b2b" stroke-width="7" stroke-linecap="round" fill="none"/></svg>`;
 }
 
 function tone(f,d,type,v,delay){
  if(muted||!ac)return;
  try{const t=ac.currentTime+(delay||0),o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(v||.07,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}
 }
-const sfx={ring:()=>{tone(1150,.07,'triangle',.04);tone(1300,.07,'triangle',.04,.09)},ok:()=>{tone(660,.1);tone(990,.16,'sine',.07,.08)},bad:()=>tone(130,.3,'square',.05),lvl:()=>[523,659,784,1046].forEach((f,i)=>tone(f,.15,'triangle',.06,i*.1))};
+const sfx={
+ ring:()=>{tone(1150,.07,'triangle',.04);tone(1300,.07,'triangle',.04,.09)},
+ boss:()=>[0,.12,.24].forEach(t=>tone(1500,.09,'square',.035,t)),
+ ok:()=>{tone(660,.1);tone(990,.16,'sine',.07,.08)},
+ bad:()=>tone(130,.3,'square',.05),
+ lvl:()=>[523,659,784,1046].forEach((f,i)=>tone(f,.15,'triangle',.06,i*.1)),
+ cof:()=>[300,250,200].forEach((f,i)=>tone(f,.25,'sine',.06,i*.15)),
+ alarm:()=>[0,.25,.5].forEach(t=>{tone(880,.18,'sawtooth',.04,t);tone(660,.18,'sawtooth',.04,t+.12)})
+};
 
-const gap=()=>Math.max(.8,3.3-(S.level-1)*.3);
-const patience=()=>Math.max(6.5,17-(S.level-1)*1.15);
+const gap=()=>Math.max(.75,3.3-(S.level-1)*.3);
+const patience=()=>Math.max(6,17-(S.level-1)*1.15);
 const mult=()=>Math.min(5,1+Math.floor(S.combo/3));
 
 function newGame(){
- S={score:0,lives:5,handled:0,combo:0,level:1,calls:[],next:.6,sel:null,run:true,paused:false,id:0};
+ S={score:0,lives:5,handled:0,combo:0,bestCombo:0,level:1,calls:[],next:.6,sel:null,run:true,paused:false,id:0,coffee:0,slow:0,ev:null,evNext:40,bosses:0,callbacks:0,funny:''};
  recent=[];
  $('calls').innerHTML='';
  ['start','end','pause'].forEach(i=>$(i).hidden=true);
+ document.body.classList.remove('slow');
  say('Die Leitungen sind offen. Viel Glück!','');
  hud();
 }
 
-function spawn(){
- const maxT=S.level>=6?3:S.level>=3?2:1;
- const t=Math.random()<.55?maxT:1+Math.floor(Math.random()*maxT);
- let pool=C.filter(c=>c[0]===t&&!recent.includes(c[2]));
- if(!pool.length)pool=C.filter(c=>c[0]<=maxT);
- const c=pick(pool);recent.push(c[2]);if(recent.length>14)recent.shift();
- const max=patience()*(.9+Math.random()*.25);
- const call={id:++S.id,d:c[1],text:c[2],name:pick(NAMES.filter(n=>!S.calls.some(x=>x.name===n))),left:max,max,mood:0};
+function addCall(o){
+ const max=o.max||patience()*(.9+Math.random()*.25)*(o.boss?.75:1);
+ const call={id:++S.id,d:o.d,text:o.text,name:o.name||pick(NAMES.filter(n=>!S.calls.some(x=>x.name===n))),left:max,max,mood:0,boss:!!o.boss,again:!!o.again,tier:o.tier||1};
  const el=document.createElement('button');
- el.className='call';el.type='button';
- el.innerHTML=face()+`<div><div class="who"></div><div class="what"></div></div><span class="bar"></span>`;
- el.querySelector('.who').textContent=call.name;
+ el.className='call'+(call.boss?' boss':'')+(call.again?' again':'');el.type='button';
+ const tag=call.boss?'<span class="tag">Chef · ×3</span>':call.again?'<span class="tag red">ruft wieder an</span>':S.ev&&o.ev?`<span class="tag ev">${esc(S.ev.t)}</span>`:'';
+ el.innerHTML=face(call.boss)+`<div><div class="who"><span></span>${tag}</div><div class="what"></div></div><span class="bar"></span>`;
+ el.querySelector('.who span').textContent=call.name;
  el.querySelector('.what').textContent='„'+call.text+'“';
  el.onclick=()=>{S.sel=call.id;target()};
  call.el=el;call.bar=el.querySelector('.bar');call.m=el.querySelector('.m');call.brow=el.querySelector('.brow');
  const em=$('calls').querySelector('.empty');if(em)em.remove();
  $('calls').appendChild(el);
  S.calls.push(call);
- sfx.ring();hud();
+ call.boss?sfx.boss():sfx.ring();hud();
+}
+
+function spawn(){
+ if(S.ev&&Math.random()<.7){const e=S.ev;addCall({d:e.d,text:pick(e.calls),ev:1});return}
+ if(S.level>=2&&Math.random()<.07&&!S.calls.some(c=>c.boss)){const b=pick(BOSS);addCall({d:b[0],text:b[1],name:'Der Chef',boss:1});return}
+ const maxT=S.level>=6?3:S.level>=3?2:1;
+ const t=Math.random()<.55?maxT:1+Math.floor(Math.random()*maxT);
+ let pool=C.filter(c=>c[0]===t&&!recent.includes(c[2]));
+ if(!pool.length)pool=C.filter(c=>c[0]<=maxT);
+ const c=pick(pool);recent.push(c[2]);if(recent.length>20)recent.shift();
+ addCall({d:c[1],text:c[2],tier:c[0]});
 }
 
 function target(){
@@ -242,9 +294,17 @@ function remove(c,cls){
  S.calls=S.calls.filter(x=>x!==c);
  if(S.sel===c.id)S.sel=null;
  c.el.classList.remove('sel','crit');c.el.classList.add(cls);
- setTimeout(()=>{c.el.remove();if(!$('calls').children.length&&S)$('calls').innerHTML='<p class="empty">Kurz Ruhe. Genieß es.</p>'},420);
+ setTimeout(()=>{c.el.remove();if(!$('calls').children.length&&S&&S.run)$('calls').innerHTML='<p class="empty">Kurz Ruhe. Genieß es.</p>'},420);
  target();hud();
 }
+
+function float(el,txt,cls){
+ const r=el.getBoundingClientRect(),f=document.createElement('div');
+ f.className='fl '+(cls||'');f.textContent=txt;
+ f.style.left=(r.left+r.width*.6)+'px';f.style.top=(r.top+r.height*.3)+'px';
+ document.body.appendChild(f);setTimeout(()=>f.remove(),900);
+}
+function shake(){document.body.classList.remove('shake');void document.body.offsetWidth;document.body.classList.add('shake')}
 
 function route(d){
  if(!S||!S.run||S.paused)return;
@@ -252,26 +312,36 @@ function route(d){
  const c=target();
  if(!c){say('Gerade ist niemand in der Leitung.','');return}
  if(c.d===d){
-  S.combo++;S.handled++;
-  const pts=Math.round((100+50*c.left/c.max)*mult());
+  S.combo++;S.handled++;S.bestCombo=Math.max(S.bestCombo,S.combo);
+  const pts=Math.round((100+60*c.left/c.max)*mult()*(c.boss?3:1));
   S.score+=pts;
-  say(`<b>${esc(c.name)}:</b> ${esc(pick(THX))} <span>+${pts}</span>`,'good');
+  if(c.boss)S.bosses++;
+  if(c.tier===3&&!S.funny)S.funny=c.text;
+  say(`<b>${esc(c.name)}:</b> ${esc(c.boss?pick(BOSSTHX):pick(THX))}`,'good');
+  float(c.el,'+'+pts,c.boss?'gold':'');
   sfx.ok();remove(c,'ok');
+  if(S.handled%8===0&&S.coffee<3){S.coffee++;pop('Kaffee verdient!<br><small>Leertaste oder Kaffee-Knopf: Zeit verlangsamen</small>')}
+  if(S.combo>0&&S.combo%12===0&&S.lives<5){S.lives++;pop('Lob vom Chef!<br><small>+1 Nerv zurück</small>')}
   const lv=1+Math.floor(S.handled/7);
   if(lv>S.level){S.level=lv;levelUp()}
  }else{
-  S.combo=0;S.lives--;
+  S.combo=0;S.lives-=c.boss?2:1;
   j.classList.add('badf');setTimeout(()=>j.classList.remove('badf'),400);
-  say(`<b>${esc(c.name)}:</b> ${esc(WRONG[d])} Richtig wäre: ${D[c.d].n}.`,'err');
-  sfx.bad();remove(c,'bad');
+  say(`<b>${esc(c.name)}:</b> ${esc(c.boss?'Falsch?! Zu MIR?! Das gibt ein Gespräch.':WRONG[d])} Richtig wäre: ${D[c.d].n}.`,'err');
+  sfx.bad();shake();remove(c,'bad');
+  if(!c.boss&&!c.again&&Math.random()<.5){const o={d:c.d,text:c.text,name:c.name,again:1,tier:c.tier,max:patience()*.6};setTimeout(()=>{if(S.run){S.callbacks++;addCall(o)}},2200)}
  }
  hud();check();
 }
 
+function useCoffee(){
+ if(!S||!S.run||S.paused||S.coffee<1||S.slow>0)return;
+ S.coffee--;S.slow=7;document.body.classList.add('slow');sfx.cof();pop('Kaffeepause!<br><small>Alles läuft langsamer</small>');hud();
+}
+
 function levelUp(){
  sfx.lvl();
- const msg=S.level===3?'Level 3<br><small>Die Kunden werden seltsam …</small>':S.level===6?'Level 6<br><small>Jetzt wird’s richtig absurd</small>':'Level '+S.level+'<br><small>Es klingelt schneller!</small>';
- pop(msg);
+ pop(S.level===3?'Level 3<br><small>Die Kunden werden seltsam …</small>':S.level===4?'Level 4<br><small>Achtung: Störungen möglich</small>':S.level===6?'Level 6<br><small>Jetzt wird’s richtig absurd</small>':'Level '+S.level+'<br><small>Es klingelt schneller!</small>');
 }
 function pop(h){const p=$('pop');p.innerHTML=h;p.classList.remove('show');void p.offsetWidth;p.classList.add('show')}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -279,13 +349,17 @@ function say(h,cls){const s=$('say');s.innerHTML=h;s.className=cls}
 
 function check(){
  if(S.lives>0)return;
- S.run=false;
+ S.lives=0;S.run=false;S.ev=null;document.body.classList.remove('slow');$('evb').hidden=true;
  S.calls.forEach(c=>c.el.classList.add('gone'));
- if(S.score>best){best=S.score;store('cc-best',best)}
+ const rec=S.score>best;
+ if(rec){best=S.score;store('cc-best',best)}
  const r=RANK.filter(x=>S.score>=x[0]).pop()[1];
  $('fs').textContent=S.score.toLocaleString('de-AT');
  $('rk').textContent=r;
- $('fd').textContent=`${S.handled} Anrufe richtig verbunden · Level ${S.level} · Rekord: ${best.toLocaleString('de-AT')}`;
+ $('nr').hidden=!rec;
+ $('fstats').innerHTML=[['Richtig verbunden',S.handled],['Level',S.level],['Beste Combo',S.bestCombo],['Chef-Anrufe',S.bosses],['Rekord',best.toLocaleString('de-AT')]].map(x=>`<div><b>${x[1]}</b><small>${x[0]}</small></div>`).join('');
+ $('fq').textContent=S.funny?'Schrägster Anruf heute: „'+S.funny+'“':'';
+ hud();
  setTimeout(()=>{$('end').hidden=false;$('again').focus()},600);
 }
 
@@ -294,26 +368,36 @@ function hud(){
  $('sc').textContent=S.score.toLocaleString('de-AT');
  $('lv').textContent=S.level;
  $('cb').textContent='×'+mult();
+ $('cb').parentElement.classList.toggle('hot',mult()>1);
  $('lives').innerHTML=Array.from({length:5},(_,i)=>`<i class="${i<S.lives?'':'off'}"></i>`).join('');
  $('qn').textContent=S.calls.length+(S.calls.length===1?' Anruf':' Anrufe');
+ $('cof').querySelector('b').textContent=S.coffee;
+ $('cof').disabled=S.coffee<1||S.slow>0;
 }
 
 function step(dt){
- S.next-=dt;
- if(S.next<=0||(!S.calls.length&&S.next>.8)){spawn();S.next=gap()*(.7+Math.random()*.6)}
+ const k=S.slow>0?.4:1;
+ if(S.slow>0){S.slow-=dt;if(S.slow<=0){document.body.classList.remove('slow');hud()}}
+ if(S.level>=4){
+  if(S.ev){S.ev.left-=dt;if(S.ev.left<=0){S.ev=null;$('evb').hidden=true;S.evNext=35+Math.random()*25;say('Die Lage beruhigt sich wieder.','')}}
+  else{S.evNext-=dt;if(S.evNext<=0){const e=pick(EVENTS);S.ev={...e,left:11};$('evb').hidden=false;$('evb').innerHTML=`<b>${esc(e.t)}</b> ${esc(e.s)}`;sfx.alarm();pop(esc(e.t)+'<br><small>'+esc(e.s)+'</small>');S.next=.3}}
+ }
+ S.next-=dt*k;
+ if(S.next<=0||(!S.calls.length&&S.next>.8)){spawn();S.next=gap()*(.7+Math.random()*.6)*(S.ev?.55:1)}
  for(const c of [...S.calls]){
-  c.left-=dt;
+  c.left-=dt*k;
   const f=Math.max(0,c.left/c.max);
   c.bar.style.width=(f*100)+'%';
   const mood=f>.55?0:f>.25?1:2;
   if(mood!==c.mood){c.mood=mood;c.m.setAttribute('d',MOUTH[mood]);c.brow.setAttribute('opacity',mood===2?1:0);c.el.classList.toggle('warn',mood===1);c.el.classList.toggle('crit',mood===2)}
   if(c.left<=0){
-   S.lives--;S.combo=0;
-   say(`<b>${esc(c.name)}:</b> ${esc(pick(QUIT))}`,'err');
-   sfx.bad();remove(c,'gone');check();
+   S.lives-=c.boss?2:1;S.combo=0;
+   say(`<b>${esc(c.name)}:</b> ${esc(c.boss?'„Mich lässt man nicht warten!“ – aufgelegt.':pick(QUIT))}`,'err');
+   sfx.bad();shake();remove(c,'gone');check();
    if(!S.run)return;
   }
  }
+ target();
 }
 
 function loop(now){
@@ -331,9 +415,11 @@ $('go').onclick=()=>{audio();newGame()};
 $('again').onclick=()=>{audio();newGame()};
 $('resume').onclick=()=>setPause(false);
 $('pz').onclick=()=>setPause(!(S&&S.paused));
+$('cof').onclick=useCoffee;
 $('snd').onclick=()=>{muted=!muted;store('cc-mute',muted?'1':'0');sndLabel();audio()};
 document.addEventListener('keydown',e=>{
  if(e.key>='1'&&e.key<='5'){route(+e.key-1);e.preventDefault()}
+ else if(e.key===' '&&S&&S.run){useCoffee();e.preventDefault()}
  else if(e.key==='p'||e.key==='P'||e.key==='Escape')setPause(!(S&&S.paused));
  else if((e.key==='ArrowDown'||e.key==='ArrowUp')&&S&&S.calls.length){
   const t=target(),i=S.calls.indexOf(t),n=S.calls[(i+(e.key==='ArrowDown'?1:-1)+S.calls.length)%S.calls.length];
