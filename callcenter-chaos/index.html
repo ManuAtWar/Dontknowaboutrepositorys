@@ -115,6 +115,29 @@ body.slow .queue,body.slow .desk{border-color:#a8703a;background:#3a2a1c}
 .fstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px;margin:14px 0}
 .fstats div{background:var(--deep);border-radius:12px;padding:8px;display:flex;flex-direction:column}
 .fstats b{font:400 22px Bungee,sans-serif}.fstats small{color:var(--mute);font-size:13px}
+#office{flex:none;height:clamp(96px,min(23vh,18.33vw),260px);border-bottom:3px solid var(--line);overflow:hidden;background:#cfe0d8}
+#office svg{width:100%;height:100%;display:block}
+#office .tf{transform-box:fill-box;transform-origin:50% 100%;transition:transform .6s,filter .6s}
+#boss{opacity:0;transform:translateX(30px);transition:.5s}
+#office.boss #boss{opacity:1;transform:none}
+#office.boss #boss{animation:tap 1s infinite}
+@keyframes tap{50%{transform:translateY(-2px)}}
+#hand.ring{animation:rng .1s 6}
+@keyframes rng{25%{transform:translateY(-4px) rotate(-6deg)}75%{transform:translateY(-4px) rotate(6deg)}}
+#arm{transform-origin:0 0}
+#arm.type{animation:typ .12s 3}
+@keyframes typ{50%{transform:translateY(3px)}}
+#office.panic #head{animation:pan .5s infinite}
+@keyframes pan{25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
+#office.slow #mug{transform:translate(-190px,-44px) rotate(-25deg)}
+#office.slow #steam{opacity:1}
+#office.ev #dim{animation:flk 1.2s infinite}
+#office.ev #scrbg{fill:#3a0d0d}
+@keyframes flk{0%,40%,100%{opacity:0}45%{opacity:.5}50%{opacity:.1}55%{opacity:.55}60%{opacity:0}}
+#office.night #dim{opacity:.18}
+#bub{transition:opacity .2s}
+#lamp{transition:fill .2s}
+@media(max-width:760px){#office{height:92px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -129,6 +152,94 @@ body.slow .queue,body.slow .desk{border-color:#a8703a;background:#3a2a1c}
  </div>
  <div class="btns"><button class="icon cof" id="cof" aria-label="Kaffee benutzen" title="Kaffee: Zeit verlangsamen (Leertaste)" disabled><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z" fill="currentColor"/><path d="M16 10h2a2.5 2.5 0 0 1 0 5h-2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M8 3c-1 1.5 1 2.5 0 4M12 3c-1 1.5 1 2.5 0 4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><b>0</b></button><button class="icon" id="snd" aria-label="Ton an oder aus">Ton</button><button class="icon" id="pz" aria-label="Pause">II</button></div>
 </header>
+<section id="office" aria-label="Dein Büro von der Seite">
+<svg viewBox="0 0 1200 220" preserveAspectRatio="xMidYMin slice">
+ <defs><clipPath id="win"><rect x="300" y="24" width="230" height="104" rx="4"/></clipPath></defs>
+ <rect width="1200" height="220" fill="#cfe0d8"/>
+ <rect y="150" width="1200" height="26" fill="#b9cec5"/>
+ <rect y="176" width="1200" height="44" fill="#6b4f3a"/>
+ <path d="M0 176h1200" stroke="#4a3527" stroke-width="3"/>
+ <g clip-path="url(#win)">
+  <rect id="sky" x="300" y="24" width="230" height="104" fill="#bfe6ff"/>
+  <g id="stars" opacity="0" fill="#fff"><circle cx="330" cy="40" r="1.6"/><circle cx="390" cy="34" r="1.2"/><circle cx="430" cy="50" r="1.5"/><circle cx="505" cy="38" r="1.3"/><circle cx="360" cy="60" r="1"/></g>
+  <circle id="sun" cx="335" cy="48" r="12" fill="#ffd23f"/>
+  <g fill="#7d97a3" id="city">
+   <rect x="300" y="96" width="40" height="32"/><path d="M352 128V82l8-30 8 30v46z"/><rect x="372" y="90" width="34" height="38"/><rect x="408" y="104" width="26" height="24"/><rect x="496" y="98" width="34" height="30"/>
+  </g>
+  <g fill="none" stroke="#7d97a3" stroke-width="3"><circle cx="462" cy="92" r="26"/><path d="M462 66v52M436 92h52M444 74l36 36M480 74l-36 36"/><path d="M462 118l-12 12M462 118l12 12"/></g>
+ </g>
+ <rect x="300" y="24" width="230" height="104" rx="4" fill="none" stroke="#f4f1e6" stroke-width="7"/>
+ <path d="M415 24v104M300 76h230" stroke="#f4f1e6" stroke-width="4"/>
+ <rect x="292" y="128" width="246" height="7" rx="2" fill="#e8e3d3"/>
+ <g transform="translate(610 44)"><circle r="19" fill="#f4f1e6" stroke="#13292a" stroke-width="3"/><path id="hh" d="M0 0V-9" stroke="#13292a" stroke-width="3" stroke-linecap="round"/><path id="mh" d="M0 0V-14" stroke="#ff4d3d" stroke-width="2" stroke-linecap="round"/></g>
+ <rect x="660" y="30" width="70" height="46" fill="#f4f1e6" stroke="#9fb7ae" stroke-width="2"/>
+ <path d="M668 66l12-14 10 8 14-20 18 26" fill="none" stroke="#4be08a" stroke-width="3"/>
+ <text x="668" y="42" font-size="9" font-family="Nunito" font-weight="800" fill="#13292a">KPI</text>
+ <rect x="900" y="38" width="82" height="138" fill="#8c6a4f" stroke="#5a4230" stroke-width="4"/>
+ <circle cx="970" cy="110" r="4" fill="#ffd23f"/>
+ <g id="boss" class="tf">
+  <rect x="922" y="100" width="40" height="66" rx="8" fill="#2d2d3a"/>
+  <path d="M942 102l-5 8 5 30 5-30z" fill="#ff4d3d"/>
+  <rect x="926" y="164" width="14" height="10" fill="#1b1b1b"/><rect x="945" y="164" width="14" height="10" fill="#1b1b1b"/>
+  <circle cx="942" cy="80" r="17" fill="#f6cfa8"/>
+  <path d="M926 76q16-22 32 0" fill="#3a3a3a"/>
+  <rect x="929" y="78" width="11" height="8" rx="2" fill="none" stroke="#222" stroke-width="2"/><rect x="944" y="78" width="11" height="8" rx="2" fill="none" stroke="#222" stroke-width="2"/>
+  <path d="M935 92q7-4 14 0" stroke="#222" stroke-width="2" fill="none"/>
+  <rect x="860" y="52" width="58" height="24" rx="10" fill="#fff"/><path d="M906 76l8 8-2-10z" fill="#fff"/><text x="868" y="69" font-size="13" font-family="Nunito" font-weight="800" fill="#13292a">Na?!</text>
+ </g>
+ <g id="plant" class="tf">
+  <path d="M250 176l-6-36h36l-6 36z" fill="#d9572b"/>
+  <g fill="#3fae6a"><path d="M262 140c-20-10-26-40-10-52 6 20 12 34 10 52z"/><path d="M262 140c18-12 30-34 20-56-10 18-18 34-20 56z"/><path d="M262 140c-4-24 2-50 4-62 8 16 6 40-4 62z"/><path d="M262 140c-26-2-40-20-40-30 18 4 32 14 40 30z"/></g>
+ </g>
+ <rect x="520" y="118" width="320" height="10" rx="3" fill="#e8e3d3"/>
+ <rect x="530" y="128" width="8" height="48" fill="#9a958a"/><rect x="822" y="128" width="8" height="48" fill="#9a958a"/>
+ <rect x="740" y="128" width="80" height="42" fill="#d8d2c1"/><path d="M748 148h64" stroke="#9a958a" stroke-width="2"/>
+ <rect id="pap" x="790" y="106" width="32" height="12" fill="#fff" stroke="#c8c1ad"/>
+ <rect x="526" y="113" width="52" height="5" rx="2" fill="#2b3a3a"/>
+ <g id="phone">
+  <path d="M600 118l6-16h40l6 16z" fill="#2b3a3a"/>
+  <circle id="lamp" cx="640" cy="110" r="3.5" fill="#444"/>
+  <g id="hand" class="tf"><path d="M598 100q2-8 10-8h36q8 0 10 8l-8 4h-40z" fill="#13292a"/></g>
+  <path d="M600 112q-16 4-20 6" stroke="#13292a" stroke-width="2" fill="none"/>
+ </g>
+ <g id="mug" class="tf">
+  <rect x="664" y="100" width="16" height="18" rx="3" fill="#ff4d3d"/>
+  <path d="M680 104h4a4 4 0 0 1 0 9h-4" stroke="#ff4d3d" stroke-width="3" fill="none"/>
+  <g id="steam" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity="0"><path d="M668 96c-3-4 3-6 0-10"/><path d="M675 96c-3-4 3-6 0-10"/></g>
+ </g>
+ <rect x="742" y="96" width="16" height="22" fill="#3a4a4a"/><rect x="728" y="114" width="44" height="5" rx="2" fill="#3a4a4a"/>
+ <path d="M700 34l94-6v70l-94 4z" fill="#13292a"/>
+ <path id="scrbg" d="M705 39l84-5v60l-84 4z" fill="#124445"/>
+ <text id="scr" x="714" y="62" font-size="12" font-family="Nunito" font-weight="800" fill="#4be08a">0 Anrufe</text>
+ <text id="scr2" x="714" y="80" font-size="10" font-family="Nunito" fill="#a7cbc6">Level 1</text>
+ <rect x="398" y="78" width="9" height="58" rx="4" fill="#2b3a3a"/>
+ <rect x="398" y="128" width="76" height="9" rx="4" fill="#2b3a3a"/>
+ <path d="M436 137v28M412 172h48" stroke="#2b3a3a" stroke-width="6" stroke-linecap="round"/>
+ <g id="agent">
+  <path d="M440 132h70l10 2v8h-80z" fill="#22405a"/>
+  <path d="M506 134l8 40" stroke="#22405a" stroke-width="12" stroke-linecap="round"/>
+  <path d="M506 176h22" stroke="#13292a" stroke-width="8" stroke-linecap="round"/>
+  <path d="M424 132l8-48q4-6 12-6h18q8 0 10 8l6 46z" fill="#ff4d3d"/>
+  <g id="arm" class="tf"><path d="M462 90q10 18 18 24 30 0 50-2" stroke="#ff4d3d" stroke-width="11" fill="none" stroke-linecap="round"/><circle cx="532" cy="112" r="5.5" fill="#e0ad80"/></g>
+  <g id="head" class="tf">
+   <rect x="450" y="68" width="12" height="12" fill="#e0ad80"/>
+   <circle cx="458" cy="56" r="18" fill="#e0ad80"/>
+   <path d="M438 54q0-22 22-22 16 0 18 12-12-2-20 2-6 2-8 12-6-4-12-4z" fill="#2b1b10"/>
+   <path d="M475 56l5 4-5 2" fill="#d19a6e"/>
+   <circle cx="468" cy="52" r="2.4" fill="#222"/>
+   <path id="brow" d="M464 46l8 1" stroke="#222" stroke-width="2.2" stroke-linecap="round"/>
+   <path id="mo" d="M466 66q5 4 9 0" stroke="#222" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+   <circle id="blush" cx="465" cy="61" r="4" fill="#ff4d3d" opacity="0"/>
+   <path d="M444 54q-2-26 18-26" stroke="#13292a" stroke-width="4" fill="none"/>
+   <circle cx="447" cy="57" r="6.5" fill="#13292a"/>
+   <path d="M450 62q8 12 26 8" stroke="#13292a" stroke-width="2.5" fill="none"/><circle cx="476" cy="70" r="2.8" fill="#13292a"/>
+   <g id="sweat" fill="#7cc7ff" opacity="0"><path d="M478 40q3 5 0 7-3-2 0-7z"/><path d="M440 44q3 5 0 7-3-2 0-7z"/></g>
+  </g>
+ </g>
+ <g id="bub" opacity="0"><rect x="476" y="4" width="150" height="26" rx="12" fill="#fff" stroke="#13292a" stroke-width="2"/><path d="M490 30l-6 10 14-10" fill="#fff" stroke="#13292a" stroke-width="2"/><path d="M489 28h11" stroke="#fff" stroke-width="3"/><text id="bubt" x="551" y="22" text-anchor="middle" font-size="14" font-family="Nunito" font-weight="800" fill="#13292a"></text></g>
+ <rect id="dim" width="1200" height="220" fill="#06121a" opacity="0" pointer-events="none"/>
+</svg>
+</section>
 <main>
  <section class="queue"><h2>Warteschlange <span id="qn">0 Anrufe</span></h2><div id="evb" hidden></div><div id="calls"><p class="empty">Noch ist es ruhig…</p></div></section>
  <section class="desk"><h2>Vermittlung <span>Tasten 1–5</span></h2><div id="depts"></div><p id="say">Der gelb markierte Anruf wird verbunden. Tipp einen anderen Anruf an, um ihn zuerst zu nehmen.</p></section>
@@ -213,6 +324,7 @@ const RANK=[[0,'Praktikant:in'],[1500,'Hotline-Neuling'],[4000,'Telefon-Profi'],
 const $=i=>document.getElementById(i);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+
 let best=+(store('cc-best')||0),muted=store('cc-mute')==='1',S=null,last=0,ac=null,recent=[];
 
 $('depts').innerHTML=D.map((d,i)=>`<button class="jack" data-d="${i}" style="--c:${d.c}"><span class="sock"><i></i></span><b>${d.n}<kbd>${i+1}</kbd></b><small>${d.s}</small></button>`).join('');
@@ -245,8 +357,45 @@ const gap=()=>Math.max(.75,3.3-(S.level-1)*.3);
 const patience=()=>Math.max(6,17-(S.level-1)*1.15);
 const mult=()=>Math.min(5,1+Math.floor(S.combo/3));
 
+const OF={sky:$('sky'),stars:$('stars'),sun:$('sun'),hh:$('hh'),mh:$('mh'),lamp:$('lamp'),hand:$('hand'),mo:$('mo'),brow:$('brow'),blush:$('blush'),sweat:$('sweat'),scr:$('scr'),scr2:$('scr2'),scrbg:$('scrbg'),pap:$('pap'),plant:$('plant'),bub:$('bub'),bubt:$('bubt'),arm:$('arm'),office:$('office')};
+const SKY=[['#bfe6ff',0,1],['#7cc7ff',0,1],['#ffb37a',0,.7],['#2a2f66',.6,0],['#141a3d',1,0]];
+let bubT=0,lastMood=-1;
+function office(){
+ if(!S)return;
+ const q=S.calls.length;
+ OF.scr.textContent=S.ev?'STÖRUNG!':q+(q===1?' Anruf':' Anrufe');
+ OF.scr.setAttribute('fill',S.ev?'#ff4d3d':q>=5?'#ffb02e':'#4be08a');
+ OF.scr2.textContent='Level '+S.level+' · ×'+mult();
+ const sk=SKY[Math.min(SKY.length-1,Math.floor((S.level-1)/2))];
+ OF.sky.setAttribute('fill',sk[0]);OF.stars.setAttribute('opacity',sk[1]);OF.sun.setAttribute('opacity',sk[2]);
+ OF.office.classList.toggle('night',S.level>=7);
+ OF.pap.setAttribute('height',Math.min(60,4+S.handled*1.2));OF.pap.setAttribute('y',118-Math.min(60,4+S.handled*1.2));
+ OF.plant.style.transform=`scaleY(${.55+.09*S.lives}) rotate(${(5-S.lives)*-4}deg)`;
+ OF.plant.style.filter=S.lives<=2?'saturate(.35) sepia(.4)':'';
+ OF.office.classList.toggle('boss',S.run&&S.calls.some(c=>c.boss));
+ OF.office.classList.toggle('slow',S.slow>0);
+ OF.office.classList.toggle('ev',!!S.ev);
+ OF.lamp.setAttribute('fill',q?'#ff4d3d':'#444');
+ const mood=!S.run||S.lives<=1||q>=6?2:q>=3||S.lives<=2?1:0;
+ if(mood!==lastMood){lastMood=mood;
+  OF.mo.setAttribute('d',['M466 66q5 4 9 0','M466 67h9','M466 69q5-5 9 0'][mood]);
+  OF.brow.setAttribute('d',mood===2?'M464 44l8 4':'M464 46l8 1');
+  OF.sweat.setAttribute('opacity',mood===2?1:mood===1?.5:0);
+  OF.blush.setAttribute('opacity',mood===2?.35:0);
+  OF.office.classList.toggle('panic',mood===2&&S.run);
+ }
+}
+function clockTick(){
+ const m=480+S.time*2,h=(m/60)%12;
+ OF.hh.setAttribute('transform',`rotate(${h*30})`);OF.mh.setAttribute('transform',`rotate(${(m%60)*6})`);
+ if(bubT>0&&(bubT-=1/60)<=0)OF.bub.setAttribute('opacity',0);
+}
+function bubble(t){OF.bubt.textContent=t;OF.bub.setAttribute('opacity',1);bubT=1.3}
+function ring(){OF.hand.classList.remove('ring');void OF.hand.getBBox();OF.hand.classList.add('ring')}
+function type(){OF.arm.classList.remove('type');void OF.arm.getBBox();OF.arm.classList.add('type')}
+
 function newGame(){
- S={score:0,lives:5,handled:0,combo:0,bestCombo:0,level:1,calls:[],next:.6,sel:null,run:true,paused:false,id:0,coffee:0,slow:0,ev:null,evNext:40,bosses:0,callbacks:0,funny:''};
+ S={score:0,lives:5,handled:0,combo:0,bestCombo:0,level:1,calls:[],next:.6,sel:null,run:true,paused:false,id:0,coffee:0,slow:0,ev:null,evNext:40,bosses:0,callbacks:0,funny:'',time:0};
  recent=[];
  $('calls').innerHTML='';
  ['start','end','pause'].forEach(i=>$(i).hidden=true);
@@ -269,7 +418,7 @@ function addCall(o){
  const em=$('calls').querySelector('.empty');if(em)em.remove();
  $('calls').appendChild(el);
  S.calls.push(call);
- call.boss?sfx.boss():sfx.ring();hud();
+ call.boss?sfx.boss():sfx.ring();ring();hud();
 }
 
 function spawn(){
@@ -319,7 +468,7 @@ function route(d){
   if(c.tier===3&&!S.funny)S.funny=c.text;
   say(`<b>${esc(c.name)}:</b> ${esc(c.boss?pick(BOSSTHX):pick(THX))}`,'good');
   float(c.el,'+'+pts,c.boss?'gold':'');
-  sfx.ok();remove(c,'ok');
+  sfx.ok();type();bubble(c.boss?'Sehr gerne, Chef!':pick(['Ich verbinde!','Sehr gerne!','Einen Moment!','Kein Problem!','Erledigt!']));remove(c,'ok');
   if(S.handled%8===0&&S.coffee<3){S.coffee++;pop('Kaffee verdient!<br><small>Leertaste oder Kaffee-Knopf: Zeit verlangsamen</small>')}
   if(S.combo>0&&S.combo%12===0&&S.lives<5){S.lives++;pop('Lob vom Chef!<br><small>+1 Nerv zurück</small>')}
   const lv=1+Math.floor(S.handled/7);
@@ -328,7 +477,7 @@ function route(d){
   S.combo=0;S.lives-=c.boss?2:1;
   j.classList.add('badf');setTimeout(()=>j.classList.remove('badf'),400);
   say(`<b>${esc(c.name)}:</b> ${esc(c.boss?'Falsch?! Zu MIR?! Das gibt ein Gespräch.':WRONG[d])} Richtig wäre: ${D[c.d].n}.`,'err');
-  sfx.bad();shake();remove(c,'bad');
+  sfx.bad();shake();type();bubble(pick(['Ups …','Oh nein!','Hoppla!','Mist!']));remove(c,'bad');
   if(!c.boss&&!c.again&&Math.random()<.5){const o={d:c.d,text:c.text,name:c.name,again:1,tier:c.tier,max:patience()*.6};setTimeout(()=>{if(S.run){S.callbacks++;addCall(o)}},2200)}
  }
  hud();check();
@@ -336,7 +485,7 @@ function route(d){
 
 function useCoffee(){
  if(!S||!S.run||S.paused||S.coffee<1||S.slow>0)return;
- S.coffee--;S.slow=7;document.body.classList.add('slow');sfx.cof();pop('Kaffeepause!<br><small>Alles läuft langsamer</small>');hud();
+ S.coffee--;S.slow=7;bubble('Ahh, Kaffee …');document.body.classList.add('slow');sfx.cof();pop('Kaffeepause!<br><small>Alles läuft langsamer</small>');hud();
 }
 
 function levelUp(){
@@ -370,6 +519,7 @@ function hud(){
  $('cb').textContent='×'+mult();
  $('cb').parentElement.classList.toggle('hot',mult()>1);
  $('lives').innerHTML=Array.from({length:5},(_,i)=>`<i class="${i<S.lives?'':'off'}"></i>`).join('');
+ office();
  $('qn').textContent=S.calls.length+(S.calls.length===1?' Anruf':' Anrufe');
  $('cof').querySelector('b').textContent=S.coffee;
  $('cof').disabled=S.coffee<1||S.slow>0;
@@ -377,10 +527,11 @@ function hud(){
 
 function step(dt){
  const k=S.slow>0?.4:1;
+ S.time+=dt;clockTick();
  if(S.slow>0){S.slow-=dt;if(S.slow<=0){document.body.classList.remove('slow');hud()}}
  if(S.level>=4){
-  if(S.ev){S.ev.left-=dt;if(S.ev.left<=0){S.ev=null;$('evb').hidden=true;S.evNext=35+Math.random()*25;say('Die Lage beruhigt sich wieder.','')}}
-  else{S.evNext-=dt;if(S.evNext<=0){const e=pick(EVENTS);S.ev={...e,left:11};$('evb').hidden=false;$('evb').innerHTML=`<b>${esc(e.t)}</b> ${esc(e.s)}`;sfx.alarm();pop(esc(e.t)+'<br><small>'+esc(e.s)+'</small>');S.next=.3}}
+  if(S.ev){S.ev.left-=dt;if(S.ev.left<=0){S.ev=null;$('evb').hidden=true;hud();S.evNext=35+Math.random()*25;say('Die Lage beruhigt sich wieder.','')}}
+  else{S.evNext-=dt;if(S.evNext<=0){const e=pick(EVENTS);S.ev={...e,left:11};$('evb').hidden=false;$('evb').innerHTML=`<b>${esc(e.t)}</b> ${esc(e.s)}`;sfx.alarm();hud();bubble('Oh nein …');pop(esc(e.t)+'<br><small>'+esc(e.s)+'</small>');S.next=.3}}
  }
  S.next-=dt*k;
  if(S.next<=0||(!S.calls.length&&S.next>.8)){spawn();S.next=gap()*(.7+Math.random()*.6)*(S.ev?.55:1)}
@@ -393,7 +544,7 @@ function step(dt){
   if(c.left<=0){
    S.lives-=c.boss?2:1;S.combo=0;
    say(`<b>${esc(c.name)}:</b> ${esc(c.boss?'„Mich lässt man nicht warten!“ – aufgelegt.':pick(QUIT))}`,'err');
-   sfx.bad();shake();remove(c,'gone');check();
+   sfx.bad();shake();bubble('Hallo? … Hallo?');remove(c,'gone');check();
    if(!S.run)return;
   }
  }
