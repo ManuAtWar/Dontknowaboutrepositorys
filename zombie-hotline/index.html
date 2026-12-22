@@ -113,7 +113,7 @@ h1 span{color:var(--hot)}
 </div>
 <div class="ov" id="win" hidden>
  <div class="card">
-  <p>Gheorg war besiegt. Mit Markus hat niemand gerechnet.</p>
+  <p>Gheorg war besiegt. Dann wollte Markus euch nur kurz drücken.</p>
   <h2>Zer<span>matscht!</span></h2>
   <span class="tag" id="rank"></span>
   <div class="stats" id="wst"></div>
@@ -250,7 +250,7 @@ function parts(x,y,c,n){for(let i=0;i<n;i++)S.parts.push({x,y,vx:(Math.random()-
 
 function hurtP(dir){const p=S.p;p.hp--;p.inv=1.1;p.vy=-380;p.vx=0;p.x+=dir*30;S.flash=.25;S.shake=.25;sfx.hurt();hud();if(p.hp<=0){die();return true}return false}
 function shield(z,vx,x,y){if(z.k!=='a'||Math.sign(vx)!==-z.f)return false;parts(x,y,'#c9a46a',5);tone(850,.05,'square',.03);if(Math.random()<.4)bub(z,pick(ARC),1,'#d9f2c4');return true}
-// Finale: 10 Sekunden falscher Frieden, dann reißt Markus das Dach ab und tritt zu
+// Finale: 10 Sekunden falscher Frieden, dann reißt Markus gut gelaunt das Dach ab und tritt aus Versehen auf Kim
 function startEnd(){
  S.end={t:0,fx:0,open:0,foot:0};S.p.inv=1e9;S.eshots=[];S.puddles=[];S.banner=null;S.walker=null;
  bub(S.p,'Ich kündige, Gheorg! Fristlos!',2.6);sfx.door();
@@ -262,7 +262,7 @@ const FINALE=[
  [8.2,()=>bub(S.p,'Feierabend!',1.6)],
  [10,()=>boom(.5)],[11.1,()=>{boom(.6);bub(S.p,'Was war das?!',1.6)}],[12.1,()=>boom(.8)],
  [12.8,()=>{S.shake=1.6;tone(60,1.6,'sawtooth',.09,0,200);tone(300,1.2,'square',.03,0,60);for(let i=0;i<50;i++)S.parts.push({x:S.cam+Math.random()*vw,y:EDGE-20,vx:(Math.random()-.5)*200,vy:-Math.random()*200,t:1.5+Math.random(),c:pick(['#8c7a6a','#c4bde6','#5a5148']),g:.7})}],
- [15.2,()=>{S.shake=.9;tone(90,1.4,'sawtooth',.1,0,40);tone(140,1.2,'square',.05,.1,50)}],
+ [15.2,()=>{S.shake=.5;[131,165,196,262].forEach((f,i)=>tone(f,.5,'sawtooth',.05,i*.14))}],
  [19.5,()=>bub(S.p,'Oh nein. Die Regionalleitung.',1.9)],
  [22.2,()=>{S.end.fx=S.p.x;tone(700,.45,'triangle',.05,0,120)}],
  [22.6,()=>{const p=S.p;p.flat=1;p.dash=0;p.seated=false;S.bubs=[];boom(1);S.flash=.2;parts(p.x,p.y-10,'#ff4d3d',14);parts(p.x,p.y-10,'#ffd23f',10)}],
@@ -633,15 +633,15 @@ function drawMarkus(){
  ctx.fillStyle='#ffe9b0';ctx.beginPath();ctx.arc(S.cam+vw*.85,top+60,20,0,7);ctx.fill();
  ctx.fillStyle='#2a1638';for(let i=0;i<vw/50+1;i++)ctx.fillRect(S.cam+i*50,EDGE-30-(i*53%47),38,120);
  const rise=Math.max(0,Math.min(1,(t-13.2)/1.8));
- ctx.translate(cx,Math.max(-120,top*.5)+118+(1-rise)**2*330+Math.sin(t*2)*3);ctx.scale(1.9,1.9);
- markusBust(t>20.3&&t<22.3?Math.abs(Math.sin(t*9))*8+5:4,Math.max(-5,Math.min(5,(S.p.x-cx)/40)));
+ ctx.translate(cx,Math.max(-120,top*.5)+148+(1-rise)**2*330+Math.sin(t*2)*3);ctx.scale(1.5,1.5);
+ markusBust(t>20.3&&t<22.3||t>23.3&&t<25?Math.abs(Math.sin(t*9))*8+5:4,Math.max(-5,Math.min(5,(S.p.x-cx)/40)));
  ctx.restore();
  // Hände greifen von hinten über die Kante
  if(rise>.6)for(const d of [-1,1]){const x=cx+d*Math.min(290,vw*.42),y=EDGE;ctx.save();ctx.translate(x,y);ctx.scale(2,2);ctx.translate(-x,-y);ctx.fillStyle='#e6b28a';rr(x-28,y-20,56,28,12);ctx.fill();for(let i=0;i<4;i++){ctx.fillStyle='#e6b28a';rr(x-28+i*14,y-6,13,30,6);ctx.fill();ctx.strokeStyle='#b97f58';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle='#f6d6bd';rr(x-25+i*14,y+14,7,7,3);ctx.fill()}ctx.restore()}
  // Dachstück fliegt weg
  if(e.open<1){const r=e.open;ctx.save();ctx.translate(cx,-r*r*900);ctx.rotate(-r*.5);ctx.translate(-cx,0);edgePath();ctx.fillStyle=L.wall;ctx.fill();ctx.strokeStyle='#5a5148';ctx.lineWidth=5;ctx.stroke();ctx.restore()}
  // Sprechblase
- const say=t>20.3&&t<22.3?'ICH BRAUCHE DIE ZAHLEN BIS GESTERN!':'';
+ const say=t>20.3&&t<22.3?'ICH KOMM KURZ REIN, EUCH DRÜCKEN!':t>23.3&&t<25?'HOPPLA!':'';
  if(say){ctx.font='800 15px Nunito';const w=ctx.measureText(say).width+24,x=cx-w/2,y=EDGE-32;ctx.fillStyle='#ffb3d9';ctx.strokeStyle='#13292a';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(cx-9,y+1);ctx.lineTo(cx,y-14);ctx.lineTo(cx+9,y+1);ctx.fill();ctx.stroke();rr(x,y,w,30,10);ctx.fill();ctx.stroke();ctx.fillStyle='#13292a';ctx.fillText(say,x+12,y+20)}
 }
 function markusBust(roar,look){
@@ -651,21 +651,29 @@ function markusBust(roar,look){
  ctx.fillStyle='#ff4fa3';ctx.beginPath();ctx.moveTo(-13,60);ctx.lineTo(13,60);ctx.lineTo(8,78);ctx.lineTo(17,150);ctx.lineTo(0,172);ctx.lineTo(-17,150);ctx.lineTo(-8,78);ctx.fill();ctx.fillStyle='#d92f83';ctx.fillRect(-8,76,16,3);
  ctx.fillStyle='#24242e';for(const d of [-1,1]){ctx.beginPath();ctx.moveTo(d*40,52);ctx.lineTo(d*72,66);ctx.lineTo(d*62,100);ctx.lineTo(d*74,106);ctx.lineTo(0,196);ctx.lineTo(d*34,72);ctx.fill()} // Revers
  ctx.fillStyle='#ff4fa3';ctx.beginPath();ctx.moveTo(88,112);ctx.lineTo(96,98);ctx.lineTo(104,108);ctx.lineTo(112,97);ctx.lineTo(118,112);ctx.fill(); // Einstecktuch
- // Kopf
- ctx.fillStyle='#d9a37c';for(const d of [-1,1]){ctx.beginPath();ctx.ellipse(d*57,-20,9,15,0,0,7);ctx.fill()} // Ohren
- ctx.fillStyle='#e6b28a';ctx.beginPath();ctx.moveTo(-54,-55);ctx.lineTo(-38,-72);ctx.lineTo(38,-72);ctx.lineTo(54,-55);ctx.lineTo(54,0);ctx.quadraticCurveTo(48,36,18,44);ctx.lineTo(-18,44);ctx.quadraticCurveTo(-48,36,-54,0);ctx.fill();
- ctx.fillStyle='#2a1c14';ctx.beginPath();ctx.moveTo(-61,-24);ctx.quadraticCurveTo(-72,-92,-14,-94);ctx.quadraticCurveTo(66,-100,61,-24);ctx.lineTo(53,-28);ctx.quadraticCurveTo(54,-56,34,-60);ctx.quadraticCurveTo(-6,-52,-36,-66);ctx.quadraticCurveTo(-52,-54,-53,-28);ctx.fill(); // Seitenscheitel
- ctx.strokeStyle='#4a3426';ctx.lineWidth=2.5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-34,-67);ctx.quadraticCurveTo(-20,-84,16,-87);ctx.stroke();
+ // Kopf: fröhlich, an den Seiten kahl, in der Mitte eine Löwenmähne
+ // Locke: startet am Scheitel, steigt auf, fällt weich zur Seite
+ const locke=(a,h,b,f,w,c)=>{const wi=Math.sin(S.t*2.2+a*2)*3,x=a*b+wi;ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(a*13,-64);ctx.bezierCurveTo(a*18,-64-h,x*.75,-74-h,x,-64-h+f*Math.abs(a)**1.5);ctx.stroke()};
+ for(let i=0;i<13;i++){const a=(i-6)/6;locke(a,58,47,34,15,i%2?'#8f4a14':'#a4581a')}
+ ctx.fillStyle='#d9a37c';for(const d of [-1,1]){ctx.beginPath();ctx.ellipse(d*57,-18,9,15,0,0,7);ctx.fill()} // Ohren
+ ctx.fillStyle='#e6b28a';ctx.beginPath();ctx.moveTo(-56,-28);ctx.bezierCurveTo(-58,-102,58,-102,56,-28);ctx.lineTo(54,0);ctx.quadraticCurveTo(48,36,18,44);ctx.lineTo(-18,44);ctx.quadraticCurveTo(-48,36,-54,0);ctx.fill();
+ ctx.fillStyle='#fff5';for(const d of [-1,1]){ctx.beginPath();ctx.ellipse(d*40,-62,5,9,d*.6,0,7);ctx.fill()} // Glanz auf der Glatze
+ for(let i=0;i<11;i++){const a=(i-5)/5;locke(a,49,37,30,12,i%2?'#c9731f':'#dc8a26')}
+ for(let i=0;i<9;i++){const a=(i-4)/4;locke(a,38,27,24,8,i%2?'#eda23a':'#f7bd55')}
+ for(let i=0;i<4;i++){const a=(i-1.5)/1.5;locke(a,26,16,12,4,'#ffd98a')}
+ ctx.fillStyle='#e8992f';ctx.beginPath();ctx.moveTo(-19,-60);ctx.quadraticCurveTo(-10,-50,-4,-58);ctx.quadraticCurveTo(3,-46,9,-58);ctx.quadraticCurveTo(15,-52,19,-61);ctx.quadraticCurveTo(0,-80,-19,-60);ctx.fill();
  for(const d of [-1,1]){
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(d*25,-24,12,8,0,0,7);ctx.fill();ctx.fillStyle='#3a2a1e';ctx.beginPath();ctx.arc(d*25+look,-22,5,0,7);ctx.fill();
-  ctx.strokeStyle='#2a1c14';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(d*11,-33);ctx.lineTo(d*39,-43);ctx.stroke()}
- ctx.strokeStyle='#b97f58';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-5,-38);ctx.lineTo(-4,-45);ctx.moveTo(5,-38);ctx.lineTo(4,-45);ctx.moveTo(2,-20);ctx.quadraticCurveTo(12,0,8,4);ctx.quadraticCurveTo(0,8,-7,4);ctx.stroke();
- if(roar>4.5){ctx.fillStyle='#5a1520';rr(-24,16,48,8+roar,9);ctx.fill();ctx.fillStyle='#fff';rr(-19,16,38,6,2);ctx.fill()}
- else{ctx.strokeStyle='#8a4a3a';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-20,25);ctx.quadraticCurveTo(0,16,20,25);ctx.stroke()}
+  ctx.fillStyle='#ff8a7a66';ctx.beginPath();ctx.ellipse(d*36,0,11,7,0,0,7);ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(d*23,-22,11,11,0,0,7);ctx.fill();ctx.fillStyle='#3a2a1e';ctx.beginPath();ctx.arc(d*23+look,-20,6,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(d*23+look+2,-23,2,0,7);ctx.fill();
+  ctx.strokeStyle='#a85a1c';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(d*11,-40);ctx.quadraticCurveTo(d*24,-50,d*37,-39);ctx.stroke()}
+ ctx.strokeStyle='#b97f58';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(2,-16);ctx.quadraticCurveTo(11,-1,6,3);ctx.quadraticCurveTo(0,6,-6,3);ctx.stroke();
+ const op=roar>4.5?14+roar*.7:11; // lachender Mund
+ ctx.fillStyle='#6a1a24';ctx.beginPath();ctx.moveTo(-30,11);ctx.quadraticCurveTo(0,19,30,11);ctx.quadraticCurveTo(24,14+op*1.3,0,14+op*1.3);ctx.quadraticCurveTo(-24,14+op*1.3,-30,11);ctx.fill();
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(-26,13);ctx.quadraticCurveTo(0,20,26,13);ctx.lineTo(22,19);ctx.quadraticCurveTo(0,25,-22,19);ctx.fill();
 }
 // Totale: Markus (80 m) neben dem Callcenter (14 m), alles im echten Größenverhältnis (7 Einheiten = 1 m)
 function drawTotale(){
- const W=cv.width,H=cv.height,t=S.end.t,u=Math.min(H*.8/(W>H*1.1?600:790),W/440),gy=H*.86;
+ const W=cv.width,H=cv.height,t=S.end.t,u=Math.min(H*.8/(W>H*1.1?650:840),W/440),gy=H*.86;
  ctx.setTransform(1,0,0,1,0,0);
  const g=ctx.createLinearGradient(0,0,0,gy);g.addColorStop(0,'#1b1238');g.addColorStop(.6,'#8a2f5a');g.addColorStop(1,'#ff9a5a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
  const sh=S.shake>0?(Math.random()-.5)*8*dpr:0,z=1.12-Math.min(1,(t-15.2)/2)*.12;
@@ -691,8 +699,8 @@ function drawTotale(){
  ctx.fillStyle='#fff';ctx.strokeStyle='#13292a';ctx.lineWidth=4;ctx.font='800 13px Nunito';ctx.strokeText('Kim, 1,92 m',0,-98);ctx.fillText('Kim, 1,92 m',0,-98);
  ctx.fillStyle='#17131f';ctx.fillRect(-half-20,0,half*2+40,400);
  // Sprechblase
- if(t>15.5&&t<18.8){const wide=W>H*1.1,ls=['WER HAT GHEORG','BESIEGT?!'],x=wide?-300:0,y=wide?-520:-690;ctx.font='800 22px Nunito';ctx.fillStyle='#ffb3d9';ctx.strokeStyle='#13292a';ctx.lineWidth=3;
-  ctx.beginPath();if(wide){ctx.moveTo(x+90,y+20);ctx.lineTo(-90,-475);ctx.lineTo(x+90,y+48)}else{ctx.moveTo(-14,y+62);ctx.lineTo(0,-596);ctx.lineTo(14,y+62)}ctx.fill();ctx.stroke();rr(x-112,y,224,66,16);ctx.fill();ctx.stroke();ctx.fillStyle='#13292a';ls.forEach((l,i)=>ctx.fillText(l,x,y+28+i*26))}
+ if(t>15.5&&t<18.8){const wide=W>H*1.1,ls=['HALLO TEAM!','ICH BIN’S, MARKUS!'],x=wide?-300:0,y=wide?-520:-745;ctx.font='800 22px Nunito';ctx.fillStyle='#ffb3d9';ctx.strokeStyle='#13292a';ctx.lineWidth=3;
+  ctx.beginPath();if(wide){ctx.moveTo(x+90,y+20);ctx.lineTo(-90,-475);ctx.lineTo(x+90,y+48)}else{ctx.moveTo(-14,y+62);ctx.lineTo(0,-640);ctx.lineTo(14,y+62)}ctx.fill();ctx.stroke();rr(x-126,y,252,66,16);ctx.fill();ctx.stroke();ctx.fillStyle='#13292a';ls.forEach((l,i)=>ctx.fillText(l,x,y+28+i*26))}
  ctx.textAlign='start';ctx.setTransform(1,0,0,1,0,0);
 }
 function drawFoot(){ // Lackschuh
@@ -773,7 +781,7 @@ function draw(){
  if(S.end&&S.mode==='play'){const t=S.end.t,big=(a,b,x1,x2)=>{const q=Math.min(1,(t-x1)*2,(x2-t)*2);if(q<=0)return;ctx.globalAlpha=q;ctx.textAlign='center';ctx.lineJoin='round';
    const f=(tx,sz,y,c,fo)=>{ctx.font=fo.replace('$',Math.round(sz*scale));ctx.lineWidth=6*scale;ctx.strokeStyle='#13292a';ctx.strokeText(tx,cv.width/2,y);ctx.fillStyle=c;ctx.fillText(tx,cv.width/2,y)};
    const y=x1>15?cv.height*.86+(cv.height*.14-30*scale)/2+18*scale:offY>120*scale?offY*.45:Math.max(70*dpr,offY+40*scale);f(a,36,y,b[1],'400 $px Bungee');f(b[0],15,y+24*scale,'#fff','800 $px Nunito');ctx.textAlign='start';ctx.globalAlpha=1};
-  big('Geschafft!',['Gheorg ist besiegt. Alles ist gut.','#9bd46a'],2,9.6);big('Markus',['Regionalleiter · 80 Meter','#ff5fb0'],15.4,19.1)}
+  big('Geschafft!',['Gheorg ist besiegt. Alles ist gut.','#9bd46a'],2,9.6);big('Markus',['Regionalleiter · 80 Meter gute Laune','#ff5fb0'],15.4,19.1)}
  if(S.flash>0){ctx.fillStyle=`rgba(255,40,30,${S.flash})`;ctx.fillRect(0,0,cv.width,cv.height)}
  if(S.banner&&S.banner.t>0&&S.mode==='play'){const [nm,ds]=INFO[S.banner.k];ctx.globalAlpha=Math.min(1,S.banner.t*2);
   const bw=Math.min(cv.width-20*dpr,460*dpr),bx=(cv.width-bw)/2,by=46*dpr;ctx.fillStyle='#0d1a14e6';rr(bx,by,bw,52*dpr,12*dpr);ctx.fill();ctx.strokeStyle='#9bd46a';ctx.lineWidth=2*dpr;ctx.stroke();
