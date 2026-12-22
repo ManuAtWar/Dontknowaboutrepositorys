@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Zombie-Hotline</title>
-<meta name="claude:search" content="Ein Spiel in zwei Akten: Erst verkauft man in Gheorgs Tarif-Attacke im Retro-Arcade-Stil Verträge an anrückende Kunden, dann bricht im Callcenter die Zombieapokalypse aus. Im folgenden 2D-Side-Scroller läuft und springt man durch Büro, Kantine, Serverraum und Foyer, wehrt Zombie-Kollegen mit Tastatur, Tackern, Feuerlöscher, Bürostuhl und Toner-Bombe ab und trifft am Ausgang auf Gheorg als Endgegner. Gezeichnete Figuren, Touch-Steuerung am Handy, auch einzeln als reines Zombie-Spiel spielbar.">
+<meta name="claude:search" content="Ein 2D-Side-Scroller im Browser: Man sitzt im Callcenter von NetzBlitz am Telefon, als die Zombieapokalypse ausbricht. Man läuft und springt durch Büro, Kantine, Serverraum und Foyer, zielt mit der Maus und wirft Tacker, wehrt Zombie-Kollegen mit Tastatur, Feuerlöscher, Bürostuhl und Toner-Bombe ab und trifft am Ausgang auf den Chef Gheorg als Endgegner. Gezeichnete Figuren, Touch-Steuerung am Handy. Eine Fortsetzung von Gheorgs Tarif-Attacke.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
@@ -27,7 +27,8 @@ h1 span{color:var(--hot)}
 #hp i.off{background:#33403a;box-shadow:none}
 .icon{width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--panel);font-weight:800}
 #stage{flex:1;min-height:0;position:relative;background:#000}
-#cv{width:100%;height:100%;display:block}
+#cv{width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}
+.card a{color:var(--sun)}
 #lvn{position:absolute;left:12px;top:10px;font-weight:800;font-size:14px;background:#000a;padding:3px 10px;border-radius:8px;color:var(--sun)}
 #skip{position:absolute;right:12px;bottom:12px;background:#000b;border:2px solid var(--line);border-radius:10px;padding:8px 14px;min-height:44px}
 #skip[hidden]{display:none}
@@ -38,7 +39,8 @@ h1 span{color:var(--hot)}
 #pad .big{font-size:24px;height:102px}
 #pad .g2{display:grid;grid-template-columns:repeat(3,64px);gap:6px}#pad .g2 button{width:auto;height:48px}#pad .g2 .wide{grid-column:span 2}#pad .sp{background:#5a2a1a;border-color:#a8503a}
 #sp{font:800 14px Nunito!important;color:var(--sun)}
-@media (pointer:coarse){#pad{display:flex}}
+.touch{display:none}
+@media (pointer:coarse){#pad{display:flex}.card .keys{display:none}.touch{display:block}}
 @media(max-width:480px){.kz{display:none!important}.hud{margin-left:0;width:100%;justify-content:space-between;gap:4px}.icon{width:38px;height:38px}.hud small{font-size:12px}#hp i{width:11px;height:11px}}
 @media (max-width:420px){#pad button{width:54px;font-size:12px}#pad .g{gap:6px}#pad .g2{grid-template-columns:repeat(3,56px)}#pad .big{height:102px}}
 .ov{position:fixed;inset:0;background:#050b08e8;display:grid;place-items:center;padding:16px;z-index:10}
@@ -56,12 +58,6 @@ h1 span{color:var(--hot)}
 .stats div{background:#08110d;border-radius:12px;padding:8px;display:flex;flex-direction:column}
 .stats b{font:400 22px Bungee,sans-serif}.stats small{color:var(--mute);font-size:13px}
 .tag{display:inline-block;background:var(--sun);color:#13292a;font-weight:800;border-radius:999px;padding:4px 14px}
-#act1{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:#0b1424}
-#act1[hidden]{display:none}
-#act1 .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 12px;background:#08110d;border-bottom:3px solid var(--line);font-size:14px}
-#act1 .bar button{min-height:44px;padding:6px 14px;border-radius:10px;border:2px solid var(--line);background:var(--panel);flex:none}
-#act1 iframe{flex:1;width:100%;min-height:0;border:0;display:block}
-.gear{text-align:left;margin:14px 0;padding-left:22px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -89,9 +85,12 @@ h1 span{color:var(--hot)}
   <p>Montag, 8:00 Uhr. Schicht im Callcenter.</p>
   <h2>Zombie-<span>Hotline</span></h2>
   <p>Ein ganz normaler Arbeitstag. Bis der nächste Anrufer nicht mehr nach seinem Router fragt, sondern nach Gehirnen.</p>
+  <p class="touch">Tippe ins Bild, um einen Tacker dorthin zu werfen. Alles andere machst du mit den Knöpfen unten.</p>
   <div class="keys">
    <kbd>◀ ▶ / A D</kbd><span>Laufen</span>
    <kbd>▲ / W / Leertaste</kbd><span>Springen (auch auf Tische)</span>
+   <kbd>Maus links</kbd><span>Tacker zum Fadenkreuz werfen (halten = Dauerfeuer), ohne Tacker: zuschlagen</span>
+   <kbd>Maus rechts</kbd><span>Spezialwaffe in Mausrichtung</span>
    <kbd>J</kbd><span>Mit der Tastatur zuschlagen</span>
    <kbd>K</kbd><span>Tacker werfen</span>
    <kbd>L</kbd><span>Klingelndes Telefon werfen – lockt Zombies weg</span>
@@ -100,19 +99,8 @@ h1 span{color:var(--hot)}
   </div>
   <p>Kämpf dich durch 4 Bereiche bis zum Ausgang. Kaffee heilt.</p>
   <p id="best"></p>
-  <button class="bt" id="story">Ganze Story</button><button class="bt alt" id="go">Nur Zombies</button>
-  <p>In der ganzen Story verkaufst du zuerst als Chef Gheorg Tarife. Gute Verkäufe bringen dir Ausrüstung.</p>
- </div>
-</div>
-<div id="act1" hidden><div class="bar"><span id="a1t">Akt 1: Gheorgs Tarif-Attacke</span><button id="a1skip">Akt überspringen</button></div></div>
-<div class="ov" id="bonus" hidden>
- <div class="card">
-  <p>Akt 1 ist abgerechnet</p>
-  <h2>Akt 2: Zombie-<span>Hotline</span></h2>
-  <div class="stats" id="bst"></div>
-  <p>Als Kim im Kundenservice startest du mit:</p>
-  <ul class="gear" id="gear"></ul>
-  <button class="bt" id="bgo">Headset auf!</button>
+  <button class="bt" id="go">Schicht beginnen</button>
+  <p>Die Vorgeschichte: <a href="https://claude.ai/artifact/FfyDWdHTwvzLpxULYSmBSZ" target="_blank" rel="noopener">Gheorgs Tarif-Attacke</a></p>
  </div>
 </div>
 <div class="ov" id="dead" hidden>
@@ -154,16 +142,20 @@ const LV=[
 const WEAP={ext:{s:'Löscher',n:'Feuerlöscher',cap:100,say:'Feuerlöscher! Abkühlen, Leute!'},chair:{s:'Stuhl',n:'Bürostuhl',cap:3,say:'Bürostuhl! Ergonomisch UND tödlich.'},boom:{s:'Laptop',n:'Laptop-Bumerang',cap:4,say:'Laptop! Der war eh zu langsam.'},toner:{s:'Toner',n:'Toner-Bombe',cap:3,say:'Toner-Bomben! Schwarz-weiß-Druck.'}};
 const INFO={p:['Praktikanten-Zombie','schnell, aber schwach'],o:['Kantinen-Zombie','zäh wie das Schnitzel'],h:['Hausmeister-Zombie','hinterlässt rutschige Pfützen'],i:['IT-Zombie','wirft aus der Ferne mit Mäusen und CDs'],f:['Fitness-Zombie','springt dich aus der Distanz an'],a:['Archiv-Zombie','Kartons blocken Würfe von vorne – zuschlagen oder sprengen!'],c:['Gheorg, der Chef-Zombie','wirft mit Verträgen und versperrt den Ausgang']};
 const IT=['Schon mal neu gestartet?','Ticket aufmachen!','Das ist ein Layer-8-Problem.','Bei mir funktioniert’s.','Haben Sie es aus- und eingesteckt?'];
-const PITCH=['Unterschreib hier!','Nur heute!','Router gratiiis…','24 Monate Gehirn!','Kein Kleingedrucktes!*'];
+const FRAGEN=['Habt ihr schon ein Homeoffice-Kombi verkauft?','Habt ihr die Bewertungsfrage gestellt?'];
+let frage=0; // Gheorg fragt abwechselnd
+const REPLY=[['Gerade schlecht, Gheorg!','Hier sind ZOMBIES, Gheorg!','Die wollen nur Gehirn!'],['Ja! 1 von 5 Gehirnen.','Der Kunde hat mich gebissen!','Er sagte nur: Hhhrrr!']];
+const PITCH=[...FRAGEN,'Unterschreib hier!','Nur heute!','Router gratiiis…','24 Monate Gehirn!','Kein Kleingedrucktes!*'];
 const DEALS=['GIGA 1000','FLAT XXL','5G MAX','-50 %','TV+NET'];
 const FIT=['Noch ein Satz!','Burpees!','Leg Day!','Hhhproteiiin…'];
 const ARC=['Abgelegt!','Ablage P!','Bitte in dreifacher Ausführung.'];
 const HM=['Hier wird gewischt!','Vorsicht, nass!','Wer war das?!'];
 const GROAN=['Hhhrrr…','Ihr Anruf ist uns wichtig…','Gehiiirn…','Bitte warten…','Kundennummer?','Rückruuuf…','Meeeeting…','Kaffeeee…'];
 const QUIP=['Ticket geschlossen!','Aufgelegt!','Weiterverbunden – ins Jenseits!','Bitte bewerten Sie mich!','Danke für Ihren Anruf!','Fall gelöst.'];
-let bon=null; // Ergebnis aus Akt 1: {euro,deals,q1}
 let S=null,L=null,best=+(store('zh-best')||0),muted=store('zh-mute')==='1',ac=null,last=0,run={kills:0,time:0,deaths:0};
-const K={l:0,r:0};let act={};
+const K={l:0,r:0};
+const M={d:0,r:0,x:0,y:0}; // Maus: links, rechts, Position im Fenster
+let act={};
 
 function tone(f,d,type,v,delay,slide){
  if(muted||!ac)return;
@@ -171,7 +163,6 @@ function tone(f,d,type,v,delay,slide){
 }
 const sfx={hit:()=>tone(220,.12,'square',.05,0,90),throw:()=>tone(900,.08,'triangle',.05,0,400),hurt:()=>tone(160,.3,'sawtooth',.06,0,60),groan:()=>tone(110,.6,'sawtooth',.03,0,70),pick:()=>{tone(700,.08);tone(1050,.12,'sine',.06,.07)},jump:()=>tone(400,.1,'triangle',.04,0,700),ring:()=>[0,.15,.3].forEach(t=>tone(1300,.08,'square',.025,t)),alarm:()=>[0,.4,.8,1.2].forEach(t=>tone(700,.35,'sawtooth',.05,t,1100)),door:()=>[523,659,784].forEach((f,i)=>tone(f,.15,'triangle',.06,i*.1))};
 
-function gear(){return {am:5+Math.min(5,Math.floor(bon.deals/9)),ph:bon.euro>=2500?2:1,chair:bon.q1}}
 function loadLevel(i,keep){
  L=LV[i];
  const solids=[],zs=[],items=[];
@@ -186,8 +177,8 @@ function loadLevel(i,keep){
  }
  const p=keep&&S?S.p:{w:26,h:92,hp:5,am:5,ph:1,sp:null};
  Object.assign(p,{dash:0,hit:new Set(),x:i===0?190:60,y:FLOOR,vx:0,vy:0,f:1,g:1,inv:0,cd:0,sw:0,walk:0,seated:i===0&&!keep});
- if(!keep){p.hp=5;p.am=5;p.ph=1;p.sp=null;if(bon){const g=gear();p.am=g.am;p.ph=g.ph;if(g.chair)p.sp={k:'chair',n:WEAP.chair.cap}}}
- S={lv:i,p,solids,zs,items,shots:[],eshots:[],puddles:[],slipT:0,banner:null,booms:[],toners:[],sprayT:0,decoys:[],parts:[],bubs:[],t:0,mode:i===0&&!keep?'intro':'play',shake:0,flash:0,paused:false,exit:L.w-90,quipT:0,groanT:3};
+ if(!keep){p.hp=5;p.am=5;p.ph=1;p.sp=null}
+ S={lv:i,p,solids,zs,items,shots:[],eshots:[],puddles:[],slipT:0,banner:null,booms:[],toners:[],sprayT:0,decoys:[],bossT:4,walker:null,parts:[],bubs:[],t:0,mode:i===0&&!keep?'intro':'play',shake:0,flash:0,paused:false,exit:L.w-90,quipT:0,groanT:3};
  if(S.mode==='play')S.p.seated=false;
  $('lvn').textContent=(i+1)+'/4 · '+L.n;
  $('skip').hidden=S.mode!=='intro';
@@ -224,6 +215,22 @@ function hurtZ(z,d,kb,quiet){
  hud();
 }
 
+// Gheorg schaut immer wieder vorbei: riesig, harmlos, hinter den Tischen. Mit jedem Bereich wird er grüner.
+function walkBy(dt){
+ const w=S.walker,p=S.p;
+ if(!w){
+  if((S.bossT-=dt)>0||S.zs.some(z=>z.k==='c'&&!z.dead&&Math.abs(z.x-p.x)<vw))return;
+  const f=p.vx>0?-1:p.vx<0?1:Math.random()<.5?1:-1;
+  S.walker={x:f>0?S.cam-70:S.cam+vw+70,y:FLOOR,f,h:92,sc:2.1,walk:0,said:0,rep:0,st:0};return;
+ }
+ const talk=w.said&&w.said<2.4; // bleibt zum Fragen kurz stehen
+ w.mv=!talk;
+ if(!talk){w.x+=w.f*190*dt;w.walk+=dt*7;w.st-=dt;if(w.st<=0){w.st=.45;tone(60,.1,'sine',.05,0,40)}}
+ const sx=(w.x-S.cam)/vw;
+ if(!w.said&&(w.f>0?sx>.24:sx<.76)){w.said=.01;w.q=frage++%2;bub(w,FRAGEN[w.q],3.2,'#ffd23f');tone(170,.35,'sawtooth',.03,0,120)}
+ else if(w.said){w.said+=dt;if(!w.rep&&w.said>2){w.rep=1;bub(p,pick(REPLY[w.q]),1.6)}}
+ if(sx<-.35||sx>1.35){S.walker=null;S.bossT=11+Math.random()*7}
+}
 function step(dt){
  S.t+=dt;run.time+=S.mode==='play'?dt:0;
  const p=S.p;
@@ -233,9 +240,19 @@ function step(dt){
  S.slipT-=dt;
  const slip=p.g&&p.y>=FLOOR-1&&S.puddles.some(q=>Math.abs(q.x-p.x)<36);
  if(p.dash>0){p.dash-=dt;p.vx=p.f*640}
- else{p.dash=0;const tv=mv*SPD;p.vx=slip?p.vx+(tv-p.vx)*Math.min(1,dt*1.4):tv;if(mv)p.f=mv;
+ else{p.dash=0;const tv=mv*SPD;p.vx=slip?p.vx+(tv-p.vx)*Math.min(1,dt*1.4):tv;if(mv&&!(p.aimT>0))p.f=mv;
   if(slip&&Math.abs(p.vx)>60&&S.slipT<=0){bub(p,'Uiii, rutschig!',1.1);S.slipT=4}}
  if(act.j&&p.g){p.vy=-JUMP;sfx.jump()}
+ p.aimT=(p.aimT||0)-dt;
+ if((M.d||M.r)&&p.dash<=0){
+  const r=cv.getBoundingClientRect(),ax=(M.x-r.left)*dpr/scale+S.cam-p.x,ay=((M.y-r.top)*dpr-offY)/scale-(p.y-60),n=Math.hypot(ax,ay)||1;
+  if(Math.abs(ax)>4)p.f=Math.sign(ax);p.aimT=.3;
+  if(M.d&&p.cd<=0){
+   if(p.am>0){p.am--;p.cd=.25;S.shots.push({x:p.x+p.f*14,y:p.y-60,vx:ax/n*820,vy:ay/n*820,t:1.4,g:0});sfx.throw();hud()}
+   else act.m=1;
+  }
+  if(M.d===2)M.d=0; // einzelner Klick, schon losgelassen
+ }
  if(act.m&&p.cd<=0){p.cd=.33;p.sw=.2;
   for(const z of S.zs){if(!z.dead&&z.turn&&Math.abs(z.y-p.y)<80){const dx=(z.x-p.x)*p.f;if(dx>-10&&dx<70)hurtZ(z,1,p.f*380)}}
   tone(300,.06,'triangle',.04,0,150);
@@ -261,6 +278,7 @@ function step(dt){
   }
  }else if(act.s)bub(p,'Keine Spezialwaffe – such eine!',1.2);
  act={};
+ walkBy(dt);
  physics(p,dt);
  if(p.dash>0){if(p.blocked)p.dash=0;
   for(const z of S.zs)if(!z.dead&&z.turn&&!p.hit.has(z)&&Math.abs(z.x-p.x)<(p.w+z.w)/2+12&&Math.abs(z.y-p.y)<70){p.hit.add(z);hurtZ(z,2,p.f*650);S.shake=.15}
@@ -289,7 +307,7 @@ function step(dt){
  if(S.banner)S.banner.t-=dt;
  if(p.vx&&p.g)p.walk+=dt*12;
  // shots
- for(const s of S.shots){s.vy+=500*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.t-=dt;
+ for(const s of S.shots){s.vy+=(s.g??500)*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.t-=dt;
   for(const z of S.zs){if(!z.dead&&z.turn&&Math.abs(s.x-z.x)<z.w/2+6&&s.y>z.y-z.h&&s.y<z.y){if(shield(z,s.vx,s.x,s.y)){s.t=0;break}hurtZ(z,1,Math.sign(s.vx)*200);s.t=0;break}}
   for(const so of S.solids)if(s.x>so.x&&s.x<so.x+so.w&&s.y>so.y)s.t=0;
   if(s.y>FLOOR)s.t=0;
@@ -353,7 +371,7 @@ function step(dt){
  }
 }
 
-const STORY=[
+const INTRO=[
  [0,'p','NetzBlitz Kundenservice, Sie sprechen mit Kim!'],
  [2.6,'c','Ihr Chef Gheorg hat mir GIGA 1000 verkauft … seitdem … hhhrrrgh …'],
  [4.6,'c','HUNGER. GEHIRN. ROUTER GRATIS.'],
@@ -362,18 +380,9 @@ const STORY=[
  [9,'p','Herr Gruber? Sie haben auch bei Gheorg unterschrieben?!'],
  [10.6,'!','']
 ];
-const INTRO=[
- [0,'p','Kundenservice, Sie sprechen mit Kim. Wie kann ich helfen?'],
- [2.6,'c','Ja, mein Router … er blinkt … und ich … hhhrrrgh …'],
- [4.6,'c','HUNGER. GEHIRN. Kundennummer 0815.'],
- [6.4,'p','Äh … ich verbinde Sie mit der Technik …'],
- [8,'z','Hhhrrrr…'],
- [9,'p','Herr Gruber? Alles okay? Sie sind so … grün.'],
- [10.6,'!','']
-];
 function intro(dt){
  const t=S.t,p=S.p;
- for(const e of bon?STORY:INTRO){if(t-dt<e[0]&&t>=e[0]){
+ for(const e of INTRO){if(t-dt<e[0]&&t>=e[0]){
   if(e[1]==='p')bub(p,e[2],2.4);
   else if(e[1]==='c'){bub({caller:1},e[2],2.2,'#ffd23f');tone(500,.15,'square',.03)}
   else if(e[1]==='z'){const z=S.zs[0];z.turn=.01;bub(z,e[2],1.6,'#d9f2c4');sfx.groan()}
@@ -399,12 +408,12 @@ function next(){
 function die(){S.mode='dead';run.deaths++;$('dtx').textContent=`Bereich: ${L.n} · Zombies besiegt: ${run.kills}`;setTimeout(()=>{$('dead').hidden=false;$('retry').focus()},700)}
 function win(){
  S.mode='won';
- const t=Math.round(run.time),score=Math.max(0,run.kills*150+Math.max(0,600-t)*10-run.deaths*400)+(bon?Math.round(Math.min(bon.euro,6000)/2):0);
+ const t=Math.round(run.time),score=Math.max(0,run.kills*150+Math.max(0,600-t)*10-run.deaths*400);
  const nb=score>best;if(nb){best=score;store('zh-best',best)}
  const r=score>=9000?'Mitarbeiter:in des Monats':score>=6000?'Zombie-Profi':score>=3000?'Überlebenskünstler:in':'Gerade noch entkommen';
  $('rank').textContent=r+(nb?' · Neuer Rekord!':'');
  const mm=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
- $('wst').innerHTML=[['Punkte',score.toLocaleString('de-AT')],['Zeit',mm],['Zombies',run.kills],['Gestorben',run.deaths],...(bon?[['Umsatz Akt 1',bon.euro.toLocaleString('de-AT')+' €']]:[])].map(x=>`<div><b>${x[1]}</b><small>${x[0]}</small></div>`).join('');
+ $('wst').innerHTML=[['Punkte',score.toLocaleString('de-AT')],['Zeit',mm],['Zombies',run.kills],['Gestorben',run.deaths]].map(x=>`<div><b>${x[1]}</b><small>${x[0]}</small></div>`).join('');
  $('win').hidden=false;$('again').focus();
 }
 
@@ -534,7 +543,7 @@ function drawItem(it){
 function drawBub(b){
  let x,y;
  if(b.e.caller){x=S.p.x+60;y=FLOOR-210}
- else{x=b.e.x;y=b.e.y-(b.e.h||92)*(b.e.sc||1)-24-(b.e.seated?-10:0)}
+ else{x=b.e.x;y=b.e.y-(b.e.h||92)*(b.e.sc||1)*(b.e===S.walker?1.17:1)-24-(b.e.seated?-10:0)}
  ctx.font='800 13px Nunito';
  const words=b.text.split(' '),lines=[];let ln='';
  for(const w of words){const t=ln?ln+' '+w:w;if(ctx.measureText(t).width>190&&ln){lines.push(ln);ln=w}else ln=t}lines.push(ln);
@@ -556,6 +565,7 @@ function draw(){
  const sh=S.shake>0?(Math.random()-.5)*10:0;
  ctx.setTransform(scale,0,0,scale,(-S.cam+sh)*scale,offY);
  drawBg(S.cam);
+ if(S.walker){const w=S.walker,t=S.lv*.3;person(w.x,w.y,w.f,{zom:t>.5,skin:mix('#e0ad80','#8fbf6a',t),shirt:'#2b4c8c',pants:'#22375f',hair:'#3b2a1e',tie:1,headset:1,walk:w.walk,moving:w.mv,sc:w.sc})}
  for(const s of S.solids)drawSolid(s);
  for(const it of S.items)drawItem(it);
  for(const q of S.puddles){ctx.globalAlpha=Math.min(1,q.t/2)*.75;ctx.fillStyle='#8fd0f0';ctx.beginPath();ctx.ellipse(q.x,FLOOR+4,40,7,0,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(q.x-12,FLOOR+2,10,2,0,0,7);ctx.fill();ctx.globalAlpha=1}
@@ -579,9 +589,10 @@ function draw(){
  for(const t of S.toners){ctx.save();ctx.translate(t.x,t.y);ctx.rotate(S.t*6);weapIcon('toner');ctx.restore()}
  for(const s of S.shots){ctx.save();ctx.translate(s.x,s.y);ctx.rotate(S.t*20);ctx.fillStyle='#c0262b';ctx.fillRect(-8,-3,16,6);ctx.restore()}
  for(const q of S.parts){ctx.fillStyle=q.c;ctx.globalAlpha=Math.min(1,q.t*2);if(q.r){ctx.beginPath();ctx.arc(q.x,q.y,q.r*(1.4-q.t),0,7);ctx.fill()}else ctx.fillRect(q.x-3,q.y-3,6,6)}ctx.globalAlpha=1;
- for(const b of S.bubs)drawBub(b);
+ for(const b of S.bubs)if(b.e!==S.walker)drawBub(b);
  ctx.setTransform(1,0,0,1,0,0);
  if(L.dark){const g=ctx.createRadialGradient((p.x-S.cam)*scale,(p.y-60)*scale+offY,40*scale,(p.x-S.cam)*scale,(p.y-60)*scale+offY,300*scale);g.addColorStop(0,'#0000');g.addColorStop(1,'#000c');ctx.fillStyle=g;ctx.fillRect(0,0,cv.width,cv.height)}
+ if(S.walker){const b=S.bubs.find(b=>b.e===S.walker);if(b){ctx.setTransform(scale,0,0,scale,(-S.cam+sh)*scale,offY);drawBub(b);ctx.setTransform(1,0,0,1,0,0)}}
  if(S.mode!=='intro'&&S.alarm>0){S.alarm-=1/60;ctx.fillStyle=`rgba(255,40,30,${(Math.sin(S.t*12)*.5+.5)*.25})`;ctx.fillRect(0,0,cv.width,cv.height);
   ctx.fillStyle='#fff';ctx.font=`400 ${Math.round(34*scale)}px Bungee`;ctx.textAlign='center';ctx.fillText('ZOMBIE-ALARM!',cv.width/2,cv.height*.3);ctx.textAlign='start'}
  if(S.flash>0){ctx.fillStyle=`rgba(255,40,30,${S.flash})`;ctx.fillRect(0,0,cv.width,cv.height)}
@@ -616,28 +627,24 @@ for(const b of document.querySelectorAll('#pad button')){
  b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);
  b.addEventListener('contextmenu',e=>e.preventDefault());
 }
+// Maus: gedrückt halten feuert weiter. d=2 heißt: losgelassen, aber der Klick zählt noch
+const aim=e=>{M.x=e.clientX;M.y=e.clientY};
+const canAim=()=>S&&S.mode==='play'&&!S.paused&&run.on;
+addEventListener('mousemove',aim);
+cv.addEventListener('mousedown',e=>{e.preventDefault();audio();aim(e);if(!canAim())return;
+ if(e.button===0)M.d=1;else if(e.button===2){M.r=1;K.s=1;act.s=1}});
+addEventListener('mouseup',e=>{if(e.button===0&&M.d)M.d=2;else if(e.button===2){M.r=0;K.s=0}});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+// Handy: aufs Spielfeld tippen zielt genauso
+cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;e.preventDefault();audio();aim(e);if(canAim())M.d=1});
+for(const t of ['pointerup','pointercancel'])cv.addEventListener(t,e=>{if(e.pointerType!=='mouse'&&M.d)M.d=2});
+cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')aim(e)});
+addEventListener('blur',()=>{M.d=M.r=0;K.l=K.r=K.s=0});
 function audio(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}else if(ac.state==='suspended')ac.resume()}
-function setPause(p){if(!S||!run.on||(S.mode!=='play'&&S.mode!=='intro'))return;S.paused=p;$('pause').hidden=!p;K.l=K.r=K.s=0;if(p)$('resume').focus()}
+function setPause(p){if(!S||!run.on||(S.mode!=='play'&&S.mode!=='intro'))return;S.paused=p;$('pause').hidden=!p;K.l=K.r=K.s=0;M.d=M.r=0;if(p)$('resume').focus()}
 function sndLabel(){$('snd').textContent=muted?'Aus':'Ton'}
-function newRun(){document.activeElement?.blur();run={kills:0,time:0,deaths:0,on:1};['start','bonus','dead','win','pause'].forEach(i=>$(i).hidden=true);audio();loadLevel(0)}
-$('go').onclick=()=>{bon=null;newRun()};$('restart').onclick=newRun;
-$('again').onclick=()=>{run.on=0;$('win').hidden=true;$('start').hidden=false;$('story').focus()};
-// Akt 1 läuft als eigene Seite im Rahmen und meldet sein Ergebnis per postMessage
-let fr=null,frT=0;
-function endAct1(r){clearTimeout(frT);if(fr){fr.remove();fr=null}$('act1').hidden=true;
- const num=v=>Math.max(0,Math.min(1e6,Math.floor(+v||0)));
- bon={euro:num(r.euro),deals:num(r.deals),q1:!!r.q1};const g=gear();
- $('bst').innerHTML=[['Umsatz',bon.euro.toLocaleString('de-AT')+' €'],['Verträge',bon.deals]].map(x=>`<div><b>${x[1]}</b><small>${x[0]}</small></div>`).join('');
- $('gear').innerHTML=[`${g.am} Tacker (je 9 Verträge einer mehr, höchstens 10)`,g.ph>1?'2 Telefone (mindestens 2.500 € Umsatz)':'1 Telefon (2 ab 2.500 € Umsatz)',g.chair?'Bürostuhl (1. Quartal geschafft)':'keine Spezialwaffe (Bürostuhl bei geschafftem 1. Quartal)'].map(x=>`<li>${x}</li>`).join('');
- $('bonus').hidden=false;$('bgo').focus()}
-$('story').onclick=()=>{audio();$('start').hidden=true;$('act1').hidden=false;$('a1t').textContent='Akt 1: Gheorgs Tarif-Attacke';
- fr=document.createElement('iframe');fr.title='Gheorgs Tarif-Attacke';fr.src='tarif.html';$('act1').append(fr);
- frT=setTimeout(()=>{$('a1t').textContent='Akt 1 lädt nicht. Du kannst ihn überspringen.'},8000)};
-$('a1skip').onclick=()=>endAct1({});
-$('bgo').onclick=newRun;
-addEventListener('message',e=>{if(!fr||e.source!==fr.contentWindow||!e.data)return;
- if(e.data.type==='tarif-ready'){clearTimeout(frT);fr.focus()}
- else if(e.data.type==='tarif-done')endAct1(e.data)});
+function newRun(){document.activeElement?.blur();run={kills:0,time:0,deaths:0,on:1};['start','dead','win','pause'].forEach(i=>$(i).hidden=true);audio();loadLevel(0)}
+$('go').onclick=newRun;$('again').onclick=newRun;$('restart').onclick=newRun;
 $('retry').onclick=()=>{$('dead').hidden=true;audio();const i=S.lv;const keepAm=S.p.am;loadLevel(i,i>0?1:0);S.p.hp=5;S.p.am=Math.max(5,keepAm);S.p.ph=Math.max(1,S.p.ph);if(S.mode==='intro')startPlay();hud()};
 $('skip').onclick=()=>{if(S&&S.mode==='intro')startPlay()};
 $('resume').onclick=()=>setPause(false);
