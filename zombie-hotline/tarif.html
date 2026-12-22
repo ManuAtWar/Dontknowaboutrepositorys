@@ -1,0 +1,626 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Gheorgs Tarif-Attacke</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@500;700&display=swap">
+<style>
+/* Layout: a fixed 480x640 arcade cabinet screen scaled to fit and centered; menus are pixel panels over the screen. Single deliberate retro-arcade look. */
+:root {
+  --void: #0b1424;
+  --screen: #0f1d33;
+  --line: #24406a;
+  --text: #eaf4ff;
+  --muted: #8fa7c7;
+  --amber: #ffb703;
+  --coral: #ff6b5b;
+  --cyan: #48e5c2;
+  --pixel: "Press Start 2P", "Courier New", monospace;
+  --body: "Rubik", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+[hidden] { display: none !important; }
+body { background: var(--void); color: var(--text); font-family: var(--body); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.stage { position: relative; width: 100%; height: 100%; }
+#game { display: block; width: 100%; height: 100%; }
+.overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; overflow-y: auto;
+  padding-block: 20px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: rgb(11 20 36 / .72); }
+.card { width: min(100%, 440px); margin-block: auto; background: var(--screen); border: 4px solid var(--line); box-shadow: 0 0 0 4px var(--void), 0 0 0 8px var(--amber);
+  padding: 24px 20px; display: flex; flex-direction: column; gap: 16px; text-align: center; }
+.card h1, .card h2 { margin: 0; font-family: var(--pixel); font-weight: 400; line-height: 1.35; text-wrap: balance; }
+.card h1 { font-size: clamp(1.15rem, 5.4vw, 1.6rem); color: var(--amber); text-shadow: 3px 3px 0 var(--coral); }
+.card h2 { font-size: clamp(1rem, 4.6vw, 1.3rem); color: var(--amber); }
+.card p { margin: 0; color: var(--muted); line-height: 1.55; font-size: .95rem; }
+.card p b { color: var(--text); }
+.legend { display: grid; gap: 8px; text-align: left; margin: 0; padding: 0; list-style: none; }
+.legend li { display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: center; background: var(--void); padding: 6px 10px; font-size: .88rem; color: var(--muted); }
+.legend canvas { width: 33px; height: 33px; image-rendering: pixelated; }
+.legend b { color: var(--text); }
+.btn { font: 400 .85rem var(--pixel); border: 0; padding: 14px 20px; cursor: pointer; background: var(--amber); color: var(--void); box-shadow: 4px 4px 0 var(--coral); }
+.btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--coral); }
+.btn.alt { background: var(--line); color: var(--text); box-shadow: 4px 4px 0 var(--void); }
+.btn:focus-visible { outline: 3px solid var(--cyan); outline-offset: 4px; }
+.row { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+.keys { font-size: .82rem; color: var(--muted); line-height: 1.6; }
+.keys kbd { font: .7rem var(--pixel); color: var(--text); background: var(--void); border: 2px solid var(--line); padding: 2px 6px; }
+.big { font-family: var(--pixel); font-size: clamp(1.4rem, 7vw, 2rem); color: var(--text); font-variant-numeric: tabular-nums; }
+.share { width: 100%; font: .9rem var(--body); color: var(--text); background: var(--void); border: 2px solid var(--line); padding: 8px; resize: none; }
+.note { min-height: 1.2em; color: var(--cyan); font-size: .85rem; }
+.bfBtn { position: absolute; right: max(14px, calc(env(safe-area-inset-right, 0px) + 10px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+  font: .55rem/1.3 var(--pixel); width: 84px; height: 84px; border-radius: 50%; border: 4px solid var(--line); background: rgb(15 29 51 / .9); color: var(--muted); padding: 6px; }
+.bfBtn.ready { border-color: var(--amber); background: var(--amber); color: var(--void); }
+</style>
+
+<div class="stage">
+  <canvas id="game" aria-label="Spielfeld"></canvas>
+  <button class="bfBtn" id="bfBtn" hidden>BLACK FRIDAY</button>
+
+  <div class="overlay" id="startScreen">
+    <div class="card">
+      <h1>Gheorgs Tarif-Attacke</h1>
+      <p><b>Gheorg</b> ist Chef von <b>NetzBlitz</b> und hat ein Ziel: Jeder Kunde unterschreibt. Die Kunden rücken in Reihen an, also feuer Angebote auf sie ab, bis sie einknicken. Aber Vorsicht: Sie werfen mit Beschwerden zurück!</p>
+      <p>Schaff das 1. Quartal. Je mehr Verträge, desto besser deine Ausrüstung für danach …</p>
+      <ul class="legend" id="legend"></ul>
+      <p class="keys" id="keysText"></p>
+      <div class="row"><button class="btn" id="startBtn">Verkaufen!</button></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="overScreen" hidden>
+    <div class="card">
+      <h2 id="overTitle">Quartal verloren</h2>
+      <p id="overText"></p>
+      <div class="big" id="overScore"></div>
+      <p id="overSub"></p>
+            <div class="row"><button class="btn" id="againBtn">Weiter zu Akt 2</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const cv = document.getElementById('game');
+const ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const TAU = Math.PI * 2;
+const LW = 480, LH = 640, PX = 3;
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const touchMode = matchMedia('(pointer: coarse)').matches;
+const FONT = '"Press Start 2P", "Courier New", monospace';
+const C = { void: '#0b1424', screen: '#0f1d33', line: '#24406a', text: '#eaf4ff', muted: '#8fa7c7', amber: '#ffb703', coral: '#ff6b5b', cyan: '#48e5c2' };
+
+// ================= pixel sprites =================
+function sprite(rows, pal, over = []) {
+  const h = rows.length, w = rows[0].length;
+  const c = document.createElement('canvas'); c.width = w * PX; c.height = h * PX; const g = c.getContext('2d');
+  rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.' && pal[ch]) { g.fillStyle = pal[ch]; g.fillRect(x * PX, y * PX, PX, PX); } }));
+  over.forEach(([x, y, col]) => { g.fillStyle = col; g.fillRect(x * PX, y * PX, PX, PX); });
+  return c;
+}
+const SKIN = '#f2c79b';
+const GHEORG = [
+  '....hhhhh....',
+  '...hhhhhhh...',
+  '..ghsssssh g.',
+  '..gsksssksg..',
+  '...sssssss.m.',
+  '....smmms.m..',
+  '.....sss.....',
+  '..bbbwtwbbb..',
+  '.bbbbwtwbbbb.',
+  'bbbbbbtbbbbbb',
+  'bb.bbbtbbb.bb',
+  'ss.bbbbbbb.ss',
+  '...bbb.bbb...',
+  '...bbb.bbb...',
+  '..kkk...kkk..',
+].map(r => r.replace(/ /g, '.'));
+const gheorgPal = { h: '#3b2a1e', s: SKIN, k: '#14161f', m: '#14161f', b: '#2b4c8c', w: '#ffffff', t: C.coral, g: '#9aa8bd' };
+const gheorgSprite = sprite(GHEORG, gheorgPal);
+const gheorgHit = sprite(GHEORG, Object.fromEntries(Object.keys(gheorgPal).map(k => [k, '#ffffff'])));
+
+const CUST_A = ['...hhhhh...', '..hhhhhhh..', '..hsssssh..', '..sksssks..', '..sssssss..', '...smmms...', '.a.ccccc.a.', '.accccccca.', '..ccccccc..', '..cc...cc..', '..kk...kk..'];
+const CUST_B = ['...hhhhh...', '..hhhhhhh..', '..hsssssh..', '..sksssks..', '..sssssss..', '...smmms...', 'a..ccccc..a', 'a.ccccccc.a', '..ccccccc..', '.cc.....cc.', '.kk.....kk.'];
+const happy = rows => rows.map((r, i) => i === 5 ? '..smssssms.' .slice(0, 11) : i === 4 ? '..sssssss..' : r).map((r, i) => i === 5 ? '..smsssms..' : r);
+const TYPES = {
+  privat: { name: 'Privatkunde', hp: 1, euro: 30, pal: { h: '#6b4226', s: SKIN, k: '#14161f', m: '#14161f', a: SKIN, c: '#4cc9f0' }, over: [] },
+  gamer:  { name: 'Gamer', hp: 2, euro: 55, pal: { h: '#1f1f2e', s: SKIN, k: '#14161f', m: '#14161f', a: SKIN, c: '#b77dff' },
+            over: [[1, 2, '#3a3f4f'], [9, 2, '#3a3f4f'], [1, 3, '#48e5c2'], [9, 3, '#48e5c2'], [2, 0, '#3a3f4f'], [8, 0, '#3a3f4f'], [3, 0, '#3a3f4f'], [7, 0, '#3a3f4f']] },
+  firma:  { name: 'Firmenkunde', hp: 3, euro: 150, pal: { h: '#9aa1ad', s: SKIN, k: '#14161f', m: '#14161f', a: SKIN, c: '#33415c' },
+            over: [[5, 6, '#ffffff'], [5, 7, C.coral], [5, 8, C.coral], [4, 6, '#ffffff'], [6, 6, '#ffffff']] },
+};
+for (const t of Object.values(TYPES)) {
+  t.frames = [sprite(CUST_A, t.pal, t.over), sprite(CUST_B, t.pal, t.over)];
+  t.happy = sprite(happy(CUST_A), t.pal, t.over);
+  const zp = { ...t.pal, s: '#8fbf6a', k: '#c0262b' }; if (zp.a === SKIN) zp.a = '#8fbf6a';
+  t.zomb = [sprite(CUST_A, zp, t.over), sprite(CUST_B, zp, t.over)];
+  t.flash = sprite(CUST_A, Object.fromEntries(Object.keys(t.pal).map(k => [k, '#ffffff'])));
+}
+const HEART = sprite(['.rr.rr.', 'rrrrrrr', 'rrrrrrr', '.rrrrr.', '..rrr..', '...r...'], { r: C.coral });
+const HEART_OFF = sprite(['.rr.rr.', 'rrrrrrr', 'rrrrrrr', '.rrrrr.', '..rrr..', '...r...'], { r: '#24406a' });
+const BLIMP = sprite([
+  '....wwwwwwwwww....',
+  '..wwyyyyyyyyyyww..',
+  '.wyyyyyyyyyyyyyyw.',
+  'wyyyyyyyyyyyyyyyyw',
+  'wyyyyyyyyyyyyyyyyw',
+  '.wyyyyyyyyyyyyyyw.',
+  '..wwyyyyyyyyyyww..',
+  '....wwwwwwwwww....',
+  '.......gggg.......',
+  '.......gwwg.......',
+], { w: '#c78a00', y: C.amber, g: '#33415c' });
+
+// ================= state =================
+let W = 0, H = 0, scale = 1, offX = 0, offY = 0, dpr = 1;
+let state = 'title', time = 0, wave = 1;
+let P, custs = [], leaving = [], shots = [], complaints = [], parts = [], texts = [], powerups = [], shields = [], blimp = null;
+let form = { ox: 0, oy: 0, dir: 1, total: 1, animT: 0, frame: 0 };
+let euro = 0, deals = 0, combo = 0, comboT = 0, shake = 0, flash = 0, bannerT = 0, bannerText = ['', ''], enemyFireT = 1, blimpT = 12, pitchT = 2, pitch = null;
+const keys = {}; let pointer = { active: false, x: LW / 2 }, mouseDown = false;
+
+const OFFERS = ['GIGA 1000', '5G MAX', 'TV+NET', '-50 %', 'FLAT XXL', 'ROUTER GRATIS', 'GLASFASER', '3 MONATE 0 €', 'MESH-WLAN', 'FAMILIEN-TARIF', 'ROAMING+', 'BÜNDEL-DEAL'];
+const COMPLAINTS = ['ZU TEUER!', 'KÜNDIGUNG!', 'FUNKLOCH!', 'HOTLINE?!', 'WLAN TOT!', 'VERTRAG?!', 'ABZOCKE!', 'NIE WIEDER!'];
+const ZOMBIE = ['HUNGER!', 'GEHIRN!', 'HHHRRR!', 'ROUTERRR!'];
+let zT = -1, q1 = false; // zT >= 0: Ausbruch läuft
+const PITCHES = ['Nur heute!', 'Unterschreib hier!', 'Router gratis!', 'Unschlagbar günstig!', '24 Monate Spaß!', 'Glasfaser für alle!', 'Ich mach dir ein Angebot!', 'Kein Kleingedrucktes!*'];
+const POWER = {
+  flat:   { label: 'FLATRATE', desc: 'Dauerfeuer', col: C.cyan, dur: 8 },
+  bundle: { label: 'BÜNDEL', desc: '3 Angebote gleichzeitig', col: '#b77dff', dur: 8 },
+  fiber:  { label: 'GLASFASER', desc: 'Strahl durch alle Reihen', col: C.amber, dur: 6 },
+  coffee: { label: 'KAFFEE', desc: '+1 Nerv', col: C.coral, dur: 0 },
+};
+
+// ================= audio =================
+let ac = null;
+function audio() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (ac && ac.state === 'suspended') ac.resume(); }
+function beep(f, d, type = 'square', v = .04, slide = 1) {
+  if (!ac) return;
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+  o.type = type; o.frequency.setValueAtTime(f, t); if (slide !== 1) o.frequency.exponentialRampToValueAtTime(Math.max(20, f * slide), t + d);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + .02);
+}
+const kaching = () => { beep(1318, .08, 'square', .05); setTimeout(() => beep(1760, .18, 'square', .05), 70); };
+
+// ================= setup =================
+function resize() {
+  const r = cv.getBoundingClientRect(); dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  scale = Math.min(W / LW, H / LH); offX = (W - LW * scale) / 2; offY = (H - LH * scale) / 2;
+}
+
+function buildShields() {
+  shields = [];
+  const shape = ['..XXXXXXXX..', '.XXXXXXXXXX.', 'XXXXXXXXXXXX', 'XXXXXXXXXXXX', 'XXXXXXXXXXXX', 'XXXX....XXXX', 'XXX......XXX', 'XXX......XXX'];
+  const cell = 5, bw = 12 * cell;
+  for (let i = 0; i < 4; i++) {
+    const x0 = 40 + i * ((LW - 80 - bw) / 3), y0 = LH - 160;
+    const cells = [];
+    shape.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === 'X') cells.push({ x: x0 + x * cell, y: y0 + y * cell, alive: true }); }));
+    shields.push({ x0, y0, w: bw, h: shape.length * cell, cell, cells });
+  }
+}
+
+function buildWave() {
+  custs = []; leaving = []; complaints = []; shots = [];
+  const cols = 9, rows = 5;
+  const rowTypes = wave === 1 ? ['gamer', 'privat', 'privat', 'privat', 'privat']
+    : wave === 2 ? ['firma', 'gamer', 'gamer', 'privat', 'privat']
+    : wave <= 4 ? ['firma', 'firma', 'gamer', 'gamer', 'privat']
+    : ['firma', 'firma', 'firma', 'gamer', 'gamer'];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const t = TYPES[rowTypes[r]];
+    custs.push({ type: rowTypes[r], col: c, row: r, hp: t.hp, flash: 0, w: 33, h: 33 });
+  }
+  form = { ox: 34, oy: 86 + Math.min(wave - 1, 6) * 10, dir: 1, total: custs.length, animT: 0, frame: 0 };
+  enemyFireT = 1.5; blimpT = rand(10, 18);
+  if (wave > 1) buildShields();
+}
+const custX = c => form.ox + c.col * 44;
+const custY = c => form.oy + c.row * 40;
+
+function newGame() {
+  audio();
+  zT = -1; q1 = false; wave = 1; euro = 0; deals = 0; combo = 0;
+  P = { x: LW / 2, y: LH - 66, w: 39, h: 45, lives: 3, cool: 0, inv: 0, power: null, powerT: 0, bf: 0, bfNeed: 15, hitT: 0 };
+  parts = []; texts = []; powerups = []; blimp = null;
+  buildShields(); buildWave();
+  state = 'play';
+  $('startScreen').hidden = true; $('overScreen').hidden = true;
+  $('bfBtn').hidden = !touchMode;
+  banner('QUARTAL 1', 'Verkauf an alle!');
+}
+function banner(a, b) { bannerText = [a, b]; bannerT = 2.2; }
+
+// ================= gameplay =================
+function fire() {
+  if (P.cool > 0) return;
+  const fiber = P.power === 'fiber', flat = P.power === 'flat', bundle = P.power === 'bundle';
+  if (!flat && !bundle && !fiber && shots.length >= 3) return;
+  P.cool = fiber ? .45 : flat ? .1 : bundle ? .32 : .3;
+  const mk = (dx, vx) => shots.push({ x: P.x + dx, y: P.y - 26, vx, vy: -520, label: pick(OFFERS), fiber });
+  if (fiber) { shots.push({ x: P.x, y: P.y - 26, vx: 0, vy: -900, label: 'GLASFASER', fiber: true, pierce: 99 }); beep(1800, .2, 'sawtooth', .03, .3); }
+  else if (bundle) { mk(-6, -110); mk(0, 0); mk(6, 110); beep(880, .06, 'square', .03, .7); }
+  else { mk(0, 0); beep(980, .06, 'square', .03, .6); }
+}
+
+function hitCustomer(c, power = 1) {
+  if (zT >= 0) { c.flash = .1; texts.push({ x: custX(c) + 16, y: custY(c) + 6, t: pick(ZOMBIE), col: '#9bd46a', life: .7, size: 6 }); beep(90, .1, 'sawtooth', .03); return; }
+  c.hp -= power; c.flash = .1;
+  const x = custX(c) + 16, y = custY(c) + 16;
+  if (c.hp > 0) { texts.push({ x, y: y - 10, t: pick(['HMM…', 'NAJA…', 'ZEIG MAL', 'WIRKLICH?']), col: C.muted, life: .7, size: 6 }); beep(440, .05, 'square', .03); return; }
+  // converted
+  const t = TYPES[c.type];
+  c.dead = true;
+  combo = comboT > 0 ? combo + 1 : 1; comboT = 1.2;
+  const mult = Math.min(5, 1 + Math.floor(combo / 4));
+  const gain = t.euro * mult;
+  euro += gain; deals++;
+  P.bf = Math.min(P.bfNeed, P.bf + 1);
+  leaving.push({ x: custX(c), y: custY(c), type: c.type, vy: -40, vx: rand(-30, 30), life: 1.6 });
+  texts.push({ x, y: y - 6, t: 'VERKAUFT!', col: C.cyan, life: .9, size: 7 });
+  texts.push({ x, y: y + 8, t: `+${gain} €`, col: C.amber, life: 1, size: 8 });
+  if (mult > 1 && combo % 4 === 0) texts.push({ x: P.x, y: P.y - 60, t: `COMBO x${mult}`, col: C.amber, life: 1, size: 10 });
+  for (let i = 0; i < 12; i++) parts.push({ x, y, vx: rand(-120, 120), vy: rand(-160, 40), life: rand(.4, .8), max: .8, col: pick([C.amber, C.cyan, '#ffffff']), r: rand(2, 4), coin: Math.random() < .4 });
+  kaching();
+  if (Math.random() < .05) dropPower(x, y);
+}
+
+function dropPower(x, y, kind) {
+  kind = kind || pick(['flat', 'bundle', 'fiber', 'coffee', 'flat', 'bundle']);
+  powerups.push({ x, y, kind, vy: 90 });
+}
+
+function hurtPlayer(label) {
+  if (P.inv > 0 || zT >= 0) return;
+  P.lives--; P.inv = 1.6; P.hitT = .25;
+  shake = reduceMotion ? 0 : .4; flash = .25;
+  texts.push({ x: P.x, y: P.y - 50, t: label || 'AUTSCH!', col: C.coral, life: 1, size: 9 });
+  beep(160, .4, 'sawtooth', .07, .4);
+  if (P.lives <= 0) gameOver('nerves');
+}
+
+function blackFriday() {
+  if (state !== 'play' || zT >= 0 || P.bf < P.bfNeed) return;
+  P.bf = 0; flash = .6; shake = reduceMotion ? 0 : .5;
+  banner('BLACK FRIDAY!', 'Alles -70 %');
+  complaints = [];
+  for (const c of [...custs]) if (!c.dead) hitCustomer(c, 1);
+  custs = custs.filter(c => !c.dead);
+  for (let i = 0; i < 6; i++) setTimeout(() => beep(400 + i * 160, .12, 'square', .05), i * 60);
+}
+
+function gameOver() { if (state === 'play') { if (zT < 0) outbreak(); else finish(); } }
+function outbreak() {
+  zT = 0; P.bf = 0; P.power = null; powerups = []; blimp = null; complaints = [];
+  form.oy = Math.min(form.oy, 130);
+  custs.forEach(c => { c.turn = rand(.6, 2.6); });
+  banner('MOMENT MAL …', 'Warum sind die Kunden so grün?');
+  [0, 400, 800, 1200].forEach(t => setTimeout(() => beep(600, .35, 'sawtooth', .05, 1.6), t));
+}
+function finish() {
+  state = 'over'; flash = .6;
+  setTimeout(() => {
+    $('overTitle').textContent = 'ZOMBIE-ALARM!';
+    $('overText').textContent = 'Das Kleingedruckte hat Nebenwirkungen: Die Kunden wollen keine Tarife mehr, sondern Gehirne. Gheorg wird überrannt. Oben im Callcenter klingelt gerade Kims Telefon …';
+    $('overScore').textContent = fmtEuro(euro);
+    $('overSub').innerHTML = `<b>${deals}</b> Verträge abgeschlossen`;
+    $('overScreen').hidden = false; $('bfBtn').hidden = true;
+    setTimeout(() => $('againBtn').focus(), 30);
+  }, 700);
+}
+const fmtEuro = v => v.toLocaleString('de-DE') + ' €';
+
+function shieldHit(x, y, radius = 1) {
+  for (const s of shields) {
+    if (x < s.x0 - 4 || x > s.x0 + s.w + 4 || y < s.y0 - 4 || y > s.y0 + s.h + 4) continue;
+    for (const c of s.cells) {
+      if (c.alive && x >= c.x - 1 && x <= c.x + s.cell + 1 && y >= c.y - 1 && y <= c.y + s.cell + 1) {
+        c.alive = false;
+        for (const o of s.cells) if (o.alive && Math.hypot(o.x - c.x, o.y - c.y) <= s.cell * radius * 1.5 && Math.random() < .6) o.alive = false;
+        for (let i = 0; i < 4; i++) parts.push({ x, y, vx: rand(-60, 60), vy: rand(-60, 60), life: .3, max: .3, col: '#3d6b9e', r: 2 });
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function update(dt) {
+  time += dt;
+  bannerT = Math.max(0, bannerT - dt);
+  for (const p of parts) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 300 * dt; }
+  parts = parts.filter(p => p.life > 0);
+  for (const t of texts) { t.life -= dt; t.y -= 30 * dt; }
+  texts = texts.filter(t => t.life > 0);
+  shake = Math.max(0, shake - dt); flash = Math.max(0, flash - dt);
+  if (state !== 'play') return;
+
+  // player
+  let mv = 0;
+  if (keys.ArrowLeft || keys.a) mv -= 1;
+  if (keys.ArrowRight || keys.d) mv += 1;
+  if (pointer.active) { const d = pointer.x - P.x; P.x += clamp(d, -360 * dt, 360 * dt); }
+  P.x = clamp(P.x + mv * 300 * dt, 24, LW - 24);
+  P.cool -= dt; P.inv = Math.max(0, P.inv - dt); P.hitT = Math.max(0, P.hitT - dt);
+  if (P.power) { P.powerT -= dt; if (P.powerT <= 0) P.power = null; }
+  if (keys[' '] || keys.w || keys.ArrowUp || mouseDown || (touchMode && pointer.active)) fire();
+  if (zT >= 0) { zT += dt; if (zT > 7.5) { finish(); return; } }
+  comboT = Math.max(0, comboT - dt); if (comboT === 0) combo = 0;
+
+  // sales pitch bubble
+  pitchT -= dt;
+  if (pitchT <= 0) { pitch = { t: pick(PITCHES), life: 1.8 }; pitchT = rand(3.5, 6); }
+  if (pitch) { pitch.life -= dt; if (pitch.life <= 0) pitch = null; }
+
+  // formation
+  const alive = custs.filter(c => !c.dead);
+  if (alive.length) {
+    const speed = (zT >= 0 ? 3 : 1) * (18 + wave * 6) * (1 + 2.4 * (1 - alive.length / form.total));
+    form.ox += form.dir * speed * dt;
+    let minX = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const c of alive) { minX = Math.min(minX, custX(c)); maxX = Math.max(maxX, custX(c) + 33); maxY = Math.max(maxY, custY(c) + 33); }
+    if ((form.dir > 0 && maxX > LW - 10) || (form.dir < 0 && minX < 10)) { form.dir *= -1; form.oy += 14; beep(110, .06, 'square', .02); }
+    form.animT += dt * (1 + speed / 40); if (form.animT > .5) { form.animT = 0; form.frame ^= 1; }
+    // customers trample shields
+    for (const c of alive) { const x = custX(c), y = custY(c); if (y + 33 > LH - 170) for (const s of shields) for (const k of s.cells) if (k.alive && k.x > x - 4 && k.x < x + 36 && k.y > y && k.y < y + 33) k.alive = false; }
+    if (maxY >= P.y - 20) gameOver('reached');
+    // complaints
+    enemyFireT -= dt;
+    if (enemyFireT <= 0) {
+      const bottoms = {};
+      for (const c of alive) if (!bottoms[c.col] || c.row > bottoms[c.col].row) bottoms[c.col] = c;
+      const list = Object.values(bottoms);
+      const shooter = Math.random() < .5 ? list.reduce((a, b) => Math.abs(custX(a) + 16 - P.x) < Math.abs(custX(b) + 16 - P.x) ? a : b) : pick(list);
+      complaints.push({ x: custX(shooter) + 16, y: custY(shooter) + 34, vy: 150 + wave * 14 + (shooter.type === 'firma' ? 40 : 0), label: pick(zT >= 0 ? ZOMBIE : COMPLAINTS) });
+      enemyFireT = Math.max(.32, 1.25 - wave * .1) * rand(.7, 1.2);
+    }
+  }
+  for (const c of custs) c.flash = Math.max(0, c.flash - dt);
+
+  // leaving (converted) customers
+  for (const l of leaving) { l.life -= dt; l.y += l.vy * dt; l.vy -= 140 * dt; l.x += l.vx * dt; }
+  leaving = leaving.filter(l => l.life > 0);
+
+  // blimp (big client)
+  blimpT -= dt;
+  if (!blimp && zT < 0 && blimpT <= 0) { const dir = Math.random() < .5 ? 1 : -1; blimp = { x: dir > 0 ? -60 : LW + 6, y: 50, dir, hp: 3 }; beep(220, .3, 'triangle', .04, 1.5); }
+  if (blimp) {
+    blimp.x += blimp.dir * (70 + wave * 6) * dt;
+    if (blimp.x < -80 || blimp.x > LW + 80) { blimp = null; blimpT = rand(14, 22); }
+  }
+
+  // shots
+  for (const s of shots) {
+    s.x += s.vx * dt; s.y += s.vy * dt;
+    if (s.y < 30) { s.dead = true; continue; }
+    if (!s.fiber && shieldHit(s.x, s.y)) { s.dead = true; continue; }
+    if (blimp && s.x > blimp.x && s.x < blimp.x + 54 && s.y > blimp.y && s.y < blimp.y + 30) {
+      blimp.hp--; s.dead = !s.fiber; beep(700, .05, 'square', .03);
+      if (blimp.hp <= 0) {
+        const gain = 1000 * wave; euro += gain; deals += 1;
+        texts.push({ x: blimp.x + 27, y: blimp.y + 10, t: 'GROSSKUNDE!', col: C.amber, life: 1.4, size: 9 });
+        texts.push({ x: blimp.x + 27, y: blimp.y + 26, t: `+${gain} €`, col: C.amber, life: 1.4, size: 10 });
+        for (let i = 0; i < 30; i++) parts.push({ x: blimp.x + 27, y: blimp.y + 15, vx: rand(-200, 200), vy: rand(-200, 80), life: rand(.5, 1), max: 1, col: C.amber, r: rand(2, 5), coin: true });
+        dropPower(blimp.x + 27, blimp.y + 30);
+        kaching(); setTimeout(kaching, 150);
+        blimp = null; blimpT = rand(14, 22);
+      }
+      if (s.dead) continue;
+    }
+    for (const c of custs) {
+      if (c.dead || (s.hits && s.hits.has(c))) continue;
+      const x = custX(c), y = custY(c);
+      if (s.x > x && s.x < x + 33 && s.y > y && s.y < y + 33) {
+        hitCustomer(c);
+        if (s.fiber) { (s.hits = s.hits || new Set()).add(c); } else { s.dead = true; break; }
+      }
+    }
+  }
+  shots = shots.filter(s => !s.dead);
+  custs = custs.filter(c => !c.dead);
+
+  for (const q of complaints) {
+    q.y += q.vy * dt;
+    if (q.y > LH) { q.dead = true; continue; }
+    if (shieldHit(q.x, q.y + 6, 1.4)) { q.dead = true; continue; }
+    if (Math.abs(q.x - P.x) < 18 && q.y + 6 > P.y - 20 && q.y < P.y + 22) { q.dead = true; hurtPlayer(q.label); }
+    for (const s of shots) if (!s.dead && !s.fiber && Math.abs(s.x - q.x) < 10 && Math.abs(s.y - q.y) < 12) { s.dead = true; q.dead = true; texts.push({ x: q.x, y: q.y, t: 'ABGEWIMMELT', col: C.muted, life: .6, size: 6 }); beep(300, .05, 'square', .02); }
+  }
+  complaints = complaints.filter(q => !q.dead);
+  shots = shots.filter(s => !s.dead);
+
+  for (const p of powerups) {
+    p.y += p.vy * dt;
+    if (Math.abs(p.x - P.x) < 26 && Math.abs(p.y - P.y) < 30) {
+      p.dead = true;
+      if (p.kind === 'coffee') P.lives = Math.min(5, P.lives + 1);
+      else { P.power = p.kind; P.powerT = POWER[p.kind].dur; }
+      texts.push({ x: P.x, y: P.y - 54, t: POWER[p.kind].label + '!', col: POWER[p.kind].col, life: 1.2, size: 10 });
+      beep(660, .1, 'triangle', .05, 2);
+    }
+    if (p.y > LH) p.dead = true;
+  }
+  powerups = powerups.filter(p => !p.dead);
+
+  if (state === 'play' && custs.length === 0 && leaving.length === 0) {
+    const bonus = shields.reduce((s, sh) => s + sh.cells.filter(c => c.alive).length, 0) * 5 * wave;
+    euro += bonus;
+    q1 = true; wave++;
+    buildWave(); outbreak();
+  }
+}
+
+// ================= render =================
+function text(t, x, y, size, col, align = 'center') { ctx.font = `${size}px ${FONT}`; ctx.textAlign = align; ctx.fillStyle = col; ctx.fillText(t, x, y); }
+
+function render() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = C.void; ctx.fillRect(0, 0, W, H);
+  ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * offX, dpr * offY);
+  ctx.imageSmoothingEnabled = false;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, 0, LW, LH); ctx.clip();
+  if (shake > 0) ctx.translate(rand(-1, 1) * 8 * shake, rand(-1, 1) * 8 * shake);
+  // screen
+  ctx.fillStyle = C.screen; ctx.fillRect(0, 0, LW, LH);
+  // city skyline backdrop with antenna masts
+  ctx.fillStyle = '#132542';
+  for (let i = 0; i < 12; i++) { const bx = i * 42, bh = 40 + ((i * 37) % 70); ctx.fillRect(bx, LH - 100 - bh, 38, bh); }
+  for (let i = 0; i < 3; i++) {
+    const mx = 70 + i * 170, my = LH - 230;
+    ctx.strokeStyle = '#1d3559'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(mx - 14, LH - 100); ctx.lineTo(mx, my); ctx.lineTo(mx + 14, LH - 100); ctx.stroke();
+    ctx.fillStyle = Math.sin(time * 3 + i) > 0 ? C.coral : '#3b2230'; ctx.fillRect(mx - 2, my - 4, 5, 5);
+    if (state === 'play') { ctx.strokeStyle = 'rgba(72,229,194,.12)'; for (let k = 1; k < 4; k++) { const r = ((time * 30 + k * 18) % 54); ctx.beginPath(); ctx.arc(mx, my, r, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); } }
+  }
+  ctx.fillStyle = '#0c182b'; ctx.fillRect(0, LH - 100, LW, 100);
+  ctx.fillStyle = C.line; ctx.fillRect(0, LH - 40, LW, 2);
+  // hud
+  text('UMSATZ', 12, 18, 8, C.muted, 'left'); text(fmtEuro(euro), 12, 34, 12, C.amber, 'left');
+  text(`QUARTAL ${wave}`, LW / 2, 18, 8, C.muted); text(`${deals} VERTRÄGE`, LW / 2, 34, 9, C.text);
+  if (P) for (let i = 0; i < Math.max(3, P.lives); i++) ctx.drawImage(i < P.lives ? HEART : HEART_OFF, LW - 30 - i * 26, 14);
+  if (P) text('NERVEN', LW - 12, 46, 6, C.muted, 'right');
+  ctx.fillStyle = C.line; ctx.fillRect(0, 52, LW, 2);
+
+  // shields
+  for (const s of shields) {
+    for (const c of s.cells) if (c.alive) { ctx.fillStyle = '#3d7bd1'; ctx.fillRect(c.x, c.y, s.cell, s.cell); }
+    if (s.cells.some(c => c.alive)) text('FILIALE', s.x0 + s.w / 2, s.y0 - 4, 6, '#3d7bd1');
+  }
+  // blimp
+  if (blimp) {
+    ctx.drawImage(BLIMP, blimp.x, blimp.y);
+    text('KONZERN', blimp.x + 27, blimp.y + 15, 6, C.void);
+  }
+  // customers
+  for (const c of custs) {
+    const t = TYPES[c.type];
+    const img = c.flash > 0 ? t.flash : (zT >= 0 && zT > c.turn ? t.zomb : t.frames)[form.frame];
+    ctx.drawImage(img, custX(c), custY(c));
+    if (t.hp > 1 && c.hp < t.hp) { ctx.fillStyle = C.cyan; for (let i = 0; i < t.hp - c.hp; i++) ctx.fillRect(custX(c) + 2 + i * 6, custY(c) - 5, 4, 3); }
+  }
+  for (const l of leaving) {
+    ctx.globalAlpha = Math.min(1, l.life); ctx.drawImage(TYPES[l.type].happy, l.x, l.y);
+    ctx.fillStyle = C.cyan; ctx.fillRect(l.x + 30, l.y - 4, 12, 9); ctx.fillStyle = C.void; ctx.fillRect(l.x + 32, l.y - 2, 8, 1); ctx.fillRect(l.x + 32, l.y + 1, 6, 1);
+  }
+  ctx.globalAlpha = 1;
+  // shots
+  for (const s of shots) {
+    if (s.fiber) { ctx.fillStyle = C.amber; ctx.fillRect(s.x - 2, s.y - 18, 4, 28); ctx.fillStyle = '#fff'; ctx.fillRect(s.x - 1, s.y - 18, 2, 28); continue; }
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(s.x - 6, s.y - 8, 12, 15); ctx.fillStyle = C.coral; ctx.fillRect(s.x - 6, s.y - 8, 12, 4);
+    ctx.fillStyle = '#9aa8bd'; ctx.fillRect(s.x - 4, s.y - 1, 8, 1); ctx.fillRect(s.x - 4, s.y + 2, 6, 1);
+    text(s.label, s.x, s.y + 17, 5, C.amber);
+  }
+  // complaints
+  for (const q of complaints) {
+    ctx.font = `6px ${FONT}`; const tw = ctx.measureText(q.label).width + 8;
+    ctx.fillStyle = C.coral; ctx.fillRect(q.x - tw / 2, q.y - 6, tw, 13); ctx.fillRect(q.x - 2, q.y - 9, 4, 3);
+    text(q.label, q.x, q.y + 4, 6, '#ffffff');
+  }
+  // powerups
+  for (const p of powerups) {
+    const pw = POWER[p.kind];
+    ctx.fillStyle = pw.col; ctx.fillRect(p.x - 26, p.y - 8, 52, 16); ctx.fillStyle = C.void; ctx.fillRect(p.x - 24, p.y - 6, 48, 12);
+    text(pw.label, p.x, p.y + 3, 5, pw.col);
+  }
+  // player
+  if (P && state !== 'title') {
+    const blink = P.inv > 0 && Math.sin(time * 30) > 0;
+    if (!blink || state !== 'play') ctx.drawImage(P.hitT > 0 ? gheorgHit : gheorgSprite, P.x - 19, P.y - 22);
+    // megaphone
+    ctx.fillStyle = C.amber; ctx.fillRect(P.x + 16, P.y - 10, 6, 6); ctx.fillRect(P.x + 20, P.y - 14, 4, 14);
+    text('GHEORG', P.x, P.y + 34, 6, C.amber);
+    if (P.power) { const pw = POWER[P.power]; text(`${pw.label} ${Math.ceil(P.powerT)}s`, P.x, P.y - 34, 6, pw.col); }
+    if (pitch && state === 'play') {
+      ctx.font = `6px ${FONT}`; const tw = ctx.measureText(pitch.t).width + 10, bx = clamp(P.x - 70 - tw / 2, 4, LW - tw - 4), by = P.y - 58;
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(bx, by, tw, 15); ctx.fillRect(bx + tw - 12, by + 15, 4, 4);
+      text(pitch.t, bx + tw / 2, by + 10, 6, C.void);
+    }
+  }
+  // particles & texts
+  for (const p of parts) { ctx.globalAlpha = Math.max(0, p.life / p.max); ctx.fillStyle = p.col; if (p.coin) { ctx.fillRect(p.x - 3, p.y - 3, 6, 6); ctx.fillStyle = '#c78a00'; ctx.fillRect(p.x - 1, p.y - 2, 2, 4); } else ctx.fillRect(p.x - p.r / 2, p.y - p.r / 2, p.r, p.r); }
+  ctx.globalAlpha = 1;
+  for (const t of texts) { ctx.globalAlpha = Math.max(0, Math.min(1, t.life * 2)); text(t.t, t.x, t.y, t.size, t.col); }
+  ctx.globalAlpha = 1;
+  // black friday meter
+  if (P && state !== 'title') {
+    const ready = P.bf >= P.bfNeed;
+    text(ready ? (touchMode ? 'BLACK FRIDAY BEREIT!' : 'BLACK FRIDAY BEREIT! [B]') : 'BLACK FRIDAY', 12, LH - 20, 6, ready ? C.amber : C.muted, 'left');
+    ctx.fillStyle = C.line; ctx.fillRect(12, LH - 14, 150, 6); ctx.fillStyle = ready && Math.sin(time * 10) > 0 ? '#ffffff' : C.amber; ctx.fillRect(12, LH - 14, 150 * P.bf / P.bfNeed, 6);
+    text(`COMBO x${Math.min(5, 1 + Math.floor(combo / 4))}`, LW - 12, LH - 14, 7, combo >= 4 ? C.amber : C.muted, 'right');
+  }
+  // banner
+  if (bannerT > 0) {
+    ctx.globalAlpha = Math.min(1, bannerT * 2);
+    ctx.fillStyle = 'rgba(11,20,36,.8)'; ctx.fillRect(0, LH / 2 - 50, LW, 74);
+    text(bannerText[0], LW / 2, LH / 2 - 14, 18, C.amber); text(bannerText[1], LW / 2, LH / 2 + 12, 8, C.text);
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+  if (flash > 0) { ctx.fillStyle = `rgba(255,183,3,${flash * .35})`; ctx.fillRect(0, 0, LW, LH); }
+  // scanlines
+  ctx.fillStyle = 'rgba(0,0,0,.08)'; for (let y = 0; y < LH; y += 3) ctx.fillRect(0, y, LW, 1);
+  $('bfBtn').classList.toggle('ready', !!(P && P.bf >= P.bfNeed));
+}
+
+// ================= input =================
+function toLogical(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left - offX) / scale, y: (e.clientY - r.top - offY) / scale }; }
+addEventListener('keydown', e => {
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (state === 'play' && ['ArrowLeft', 'ArrowRight', 'ArrowUp', ' '].includes(k)) e.preventDefault();
+  keys[k] = true;
+  if (k === 'b' || k === 'x' || k === 'Shift') blackFriday();
+});
+addEventListener('keyup', e => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; keys[k] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouseDown = false; pointer.active = false; });
+cv.addEventListener('pointerdown', e => {
+  audio();
+  if (e.pointerType === 'mouse') { mouseDown = true; return; }
+  pointer.active = true; pointer.x = toLogical(e).x; cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse') { if (state === 'play' && e.buttons) pointer.x = toLogical(e).x; return; }
+  if (pointer.active) pointer.x = toLogical(e).x;
+});
+const endP = e => { if (e.pointerType === 'mouse') mouseDown = false; else pointer.active = false; };
+cv.addEventListener('pointerup', endP); cv.addEventListener('pointercancel', endP);
+$('bfBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); blackFriday(); });
+$('startBtn').addEventListener('click', newGame);
+$('againBtn').addEventListener('click', () => parent.postMessage({ type: 'tarif-done', euro, deals, q1 }, '*'));
+parent.postMessage({ type: 'tarif-ready' }, '*');
+document.addEventListener('visibilitychange', () => { if (document.hidden) { for (const k in keys) keys[k] = false; mouseDown = false; pointer.active = false; } });
+
+// legend
+const legend = $('legend');
+for (const [id, t] of Object.entries(TYPES)) {
+  const li = document.createElement('li');
+  const c = document.createElement('canvas'); c.width = 33; c.height = 33; c.getContext('2d').drawImage(t.frames[0], 0, 0);
+  li.appendChild(c);
+  const d = document.createElement('div'); d.innerHTML = `<b>${t.name}</b> · ${t.hp === 1 ? 'unterschreibt sofort' : `braucht ${t.hp} Angebote`} · ${t.euro} € pro Vertrag`;
+  li.appendChild(d); legend.appendChild(li);
+}
+$('keysText').innerHTML = touchMode
+  ? 'Finger auf den Bildschirm legen und ziehen: Gheorg folgt und feuert automatisch. Den <b>Black-Friday</b>-Knopf rechts unten drückst du, wenn er leuchtet.'
+  : '<kbd>←</kbd> <kbd>→</kbd> bewegen · <kbd>Leertaste</kbd> Angebot feuern · <kbd>B</kbd> Black Friday (alle Kunden auf einmal). Der fliegende <b>Konzern</b> bringt 1000 € und ein Extra.';
+
+// ================= loop =================
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(.033, (now - last) / 1000); last = now;
+  update(dt); render();
+  requestAnimationFrame(loop);
+}
+addEventListener('resize', resize);
+resize();
+// attract screen: show a sample formation behind the title
+P = null; buildShields(); buildWave();
+requestAnimationFrame(loop);
+})();
+</script>
+
+</body></html>
