@@ -161,6 +161,9 @@ const RUNDE=[
  ['Am Freitag gibt es Pizza für alle!',['Wenn wir Freitag erleben!','Mit extra Gehirn?']],
  ['Das Gespräch wird aufgezeichnet!',['Gut, als Beweis!','Man hört nur Schreie!']]
 ];
+// Anna: einen Meter groß, bester Laune, bringt immer den Quartalsreport
+const ANNA=['Hier, mein Quartalsreport! Ihr wart alle super!',['Danke, Anna! LAUF!','Super? Wir werden gefressen!','Anna, hinter dir!','Sind die Zombies mitgezählt?','Du bist die Beste, Anna!','Leg ihn zu den Leichen!']];
+let annaDran=false; // Gheorg und Anna wechseln sich ab
 let runde=[0,1]; // zuerst die zwei Klassiker, danach gemischt, jeder einmal pro Durchgang
 function naechster(){
  if(!runde.length){runde=RUNDE.map((_,i)=>i);for(let i=runde.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[runde[i],runde[k]]=[runde[k],runde[i]]}}
@@ -240,17 +243,19 @@ function hurtZ(z,d,kb,quiet){
 function walkBy(dt){
  const w=S.walker,p=S.p;
  if(!w){
-  if((S.bossT-=dt)>0||S.zs.some(z=>z.k==='c'&&!z.dead&&Math.abs(z.x-p.x)<vw))return;
+  if((S.bossT-=dt)>0)return;
+  const chef=S.zs.some(z=>z.k==='c'&&!z.dead&&Math.abs(z.x-p.x)<vw),anna=annaDran||chef; // beim Endkampf kommt nur Anna
+  annaDran=!anna;
   const f=p.vx>0?-1:p.vx<0?1:Math.random()<.5?1:-1;
-  S.walker={x:f>0?S.cam-70:S.cam+vw+70,y:FLOOR,f,h:92,sc:2.1,walk:0,said:0,rep:0,st:0};return;
+  S.walker={anna,x:f>0?S.cam-70:S.cam+vw+70,y:FLOOR,f,h:92,sc:anna?.55:2.1,walk:0,said:0,rep:0,st:0};return;
  }
  const talk=w.said&&w.said<2.4; // bleibt zum Fragen kurz stehen
  w.mv=!talk;
- if(!talk){w.x+=w.f*190*dt;w.walk+=dt*7;w.st-=dt;if(w.st<=0){w.st=.45;tone(60,.1,'sine',.05,0,40)}}
+ if(!talk){w.x+=w.f*190*dt;w.walk+=dt*(w.anna?17:7);w.st-=dt;if(w.st<=0){w.st=w.anna?.18:.45;w.anna?tone(900,.03,'triangle',.015):tone(60,.1,'sine',.05,0,40)}}
  const sx=(w.x-S.cam)/vw;
- if(!w.said&&(w.f>0?sx>.24:sx<.76)){w.said=.01;w.q=naechster();bub(w,w.q[0],3.2,'#ffd23f');tone(170,.35,'sawtooth',.03,0,120)}
+ if(!w.said&&(w.f>0?sx>.24:sx<.76)){w.said=.01;w.q=w.anna?ANNA:naechster();bub(w,w.q[0],3.2,w.anna?'#ffc2e2':'#ffd23f');if(w.anna)[660,880,1100].forEach((f,i)=>tone(f,.12,'triangle',.04,i*.09));else tone(170,.35,'sawtooth',.03,0,120)}
  else if(w.said){w.said+=dt;if(!w.rep&&w.said>2){w.rep=1;bub(p,pick(w.q[1]),1.6)}}
- if(sx<-.35||sx>1.35){S.walker=null;S.bossT=11+Math.random()*7}
+ if(sx<-.35||sx>1.35){S.walker=null;S.bossT=6+Math.random()*4}
 }
 function step(dt){
  S.t+=dt;run.time+=S.mode==='play'?dt:0;
@@ -527,6 +532,7 @@ function person(x,y,f,o){
  else if(o.seated){ctx.moveTo(2,-72);ctx.lineTo(14,-56);ctx.lineTo(34,-56);ctx.stroke()}
  else{ctx.moveTo(2,-72);ctx.lineTo(-s*.6+4,-46);ctx.stroke()}
  // head
+ if(o.long){ctx.fillStyle=o.hair;rr(-15,-106,17,42,7);ctx.fill();ctx.fillStyle=o.shirt;ctx.beginPath();ctx.moveTo(-10,-52);ctx.lineTo(10,-52);ctx.lineTo(17,-26);ctx.lineTo(-17,-26);ctx.fill()}
  ctx.fillStyle=skin;ctx.fillRect(-4,-88,9,10);ctx.beginPath();ctx.arc(2,-98,14,0,7);ctx.fill();
  ctx.fillStyle=o.hair||'#2b1b10';ctx.beginPath();ctx.arc(0,-102,14,Math.PI*.95,Math.PI*1.9);ctx.lineTo(-12,-92);ctx.fill();
  if(o.chef){ctx.fillStyle='#fff';rr(-12,-128,26,18,6);ctx.fill();ctx.fillRect(-10,-114,22,6)}
@@ -565,12 +571,14 @@ function drawBub(b){
  let x,y;
  if(b.e.caller){x=S.p.x+60;y=FLOOR-210}
  else{x=b.e.x;y=b.e.y-(b.e.h||92)*(b.e.sc||1)*(b.e===S.walker?1.17:1)-24-(b.e.seated?-10:0)}
+ if(b.e.anna)y=FLOOR-142; // Blase über Kims Kopf, mit langem Strich zu Anna
  ctx.font='800 13px Nunito';
  const words=b.text.split(' '),lines=[];let ln='';
  for(const w of words){const t=ln?ln+' '+w:w;if(ctx.measureText(t).width>190&&ln){lines.push(ln);ln=w}else ln=t}lines.push(ln);
  const w=Math.max(...lines.map(l=>ctx.measureText(l).width))+20,h=lines.length*17+10;
  let bx=Math.max(S.cam+6,Math.min(S.cam+vw-w-6,x-w/2)),by=y-h;
  ctx.globalAlpha=Math.min(1,b.t*4);
+ if(b.e.anna){ctx.strokeStyle=b.col;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,by+h);ctx.lineTo(b.e.x,b.e.y-66);ctx.stroke()}
  ctx.fillStyle=b.col;rr(bx,by,w,h,10);ctx.fill();ctx.strokeStyle='#13292a';ctx.lineWidth=2;ctx.stroke();
  if(!b.e.caller){ctx.beginPath();ctx.moveTo(x-6,by+h);ctx.lineTo(x,by+h+8);ctx.lineTo(x+6,by+h);ctx.fill()}
  else{ctx.fillStyle='#13292a';ctx.fillText('Anrufer:',bx+10,by-4)}
@@ -586,7 +594,7 @@ function draw(){
  const sh=S.shake>0?(Math.random()-.5)*10:0;
  ctx.setTransform(scale,0,0,scale,(-S.cam+sh)*scale,offY);
  drawBg(S.cam);
- if(S.walker){const w=S.walker,t=S.lv*.3;person(w.x,w.y,w.f,{zom:t>.5,skin:mix('#e0ad80','#8fbf6a',t),shirt:'#2b4c8c',pants:'#22375f',hair:'#3b2a1e',tie:1,headset:1,walk:w.walk,moving:w.mv,sc:w.sc})}
+ if(S.walker&&!S.walker.anna){const w=S.walker,t=S.lv*.3;person(w.x,w.y,w.f,{zom:t>.5,skin:mix('#e0ad80','#8fbf6a',t),shirt:'#2b4c8c',pants:'#22375f',hair:'#3b2a1e',tie:1,headset:1,walk:w.walk,moving:w.mv,sc:w.sc})}
  for(const s of S.solids)drawSolid(s);
  for(const it of S.items)drawItem(it);
  for(const q of S.puddles){ctx.globalAlpha=Math.min(1,q.t/2)*.75;ctx.fillStyle='#8fd0f0';ctx.beginPath();ctx.ellipse(q.x,FLOOR+4,40,7,0,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(q.x-12,FLOOR+2,10,2,0,0,7);ctx.fill();ctx.globalAlpha=1}
@@ -603,6 +611,10 @@ function draw(){
   person(z.x,z.y,z.f,{zom:t>.5,skin,shirt:{c:'#2b4c8c',o:'#f4f1e6',h:'#5d7a8c',i:'#3a3f4a',f:'#ff7a2e',a:'#a8935f'}[z.k]||z.shirt,pants:'#3a3a48',walk:z.walk,moving:!!z.vx,sc:z.sc,dead:z.dead,flash:z.hurt>0,tie:z.k==='c',headset:z.k==='c',glasses:z.k==='i',chef:z.k==='o',cap:z.k==='h',mop:z.k==='h',hood:z.k==='i',band:z.k==='f',boxes:z.k==='a',hair:z.k==='p'?'#d19a3a':z.k==='c'?'#3b2a1e':z.k==='f'?'#1b1b1b':'#5a3a1a'});
   if(z.k==='c'&&!z.dead){ctx.fillStyle='#0008';ctx.fillRect(z.x-30,z.y-z.h-22,60,7);ctx.fillStyle='#ff4d3d';ctx.fillRect(z.x-30,z.y-z.h-22,60*z.hp/z.max,7)}
  }
+ if(S.walker&&S.walker.anna){const w=S.walker; // vor den Tischen, sonst sieht man sie nicht
+  person(w.x,w.y,w.f,{shirt:'#b14fc4',pants:'#4a2a5e',hair:'#c4622d',long:1,walk:w.walk,moving:w.mv,sc:w.sc});
+  const up=w.mv?0:Math.sin(S.t*9)*3;ctx.save();ctx.translate(w.x+w.f*21,w.y-32+up);ctx.fillStyle='#fff';ctx.fillRect(-10,-13,20,26);ctx.strokeStyle='#13292a';ctx.lineWidth=1.5;ctx.strokeRect(-10,-13,20,26);
+  ctx.fillStyle='#4be08a';[5,8,12,16].forEach((h,i)=>ctx.fillRect(-7.5+i*4,9-h,3,h));ctx.restore()}
  if(!(p.inv>0&&Math.floor(p.inv*12)%2))person(p.x,p.y,p.f,{headset:1,walk:p.walk,moving:p.vx&&p.g,swing:p.sw,seated:p.seated||p.dash>0,scared:S.mode==='intro'&&S.t>9});
  if(p.sp&&p.sp.k==='ext'&&!p.seated){ctx.save();ctx.translate(p.x+p.f*16,p.y-48);ctx.scale(p.f*.8,.8);weapIcon('ext');ctx.restore()}
  if(p.dash>0){ctx.strokeStyle='#fff8';ctx.lineWidth=3;for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(p.x-p.f*(30+i*6),p.y-30-i*14);ctx.lineTo(p.x-p.f*(70+i*10),p.y-30-i*14);ctx.stroke()}}
