@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Zombie-Hotline</title>
-<meta name="claude:search" content="Ein 2D-Side-Scroller im Browser: Man sitzt im Callcenter von NetzBlitz am Telefon, als die Zombieapokalypse ausbricht. Man läuft und springt durch Büro, Kantine, Serverraum und Foyer, zielt mit der Maus und wirft Tacker, wehrt Zombie-Kollegen mit Tastatur, Feuerlöscher, Bürostuhl und Toner-Bombe ab und trifft am Ausgang auf den Chef Gheorg als Endgegner. Robert Riddler, das Sales-Genie, hilft mit Verträgen, und Deniz aus der Zeitplanung stempelt Zombies in den Urlaub. Fotograf Khan blitzt sie starr. Gezeichnete Figuren, Touch-Steuerung am Handy. Eine Fortsetzung von Gheorgs Tarif-Attacke.">
+<meta name="claude:search" content="Ein 2D-Side-Scroller im Browser: Man sitzt im Callcenter von NetzBlitz am Telefon, als die Zombieapokalypse ausbricht. Man läuft und springt durch Büro, Kantine, Serverraum und Foyer, zielt mit der Maus und wirft Tacker, wehrt Zombie-Kollegen mit Tastatur, Feuerlöscher, Bürostuhl und Toner-Bombe ab und trifft am Ausgang auf den Chef Gheorg als Endgegner. Robert Riddler, das Sales-Genie, hilft mit Verträgen, und Deniz aus der Zeitplanung stempelt Zombies in den Urlaub. Fotograf Khan blitzt sie starr, Bilal rennt sie um. Gezeichnete Figuren, Touch-Steuerung am Handy. Eine Fortsetzung von Gheorgs Tarif-Attacke.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
@@ -305,7 +305,27 @@ function knipsen(w){
  else{S.p.hp=Math.min(5,S.p.hp+1);S.nums.push({x:S.p.x,y:S.p.y-120,t:1.5,s:'+1 Leben',c:'#9bd46a'})}
  bub(w,z.length?pick(['Im Kasten! Jetzt hau drauf!','Schön stillhalten!','Das kommt auf die Titelseite!','Nicht blinzeln … zu spät!']):'Schönes Porträt! Siehst gleich fitter aus.',2,'#ffe3c2');hud();
 }
-const GAESTE=['g','k','d','r','a']; // Reihenfolge der Besuche
+// Bilal, der Umsetzer: 2 Meter groß, redet kurz und rennt dann die Zombies aus dem Bild
+const BILAL=[
+ ['Bilal. Ich mach das schnell.',['DER Bilal?!','Es gibt dich wirklich!']],
+ ['Wer hat mich gerufen?',['Alle! Den ganzen Tag!','Der Gheorg schwärmt nur von dir!']],
+ ['Kurz mal Platz machen.',['Sehr gern!','Nimm alle mit!']],
+ ['Problem? Wo?',['Da, da und da!','Eher: Wo nicht?']],
+ ['Erledigt ist besser als geplant.',['Sag das mal der Deniz!','Unterschreib ich!']],
+ ['Zwei Meter, null Ausreden.',['Ich hab 1,92 und ganz viele!','Der Gheorg hat drei Meter!']],
+ ['Meeting? Nein danke. Ich mach.',['Mein Held!','Kannst du mein Chef werden?']],
+ ['Reden die noch? Ich setz um.',['Dann setz die da um!','Die stöhnen nur!']]
+];
+const BILALCHEF=['Gheorg, heute setz ich DICH um!',['BILAL! Endlich!','Der Umsetzer kommt!']];
+let bilalRest=[0];
+function bilalSpruch(){if(!bilalRest.length)bilalRest=BILAL.map((_,i)=>i).slice(1).sort(()=>Math.random()-.5);return BILAL[bilalRest.shift()]}
+function umsetzen(w){ // beim Durchrennen: alles, was im Weg steht, fliegt raus
+ for(const z of S.zs){if(z.dead||!z.turn||Math.abs(z.x-w.x)>z.w/2+38)continue;
+  if(z.k==='c'){if(w.chefT)continue;w.chefT=1;z.hp=Math.max(1,z.hp-6);z.ch=z.wu=0;z.st=2.2;z.hurt=.1;S.shake=.4;S.stop=.12;S.nums.push({x:z.x,y:z.y-z.h-12,t:1.6,s:'UMGESETZT! 6',c:'#ffd23f'});bub(z,'BILAL?! Du bist doch MEIN Umsetzer!',2.6,'#ffd23f');parts(z.x,z.y-80,'#ffd23f',18);tone(60,.35,'sawtooth',.1,0,28);continue}
+  z.dead=.01;z.flug=1;z.vx=w.f*(620+Math.random()*160);z.vy=-520-Math.random()*160;run.kills++;w.n=(w.n||0)+1;S.shake=.2;
+  S.nums.push({x:z.x,y:z.y-z.h-12,t:1.3,s:'UMGESETZT!',c:'#ffd23f'});parts(z.x,z.y-50,'#7fbf4a',10);tone(110,.2,'sawtooth',.08,0,45);if(w.n===1)bub(w,'Umgesetzt.',1.6,'#ffd9a0');hud()}
+}
+const GAESTE=['g','b','a','k','g','d','a','r']; // Reihenfolge der Besuche
 let gast=0;
 let annaN=0,annaRest=[]; // jeder zweite Besuch ist der Quartalsreport, dazwischen gemischt ohne Wiederholung
 function annaSpruch(){
@@ -437,17 +457,22 @@ function walkBy(dt){
  if(S.end&&S.end.t<23.8)return;
  if(!w){
   if((S.bossT-=dt)>0)return;
-  const chef=S.zs.some(z=>z.k==='c'&&!z.dead&&Math.abs(z.x-p.x)<vw),k=annaDran||chef?'a':GAESTE[gast++%GAESTE.length]; // beim Endkampf kommt nur Anna
-  const anna=k==='a',rob=k==='r',den=k==='d',khan=k==='k';annaDran=false;
-  const f=p.vx>0?-1:p.vx<0?1:Math.random()<.5?1:-1;
-  S.walker={anna,rob,den,khan,x:f>0?S.cam-70:S.cam+vw+70,y:FLOOR,f,h:92,sc:anna?.52:rob?.97:den?.9:khan?.96:1.5625/* 1 m : 3 m, Kim ist 1,92 m */,walk:0,said:0,rep:0,st:0};return;
+  const cz=S.zs.find(z=>z.k==='c'&&!z.dead&&Math.abs(z.x-p.x)<vw),hilfe=cz&&cz.hp<cz.max/2&&!cz.bilal,k=annaDran?'a':hilfe?'b':cz?'a':GAESTE[gast++%GAESTE.length]; // beim Endkampf kommt Anna, und einmal hilft Bilal
+  if(hilfe&&k==='b')cz.bilal=1;
+  const anna=k==='a',rob=k==='r',den=k==='d',khan=k==='k',bil=k==='b';annaDran=false;
+  const f=bil&&cz?(cz.x>S.cam+vw/2?1:-1):p.vx>0?-1:p.vx<0?1:Math.random()<.5?1:-1;
+  S.walker={anna,rob,den,khan,bil,cz:bil&&cz?1:0,x:f>0?S.cam-70:S.cam+vw+70,y:FLOOR,f,h:92,sc:anna?.52:rob?.97:den?.9:khan?.96:bil?1.04:1.5625/* 1 m : 3 m, Kim ist 1,92 m */,walk:0,said:0,rep:0,st:0};return;
  }
  const talk=w.said&&w.said<(w.rob||w.khan?4:w.den?(w.rad?5.6:4):2.4); // bleibt zum Fragen kurz stehen
- w.mv=!talk;
- if(!talk){w.x+=w.f*190*dt;w.walk+=dt*(w.anna?17:w.rob||w.den||w.khan?11:7);w.st-=dt;if(w.st<=0){w.st=w.anna?.18:.45;w.anna||w.rob||w.den||w.khan?tone(w.rob?500:900,.03,'triangle',.015):tone(60,.1,'sine',.05,0,40)}}
+ w.mv=!talk;w.sprint=w.bil&&w.said&&!talk;
+ if(w.sprint&&(w.cz?!w.chefT:!w.los)){w.los=1; // läuft gezielt auf Gheorg bzw. den nächsten Zombie zu
+  const z=S.zs.filter(z=>!z.dead&&z.turn&&(w.cz?z.k==='c':z.x>S.cam-60&&z.x<S.cam+vw+60)).sort((a,b)=>Math.abs(a.x-w.x)-Math.abs(b.x-w.x))[0];if(z)w.f=Math.sign(z.x-w.x)||w.f}
+ if(w.sprint&&!p.flat){umsetzen(w);if(S.end&&S.end.t<23.8)return;if(Math.random()<.4)parts(w.x-w.f*14,w.y-3,'#cfc7ba',1)}
+ if(!talk){w.x+=w.f*(w.sprint?600:190)*dt;w.walk+=dt*(w.anna?17:w.sprint?22:w.rob||w.den||w.khan||w.bil?11:7);w.st-=dt;if(w.st<=0){w.st=w.anna?.18:.45;w.anna||w.rob||w.den||w.khan||w.bil?tone(w.rob?500:900,.03,'triangle',.015):tone(60,.1,'sine',.05,0,40)}}
  const sx=(w.x-S.cam)/vw;
- if(!w.said&&(w.f>0?sx>.24:sx<.76)){w.said=.01;if(w.den){denizN++;w.rad=denizN%2===0||!urlaubsreif(w).length;w.res=Math.floor(Math.random()*3)}w.q=w.khan?khanSpruch():w.den?denizSpruch(w.rad):w.anna?annaSpruch():w.rob?raetsel():naechster();bub(w,w.q[0],w.rad?2.6:3.2,w.khan?'#ffe3c2':w.den?'#bff0d8':w.anna?'#ffc2e2':w.rob?'#c9b8ff':'#ffd23f');if(w.khan)[392,494].forEach((f,i)=>tone(f,.16,'triangle',.04,i*.14));else if(w.den)[784,988].forEach((f,i)=>tone(f,.14,'triangle',.04,i*.12));else if(w.rob)[523,622,740].forEach((f,i)=>tone(f,.14,'triangle',.04,i*.11));else if(w.anna)[660,880,1100].forEach((f,i)=>tone(f,.12,'triangle',.04,i*.09));else tone(170,.35,'sawtooth',.03,0,120)}
+ if(!w.said&&(w.f>0?sx>.24:sx<.76)){w.said=.01;if(w.den){denizN++;w.rad=denizN%2===0||!urlaubsreif(w).length;w.res=Math.floor(Math.random()*3)}w.q=w.bil?(w.cz?BILALCHEF:bilalSpruch()):w.khan?khanSpruch():w.den?denizSpruch(w.rad):w.anna?annaSpruch():w.rob?raetsel():naechster();bub(w,w.q[0],w.rad?2.6:3.2,w.bil?'#ffd9a0':w.khan?'#ffe3c2':w.den?'#bff0d8':w.anna?'#ffc2e2':w.rob?'#c9b8ff':'#ffd23f');if(w.bil)[196,294,392].forEach((f,i)=>tone(f,.12,'square',.03,i*.1));else if(w.khan)[392,494].forEach((f,i)=>tone(f,.16,'triangle',.04,i*.14));else if(w.den)[784,988].forEach((f,i)=>tone(f,.14,'triangle',.04,i*.12));else if(w.rob)[523,622,740].forEach((f,i)=>tone(f,.14,'triangle',.04,i*.11));else if(w.anna)[660,880,1100].forEach((f,i)=>tone(f,.12,'triangle',.04,i*.09));else tone(170,.35,'sawtooth',.03,0,120)}
  else if(w.said){w.said+=dt;if(!w.rep&&!p.flat&&w.said>2){w.rep=1;bub(p,pick(w.q[1]),1.6)}if(w.rob&&!w.sold&&!p.flat&&w.said>3.1){w.sold=1;verkaufen(w)}if(w.khan&&!w.sold&&!p.flat&&w.said>3.1){w.sold=1;knipsen(w)}
+  if(w.bil&&!w.sold&&!w.cz&&!p.flat&&w.said>2.5){w.sold=1;if(!w.n&&!S.zs.some(z=>!z.dead&&z.turn&&(z.x-w.x)*w.f>0&&(z.x-w.x)*w.f<vw)){bub(w,'Schon alles erledigt. Hier, für dich!',2,'#ffd9a0');S.items.push({t:'w',k:pick(Object.keys(WEAP)),x:Math.max(40,Math.min(L.w-40,p.x+w.f*60)),y:FLOOR-80,on:1,vy:-200,fall:1})}}
   if(w.den&&!w.sold&&!p.flat){if(w.rad&&w.said>1.9&&w.said<4){w.tk=(w.tk||0)-dt;if(w.tk<=0){w.tk=.06+(w.said-1.9)*.1;tone(1500,.02,'square',.02)}}if(w.said>(w.rad?4.1:3.1)){w.sold=1;w.rad?radErgebnis(w):stempeln(w)}}}
  if(sx<-.35||sx>1.35){S.walker=null;S.bossT=6+Math.random()*4}
 }
@@ -568,6 +593,7 @@ function step(dt){
  // zombies
  S.groanT-=dt;
  for(const z of S.zs){
+  if(z.dead&&z.flug){z.dead+=dt;z.vy+=G*.7*dt;z.x+=z.vx*dt;z.y=Math.min(FLOOR,z.y+z.vy*dt);if(z.y>=FLOOR)z.vx*=.92;continue}
   if(z.dead){z.dead+=dt;physics(z,dt);z.vx*=.9;continue}
   if(z.frost>0){z.frost-=dt;z.hurt-=dt;z.vx*=.9;physics(z,dt);continue} // steht fürs Foto still
   z.hurt-=dt;
@@ -581,7 +607,7 @@ function step(dt){
    else if(z.ch>0){z.ch-=dt;z.vx=z.cf*(wut?560:470);if(z.ch<=0||z.blocked){z.ch=0;z.st=1.5;z.vx=0;S.shake=.25;tone(60,.3,'sine',.1,0,30);bub(z,pick(['Uff … Moment …','Mein Rücken!','Kurze Pause …','Sitzt die Frisur noch?','Ich brauch einen Kaffee …','Drei Meter sind viel zu tragen …']),1.4,'#ffd23f')}}
    else if(z.wu>0){z.wu-=dt;z.vx=0;z.cf=z.f=Math.sign(p.x-z.x)||z.f;if(z.wu<=0){z.ch=.8;z.blocked=0;tone(90,.5,'sawtooth',.07,0,220)}}
    else if(z.ct<=0&&near&&!dc&&adx<520){z.ct=wut?3.8:5.4;z.wu=.8;bub(z,pick(['QUOTE, ICH KOMME!','JETZT WIRD VERKAUFT!','ABSCHLUSS!','ICH BIN EIN UMSETZER!','PLATZ DA, CHEFSACHE!']),1,'#ff9a8f');tone(200,.6,'square',.04,0,420)}
-   if(wut&&!z.wut){z.wut=1;bub(z,'Jetzt gibt’s Überstunden!',1.8,'#ff9a8f')}
+   if(wut&&!z.wut){z.wut=1;S.bossT=Math.min(S.bossT,1.5);bub(z,'Jetzt gibt’s Überstunden!',1.8,'#ff9a8f')}
   }
   if(!dc&&z.hurt<=0){
    if(z.k==='i'&&adx<300){z.vx=0;z.f=Math.sign(p.x-z.x)||z.f;if(z.cd<=0){z.cd=1.9;S.eshots.push({x:z.x+z.f*22,y:z.y-72,vx:z.f*(260+adx*.35),vy:-280,t:3,k:Math.random()<.5?'mouse':'cd'});tone(600,.06,'triangle',.03);if(Math.random()<.4)bub(z,pick(IT),1.6,'#d9f2c4')}}
@@ -742,7 +768,7 @@ function person(x,y,f,o){
  const kq=o.swing>0&&o.cmb===3?1-o.swing/(o.swT||.4):0,ka=kq*Math.PI*2,kx=kq?Math.min(1,Math.sin(kq*Math.PI)*1.8):0;if(kq&&Math.cos(ka)<0)ctx.scale(-1,1); // Roundhouse-Kick: einmal um die eigene Achse
  const s=Math.sin(o.walk||0)*(o.moving?11:1.5);
  const skin=o.skin||'#e0ad80';
- const lean=o.zom?.12:-.2*kx;
+ const lean=o.zom?.12:o.sprint?.22:-.2*kx;
  // legs
  ctx.strokeStyle=o.pants||'#22405a';ctx.lineWidth=10;ctx.lineCap='round';
  if(o.seated){ctx.beginPath();ctx.moveTo(-2,-40);ctx.lineTo(22,-40);ctx.lineTo(26,-4);ctx.stroke();
@@ -756,6 +782,7 @@ function person(x,y,f,o){
  // torso
  ctx.fillStyle=o.shirt||'#ff4d3d';rr(-11,-80,22,42,6);ctx.fill();
  if(o.jacket){ctx.fillStyle='#174f9c';rr(-12,-43,24,6,3);ctx.fill();rr(-6,-85,15,9,4);ctx.fill();ctx.fillStyle='#dfeeff';ctx.fillRect(-11,-63,22,4);ctx.strokeStyle='#dfe6ee';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(6,-78);ctx.lineTo(6,-40);ctx.stroke()}
+ if(o.breit){ctx.fillStyle=o.shirt;rr(-15,-82,30,28,9);ctx.fill();ctx.fillStyle='#ffd23f';ctx.fillRect(-11,-44,22,3);rr(-7,-85,14,5,2);ctx.fill()}
  if(o.genie){ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(-1,-80);ctx.lineTo(10,-80);ctx.lineTo(4.5,-58);ctx.fill();ctx.fillStyle='#8a5a2b';rr(-28,-40,24,18,3);ctx.fill();ctx.fillStyle='#ffd23f';ctx.fillRect(-18,-33,4,4);ctx.strokeStyle='#8a5a2b';ctx.lineWidth=2.5;ctx.strokeRect(-20,-44,8,5)}
  if(o.tie){ctx.fillStyle=typeof o.tie==='string'?o.tie:'#ff4d3d';ctx.beginPath();ctx.moveTo(4,-78);ctx.lineTo(9,-56);ctx.lineTo(4,-50);ctx.lineTo(1,-56);ctx.fill()}
  if(o.apron){ctx.fillStyle='#f4f1e6';ctx.fillRect(-2,-66,13,30)}
@@ -773,6 +800,7 @@ function person(x,y,f,o){
  else if(o.swing>0){const a=-1.3+(1-o.swing/.2)*2.2;ctx.moveTo(2,-72);const hx=2+Math.cos(a)*28,hy=-72+Math.sin(a)*28;ctx.lineTo(hx,hy);ctx.stroke();
   ctx.save();ctx.translate(hx,hy);ctx.rotate(a);ctx.fillStyle='#2b3a3a';ctx.fillRect(-4,-6,46,12);ctx.fillStyle='#9aa';for(let k=0;k<5;k++)ctx.fillRect(1+k*8,-3,6,5);ctx.restore()}
  else if(o.seated){ctx.moveTo(2,-72);ctx.lineTo(14,-56);ctx.lineTo(34,-56);ctx.stroke()}
+ else if(o.breit){const h=o.sprint?[[20,-60],[34,-78]]:[[-s*.4+5,-58],[-s*.7+7,-43]];ctx.lineWidth=10;ctx.moveTo(1,-73);ctx.lineTo(...h[0]);ctx.stroke();ctx.strokeStyle=skin;ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(...h[0]);ctx.lineTo(...h[1]);ctx.stroke();if(o.sprint){ctx.beginPath();ctx.moveTo(18,-66);ctx.lineTo(36,-64);ctx.stroke()}}
  else{ctx.moveTo(2,-72);ctx.lineTo(-s*.6+4,-46);ctx.stroke()}
  // head
  if(o.long){ctx.fillStyle=o.hair;rr(-15,-106,17,42,7);ctx.fill();ctx.fillStyle=o.shirt;ctx.beginPath();ctx.moveTo(-10,-52);ctx.lineTo(10,-52);ctx.lineTo(17,-26);ctx.lineTo(-17,-26);ctx.fill()}
@@ -785,11 +813,18 @@ function person(x,y,f,o){
   ctx.lineCap='round';for(let k=0;k<6;k++){ctx.lineWidth=k%2?.9:1.3;ctx.strokeStyle=k%2?'#eef1f4':'#7b828a';ctx.beginPath();ctx.moveTo(13-k*2.4,-107.5);ctx.bezierCurveTo(16-k*3,-119+k*1.2,2-k*2.4,-124+k*2.4,-14+k*.6,-114+k*4);ctx.stroke()} // zurückgekämmte Strähnen
   ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(9.5,-100,4,2.8,0,0,7);ctx.fill();
   ctx.lineWidth=2.2;ctx.strokeStyle='#767d85';ctx.beginPath();ctx.moveTo(5,-104);ctx.lineTo(13,-104.5);ctx.stroke();
- }else{ctx.fillStyle=o.hair||'#2b1b10';ctx.beginPath();ctx.arc(0,-102,14,Math.PI*.95,Math.PI*1.9);ctx.lineTo(-12,-92);ctx.fill()}
+ }else if(!o.breit){ctx.fillStyle=o.hair||'#2b1b10';ctx.beginPath();ctx.arc(0,-102,14,Math.PI*.95,Math.PI*1.9);ctx.lineTo(-12,-92);ctx.fill()}
  if(o.chef){ctx.fillStyle='#fff';rr(-12,-128,26,18,6);ctx.fill();ctx.fillRect(-10,-114,22,6)}
  if(o.zom){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(9,-100,4,0,7);ctx.fill();ctx.fillStyle='#c0262b';ctx.beginPath();ctx.arc(10,-100,1.8,0,7);ctx.fill();
   ctx.strokeStyle='#2a3a1a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(6,-90);ctx.lineTo(9,-92);ctx.lineTo(12,-89);ctx.lineTo(15,-91);ctx.stroke()}
  else{ctx.fillStyle='#222';ctx.beginPath();ctx.arc(9,-100,2,0,7);ctx.fill();ctx.strokeStyle='#222';ctx.lineWidth=2;ctx.beginPath();if(o.scared)ctx.arc(10,-90,3,0,7);else{ctx.moveTo(6,-91);ctx.quadraticCurveTo(10,-88,14,-91)}ctx.stroke()}
+ if(o.breit){ // Bilal: Seiten kurz, oben Volumen, gestutzter Bart
+  ctx.fillStyle='#4a3a30';ctx.beginPath();ctx.moveTo(8,-109);ctx.lineTo(-6,-112);ctx.quadraticCurveTo(-14,-106,-12.5,-94);ctx.lineTo(-7,-90);ctx.quadraticCurveTo(-3,-96,-3,-103);ctx.lineTo(7,-106);ctx.fill();
+  ctx.fillStyle=o.hair;ctx.beginPath();ctx.moveTo(15,-107);ctx.quadraticCurveTo(19,-117,9,-119);ctx.quadraticCurveTo(-6,-121,-12,-111);ctx.quadraticCurveTo(-12,-107,-9,-106);ctx.quadraticCurveTo(2,-110,15,-107);ctx.fill();
+  ctx.strokeStyle='#4b3a31';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(-7,-110);ctx.quadraticCurveTo(2,-117,13,-113);ctx.stroke();
+  ctx.fillStyle='#3a2b23';ctx.beginPath();ctx.moveTo(-8,-94);ctx.quadraticCurveTo(-6,-84,5,-83);ctx.quadraticCurveTo(14,-83.5,15.5,-91);ctx.quadraticCurveTo(9,-95.5,4,-92);ctx.quadraticCurveTo(-1,-88,-5,-95);ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(6,-91);ctx.lineTo(14,-91.5);ctx.quadraticCurveTo(10,-86.5,6,-91);ctx.fill();
+  ctx.beginPath();ctx.ellipse(9,-99.5,3.4,2.5,0,0,7);ctx.fill();ctx.fillStyle='#2a1a10';ctx.beginPath();ctx.arc(10,-99.5,1.9,0,7);ctx.fill();ctx.strokeStyle=o.hair;ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(4.5,-104);ctx.lineTo(14,-103.5);ctx.stroke()}
  if(o.haube){ctx.fillStyle='#2f6f7a';ctx.beginPath();ctx.moveTo(-14,-103);ctx.quadraticCurveTo(-17,-122,-3,-123);ctx.quadraticCurveTo(15,-122,16.5,-104);ctx.fill();ctx.strokeStyle='#24565f';ctx.lineWidth=1.4;for(let k=0;k<5;k++){ctx.beginPath();ctx.moveTo(-10+k*5.4,-107);ctx.quadraticCurveTo(-9+k*4.6,-116,-4+k*1.6,-122);ctx.stroke()}
   ctx.fillStyle='#3f8b98';rr(-15.5,-110,33,8.5,4);ctx.fill();
   ctx.fillStyle='#fff';ctx.fillRect(13,-91,10,2.8);ctx.fillStyle='#e0a050';ctx.fillRect(13,-91,3,2.8);ctx.fillStyle=Math.sin(S.t*4)>0?'#ff5a2a':'#d63c1a';ctx.fillRect(22,-91.3,2.8,3.4)}
@@ -1006,7 +1041,7 @@ function draw(){
  if(S.end&&S.end.open>0)drawMarkus();
  if(S.walker&&S.walker.rob){const w=S.walker;person(w.x,w.y,w.f,{skin:'#e8b892',shirt:'#23305e',pants:'#1a2448',tie:'#ffd23f',genie:1,hair:'#4a2f1c',walk:w.walk,moving:w.mv,sc:w.sc});
   ctx.fillStyle='#ffd23f';for(let i=0;i<4;i++){const a=S.t*1.6+i*1.57,g=2+Math.sin(S.t*6+i*2)*1.5,x=w.x+Math.cos(a)*32,y=w.y-72+Math.sin(a)*46;ctx.beginPath();ctx.moveTo(x,y-g*2);ctx.lineTo(x+g*.6,y);ctx.lineTo(x,y+g*2);ctx.lineTo(x-g*.6,y);ctx.fill()}}
- else if(S.walker&&!S.walker.anna&&!S.walker.den&&!S.walker.khan){const w=S.walker;person(w.x,w.y,w.f,{skin:'#e3b48d',shirt:'#1f6fd6',pants:'#4d6b3a',jacket:1,gel:1,headset:1,walk:w.walk,moving:w.mv,sc:w.sc})}
+ else if(S.walker&&!S.walker.anna&&!S.walker.den&&!S.walker.khan&&!S.walker.bil){const w=S.walker;person(w.x,w.y,w.f,{skin:'#e3b48d',shirt:'#1f6fd6',pants:'#4d6b3a',jacket:1,gel:1,headset:1,walk:w.walk,moving:w.mv,sc:w.sc})}
  for(const s of S.solids)drawSolid(s);
  for(const it of S.items)drawItem(it);
  for(const q of S.puddles){ctx.globalAlpha=Math.min(1,q.t/2)*.75;ctx.fillStyle='#8fd0f0';ctx.beginPath();ctx.ellipse(q.x,FLOOR+4,40,7,0,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(q.x-12,FLOOR+2,10,2,0,0,7);ctx.fill();ctx.globalAlpha=1}
@@ -1028,6 +1063,8 @@ function draw(){
    if(z.st>0){ctx.fillStyle='#ffd23f';ctx.font='800 18px Nunito';for(let i=0;i<4;i++){const a=S.t*5+i*1.57;ctx.fillText('★',z.x-6+Math.cos(a)*34,z.y-z.h-42+Math.sin(a)*8)}}}
  }
  zeichneUrlaub();if(S.walker&&S.walker.den)zeichneDeniz(S.walker);if(S.walker&&S.walker.khan)zeichneKhan(S.walker);
+ if(S.walker&&S.walker.bil){const w=S.walker;if(w.sprint){ctx.strokeStyle='#ffffffaa';ctx.lineWidth=3;ctx.lineCap='round';for(let i=0;i<5;i++){const y=w.y-18-i*21,l=40+((S.t*300+i*37)%50);ctx.beginPath();ctx.moveTo(w.x-w.f*26,y);ctx.lineTo(w.x-w.f*(26+l),y);ctx.stroke()}}
+  person(w.x,w.y,w.f,{skin:'#cf9a6b',shirt:'#20242b',pants:'#b39b74',hair:'#17110e',breit:1,sprint:w.sprint,walk:w.walk,moving:w.mv,sc:w.sc})}
  if(S.walker&&S.walker.anna){const w=S.walker; // vor den Tischen, sonst sieht man sie nicht
   person(w.x,w.y,w.f,{shirt:'#b14fc4',pants:'#4a2a5e',hair:'#c4622d',long:1,walk:w.walk,moving:w.mv,sc:w.sc});
   const up=w.mv?0:Math.sin(S.t*9)*3;ctx.save();ctx.translate(w.x+w.f*21,w.y-32+up);ctx.fillStyle='#fff';ctx.fillRect(-10,-13,20,26);ctx.strokeStyle='#13292a';ctx.lineWidth=1.5;ctx.strokeRect(-10,-13,20,26);
