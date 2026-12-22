@@ -624,7 +624,7 @@ function drawItem(it){
  ctx.restore();
 }
 
-// Markus: Riesenechse im schönsten schwarzen Anzug mit pinker Krawatte
+// Markus: ein Mensch, 80 Meter groß, im schönsten schwarzen Anzug mit pinker Krawatte
 function edgePath(){ctx.beginPath();ctx.moveTo(S.cam-20,-2100);ctx.lineTo(S.cam-20,EDGE);const a=Math.floor(S.cam/34)-1;for(let i=a;i<a+vw/34+3;i++)ctx.lineTo(i*34,EDGE+((i*37%5+5)%5-2)*6);ctx.lineTo(S.cam+vw+40,-2100);ctx.closePath()}
 function drawMarkus(){
  const e=S.end,t=e.t,cx=S.cam+vw/2,top=-offY/scale;
@@ -636,8 +636,8 @@ function drawMarkus(){
  ctx.translate(cx,Math.max(-120,top*.5)+118+(1-rise)**2*330+Math.sin(t*2)*3);ctx.scale(1.9,1.9);
  markusBust(t>20.3&&t<22.3?Math.abs(Math.sin(t*9))*8+5:4,Math.max(-5,Math.min(5,(S.p.x-cx)/40)));
  ctx.restore();
- // Hände an der Kante, Ärmel mit weißer Manschette
- if(rise>.6)for(const d of [-1,1]){const x=cx+d*Math.min(290,vw*.42),y=EDGE;ctx.save();ctx.translate(x,y);ctx.scale(2,2);ctx.translate(-x,-y);ctx.fillStyle='#5fa552';rr(x-28,y-14,56,28,12);ctx.fill();ctx.fillStyle='#f4f1e6';for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(x-26+i*14,y+10);ctx.lineTo(x-20+i*14,y+28);ctx.lineTo(x-14+i*14,y+10);ctx.fill()}ctx.restore()}
+ // Hände greifen von hinten über die Kante
+ if(rise>.6)for(const d of [-1,1]){const x=cx+d*Math.min(290,vw*.42),y=EDGE;ctx.save();ctx.translate(x,y);ctx.scale(2,2);ctx.translate(-x,-y);ctx.fillStyle='#e6b28a';rr(x-28,y-20,56,28,12);ctx.fill();for(let i=0;i<4;i++){ctx.fillStyle='#e6b28a';rr(x-28+i*14,y-6,13,30,6);ctx.fill();ctx.strokeStyle='#b97f58';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle='#f6d6bd';rr(x-25+i*14,y+14,7,7,3);ctx.fill()}ctx.restore()}
  // Dachstück fliegt weg
  if(e.open<1){const r=e.open;ctx.save();ctx.translate(cx,-r*r*900);ctx.rotate(-r*.5);ctx.translate(-cx,0);edgePath();ctx.fillStyle=L.wall;ctx.fill();ctx.strokeStyle='#5a5148';ctx.lineWidth=5;ctx.stroke();ctx.restore()}
  // Sprechblase
@@ -645,18 +645,23 @@ function drawMarkus(){
  if(say){ctx.font='800 15px Nunito';const w=ctx.measureText(say).width+24,x=cx-w/2,y=EDGE-32;ctx.fillStyle='#ffb3d9';ctx.strokeStyle='#13292a';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(cx-9,y+1);ctx.lineTo(cx,y-14);ctx.lineTo(cx+9,y+1);ctx.fill();ctx.stroke();rr(x,y,w,30,10);ctx.fill();ctx.stroke();ctx.fillStyle='#13292a';ctx.fillText(say,x+12,y+20)}
 }
 function markusBust(roar,look){
- ctx.fillStyle='#3f7d3a';for(let i=0;i<5;i++){const x=(i-2)*30;ctx.beginPath();ctx.moveTo(x-15,-52);ctx.lineTo(x,-92+Math.abs(i-2)*11);ctx.lineTo(x+15,-52);ctx.fill()}
- ctx.fillStyle='#5fa552';ctx.fillRect(-42,20,84,60); // Hals
+ ctx.fillStyle='#cf9670';ctx.fillRect(-32,10,64,60); // Hals
  ctx.fillStyle='#0d0d12';ctx.beginPath();ctx.moveTo(-40,56);ctx.lineTo(-150,82);ctx.quadraticCurveTo(-160,96,-128,310);ctx.lineTo(128,310);ctx.quadraticCurveTo(160,96,150,82);ctx.lineTo(40,56);ctx.fill();
  ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(-40,54);ctx.lineTo(40,54);ctx.lineTo(0,190);ctx.fill();
  ctx.fillStyle='#ff4fa3';ctx.beginPath();ctx.moveTo(-13,60);ctx.lineTo(13,60);ctx.lineTo(8,78);ctx.lineTo(17,150);ctx.lineTo(0,172);ctx.lineTo(-17,150);ctx.lineTo(-8,78);ctx.fill();ctx.fillStyle='#d92f83';ctx.fillRect(-8,76,16,3);
  ctx.fillStyle='#24242e';for(const d of [-1,1]){ctx.beginPath();ctx.moveTo(d*40,52);ctx.lineTo(d*72,66);ctx.lineTo(d*62,100);ctx.lineTo(d*74,106);ctx.lineTo(0,196);ctx.lineTo(d*34,72);ctx.fill()} // Revers
  ctx.fillStyle='#ff4fa3';ctx.beginPath();ctx.moveTo(88,112);ctx.lineTo(96,98);ctx.lineTo(104,108);ctx.lineTo(112,97);ctx.lineTo(118,112);ctx.fill(); // Einstecktuch
  // Kopf
- ctx.fillStyle='#5fa552';rr(-72,-60,144,86,38);ctx.fill();ctx.fillStyle='#6fba60';rr(-56,-18,112,50+roar*.4,24);ctx.fill();
- ctx.fillStyle='#3b0d18';rr(-46,8,92,8+roar,8);ctx.fill();ctx.fillStyle='#fff';for(let i=0;i<8;i++){const x=-42+i*11;ctx.beginPath();ctx.moveTo(x,8);ctx.lineTo(x+5,16);ctx.lineTo(x+10,8);ctx.fill()}
- ctx.fillStyle='#2f6a2b';ctx.beginPath();ctx.ellipse(-12,-6,4,3,0,0,7);ctx.ellipse(12,-6,4,3,0,0,7);ctx.fill();
- for(const d of [-1,1]){ctx.fillStyle='#ffe14d';ctx.beginPath();ctx.ellipse(d*36,-32,15,11,0,0,7);ctx.fill();ctx.fillStyle='#111';ctx.beginPath();ctx.ellipse(d*36+look,-29,3.5,8,0,0,7);ctx.fill();ctx.strokeStyle='#2f6a2b';ctx.lineWidth=7;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(d*18,-38);ctx.lineTo(d*54,-50);ctx.stroke()}
+ ctx.fillStyle='#d9a37c';for(const d of [-1,1]){ctx.beginPath();ctx.ellipse(d*57,-20,9,15,0,0,7);ctx.fill()} // Ohren
+ ctx.fillStyle='#e6b28a';ctx.beginPath();ctx.moveTo(-54,-55);ctx.lineTo(-38,-72);ctx.lineTo(38,-72);ctx.lineTo(54,-55);ctx.lineTo(54,0);ctx.quadraticCurveTo(48,36,18,44);ctx.lineTo(-18,44);ctx.quadraticCurveTo(-48,36,-54,0);ctx.fill();
+ ctx.fillStyle='#2a1c14';ctx.beginPath();ctx.moveTo(-61,-24);ctx.quadraticCurveTo(-72,-92,-14,-94);ctx.quadraticCurveTo(66,-100,61,-24);ctx.lineTo(53,-28);ctx.quadraticCurveTo(54,-56,34,-60);ctx.quadraticCurveTo(-6,-52,-36,-66);ctx.quadraticCurveTo(-52,-54,-53,-28);ctx.fill(); // Seitenscheitel
+ ctx.strokeStyle='#4a3426';ctx.lineWidth=2.5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-34,-67);ctx.quadraticCurveTo(-20,-84,16,-87);ctx.stroke();
+ for(const d of [-1,1]){
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(d*25,-24,12,8,0,0,7);ctx.fill();ctx.fillStyle='#3a2a1e';ctx.beginPath();ctx.arc(d*25+look,-22,5,0,7);ctx.fill();
+  ctx.strokeStyle='#2a1c14';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(d*11,-33);ctx.lineTo(d*39,-43);ctx.stroke()}
+ ctx.strokeStyle='#b97f58';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-5,-38);ctx.lineTo(-4,-45);ctx.moveTo(5,-38);ctx.lineTo(4,-45);ctx.moveTo(2,-20);ctx.quadraticCurveTo(12,0,8,4);ctx.quadraticCurveTo(0,8,-7,4);ctx.stroke();
+ if(roar>4.5){ctx.fillStyle='#5a1520';rr(-24,16,48,8+roar,9);ctx.fill();ctx.fillStyle='#fff';rr(-19,16,38,6,2);ctx.fill()}
+ else{ctx.strokeStyle='#8a4a3a';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-20,25);ctx.quadraticCurveTo(0,16,20,25);ctx.stroke()}
 }
 // Totale: Markus (80 m) neben dem Callcenter (14 m), alles im echten Größenverhältnis (7 Einheiten = 1 m)
 function drawTotale(){
@@ -667,14 +672,14 @@ function drawTotale(){
  ctx.setTransform(u*z,0,0,u*z,W/2+sh,gy);const half=W/2/u/z+20;
  ctx.fillStyle='#ffe9b0';ctx.beginPath();ctx.arc(-half*.7,-430,34,0,7);ctx.fill();
  for(let i=0;i<half*2/46+1;i++){const x=-half+i*46,h=60+(i*71%110);ctx.fillStyle='#2a1638';ctx.fillRect(x,-h,42,h);ctx.fillStyle='#ffcf6a55';for(let k=0;k<h/16-1;k++)if((i*3+k*5)%4)ctx.fillRect(x+6+(k*13%3)*11,-h+7+k*16,6,7)}
- // Schwanz, Beine, Lackschuhe
- ctx.strokeStyle='#5fa552';ctx.lineCap='round';ctx.lineWidth=44;ctx.beginPath();ctx.moveTo(60,-190);ctx.quadraticCurveTo(170,-20,215,-60+Math.sin(t*3)*14);ctx.stroke();
+ // Beine, Lackschuhe
+ ctx.lineCap='round';
  ctx.fillStyle='#0d0d12';ctx.fillRect(-100,-210,86,200);ctx.fillRect(14,-210,86,200);ctx.fillStyle='#050507';for(const d of [-1,1]){ctx.beginPath();ctx.ellipse(d*64,-10,58,18,0,0,7);ctx.fill()}
  ctx.save();ctx.translate(0,-490);
  // Arme, der rechte hält das Dach
  ctx.strokeStyle='#0d0d12';ctx.lineWidth=52;ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(-128,112);ctx.lineTo(-162,210);ctx.lineTo(-140,290);ctx.moveTo(128,112);ctx.lineTo(178,150);ctx.lineTo(172,60);ctx.stroke();
  ctx.fillStyle='#fff';ctx.fillRect(-168,296,56,10);ctx.fillRect(146,36,52,10);
- ctx.fillStyle='#5fa552';ctx.beginPath();ctx.arc(-140,322,24,0,7);ctx.arc(172,16,24,0,7);ctx.fill();
+ ctx.fillStyle='#e6b28a';ctx.beginPath();ctx.arc(-140,322,24,0,7);ctx.arc(172,16,24,0,7);ctx.fill();
  ctx.save();ctx.translate(172,-10);ctx.rotate(-.25+Math.sin(t*5)*.05);ctx.fillStyle='#c4bde6';ctx.beginPath();ctx.moveTo(-85,-12);ctx.lineTo(85,-12);ctx.lineTo(76,2);ctx.lineTo(50,10);ctx.lineTo(20,1);ctx.lineTo(-20,12);ctx.lineTo(-60,2);ctx.fill();ctx.strokeStyle='#5a5148';ctx.lineWidth=3;ctx.stroke();ctx.restore();
  markusBust(t<18.3?Math.abs(Math.sin(t*9))*12+8:4,-3);
  ctx.restore();
@@ -690,14 +695,13 @@ function drawTotale(){
   ctx.beginPath();if(wide){ctx.moveTo(x+90,y+20);ctx.lineTo(-90,-475);ctx.lineTo(x+90,y+48)}else{ctx.moveTo(-14,y+62);ctx.lineTo(0,-596);ctx.lineTo(14,y+62)}ctx.fill();ctx.stroke();rr(x-112,y,224,66,16);ctx.fill();ctx.stroke();ctx.fillStyle='#13292a';ls.forEach((l,i)=>ctx.fillText(l,x,y+28+i*26))}
  ctx.textAlign='start';ctx.setTransform(1,0,0,1,0,0);
 }
-function drawFoot(){ // Lackschuh, aus dem die Krallen schauen
+function drawFoot(){ // Lackschuh
  const e=S.end,y=FLOOR+4-(1-e.foot)*(FLOOR+offY/scale+160);
  ctx.save();ctx.translate(e.fx,y);ctx.scale(2.6,2.6);
  ctx.fillStyle='#0d0d12';ctx.fillRect(-62,-1500,96,1460);ctx.fillStyle='#24242e';ctx.fillRect(-20,-1500,5,1450);
  ctx.fillStyle='#ff4fa3';ctx.fillRect(-58,-48,88,12); // pinke Socke
  ctx.fillStyle='#050507';ctx.beginPath();ctx.moveTo(-72,0);ctx.lineTo(-68,-40);ctx.lineTo(34,-40);ctx.quadraticCurveTo(105,-34,108,0);ctx.fill();ctx.fillStyle='#3a3a44';ctx.fillRect(-74,-6,184,7);
  ctx.strokeStyle='#ffffffaa';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(48,-31);ctx.quadraticCurveTo(80,-27,92,-14);ctx.stroke();
- ctx.fillStyle='#f4f1e6';for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(94+i*5,-16+i*6);ctx.lineTo(118+i*4,-6+i*4);ctx.lineTo(96+i*5,-7+i*5);ctx.fill()}
  ctx.restore();
 }
 function drawBub(b){
