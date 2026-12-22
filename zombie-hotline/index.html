@@ -114,7 +114,7 @@ h1 span{color:var(--hot)}
 </div>
 <div class="ov" id="win" hidden>
  <div class="card">
-  <p>Gheorg war besiegt. Dann wollte Markus euch nur kurz drücken.</p>
+  <p>Gheorg war besiegt. Dann kam Markus kurz vorbei.</p>
   <h2>Zer<span>matscht!</span></h2>
   <span class="tag" id="rank"></span>
   <div class="stats" id="wst"></div>
@@ -142,7 +142,7 @@ const LV=[
 ];
 const WEAP={ext:{s:'Löscher',n:'Feuerlöscher',cap:100,say:'Feuerlöscher! Abkühlen, Leute!'},chair:{s:'Stuhl',n:'Bürostuhl',cap:3,say:'Bürostuhl! Ergonomisch UND tödlich.'},boom:{s:'Laptop',n:'Laptop-Bumerang',cap:4,say:'Laptop! Der war eh zu langsam.'},toner:{s:'Toner',n:'Toner-Bombe',cap:3,say:'Toner-Bomben! Schwarz-weiß-Druck.'},moni:{s:'Monitor',n:'Monitor',cap:1,say:'24 Zoll Schmerz!'}};
 const INFO={p:['Praktikanten-Zombie','schnell, aber schwach'],o:['Kantinen-Zombie','zäh wie das Schnitzel'],h:['Hausmeister-Zombie','hinterlässt rutschige Pfützen'],i:['IT-Zombie','wirft aus der Ferne mit Mäusen und CDs'],f:['Fitness-Zombie','springt dich aus der Distanz an'],a:['Archiv-Zombie','Kartons blocken Würfe von vorne – zuschlagen oder sprengen!'],c:['Gheorg, der Chef','3 Meter groß, wirft Verträge und stürmt los – roll dich weg!']};
-const IT=['Schon mal neu gestartet?','Ticket aufmachen!','Das ist ein Layer-8-Problem.','Bei mir funktioniert’s.','Haben Sie es aus- und eingesteckt?'];
+const IT=['Schon mal neu gestartet?','Ticket aufmachen!','Das ist ein Layer-8-Problem.','Bei mir funktioniert’s.','Haben Sie es aus- und eingesteckt?','Das Passwort ist GEHIRN1!','Wer hat hier Admin-Rechte?'];
 // Gheorgs Sprüche beim Rundgang: [Spruch, mögliche Antworten von Kim]
 const RUNDE=[
  ['Habt ihr schon ein Homeoffice-Kombi verkauft?',['Gerade schlecht, Gheorg!','Hier sind ZOMBIES, Gheorg!','Die wollen nur Gehirn!']],
@@ -162,7 +162,19 @@ const RUNDE=[
  ['Am Freitag gibt es Pizza für alle!',['Wenn wir Freitag erleben!','Mit extra Gehirn?']],
  ['Das Gespräch wird aufgezeichnet!',['Gut, als Beweis!','Man hört nur Schreie!']],
  ['Der Bilal ist ein Umsetzer.',['Dann soll Bilal kämpfen!','Wo ist Bilal, wenn man ihn braucht?']],
- ['Für dich ist das ein Spruch.',['Für mich ist das Notwehr!','Welcher Spruch denn?!']]
+ ['Für dich ist das ein Spruch.',['Für mich ist das Notwehr!','Welcher Spruch denn?!']],
+ ['Wer von euch ist heute der Umsetzer?',['Ich setze gerade Zombies um!','Der Bilal!']],
+ ['Ich will heute noch drei Abschlüsse sehen!',['Drei hab ich schon. Mit Tastatur.','Zählt das hier als Abschluss?']],
+ ['Habt ihr dem Kunden die Kombi erklärt?',['Er hat mir die Zähne erklärt!','Er will nur mich, ohne Kombi!']],
+ ['Ein Nein ist nur ein Ja mit Umweg!',['Hhhrrr ist aber ein Nein!','Der Umweg ist mein Fluchtweg!']],
+ ['Wer schreibt, der bleibt!',['Wer rennt, der bleibt!','Ich schreib mein Testament!']],
+ ['Schöne Haare, oder? Frisch gegelt.',['Sehr schön, Gheorg! DUCK DICH!','Die sitzen besser als ich!']],
+ ['Der Windbreaker hält alles ab!',['Auch Zombies?','Hast du noch einen in M?']],
+ ['Ich hab acht Taschen und keine Zeit!',['Hast du da einen Tacker drin?','Acht Taschen, null Hilfe!']],
+ ['Headset auf, Lächeln an, los geht’s!',['Headset ab, Beine an, weg hier!','Das Headset ist jetzt eine Waffe!']],
+ ['Homeoffice gibt es nur für Umsetzer!',['Ich wäre jetzt SO gern im Homeoffice!','Dann bin ich ab heute Umsetzer!']],
+ ['Machst du gerade Pause oder was?',['Ich kämpfe um mein Leben!','Sieht das nach Pause aus?!']],
+ ['Fünf Sterne! Ich will nur fünf Sterne!',['Ich seh auch schon Sterne!','Fünf Bisse kann ich bieten!']]
 ];
 // Anna: einen Meter groß, bester Laune, bringt immer den Quartalsreport
 const ANNA=['Hier, mein Quartalsreport! Ihr wart alle super!',['Danke, Anna! LAUF!','Super? Wir werden gefressen!','Anna, hinter dir!','Sind die Zombies mitgezählt?','Du bist die Beste, Anna!','Leg ihn zu den Leichen!']];
@@ -178,7 +190,17 @@ const ANNA2=[
  ['Heute schon gelächelt?',['Der da lächelt. Mit Blut.','Innerlich schreie ich!']],
  ['Ich bin klein, aber mein Report ist groß!',['Halt ihn als Schild vor dich!','Größer als du, Anna!']],
  ['Teamfoto! Alle mal zusammenrücken!',['Bitte NICHT zusammenrücken!','Die rücken schon näher!']],
- ['Mitarbeiter des Monats seid ihr ALLE!',['Auch der ohne Kopf?','Gibt es dafür Urlaub?']]
+ ['Mitarbeiter des Monats seid ihr ALLE!',['Auch der ohne Kopf?','Gibt es dafür Urlaub?']],
+ ['Ich hab euch alle in Seite 1 erwähnt!',['Als Verluste?','Hoffentlich lebend!']],
+ ['Darf ich kurz stolz auf euch sein?',['Ja, aber beim Rennen!','Kurz! Sehr kurz!']],
+ ['Dieses Quartal war der Hammer!',['Hast du einen Hammer dabei?','Eher die Tastatur!']],
+ ['Ich hab Sticker für alle!',['Kleb ihm die Augen zu!','Ich nehm den mit dem Einhorn!']],
+ ['Wer hat heute noch nichts Nettes gehört?',['Der mit dem Biss im Arm!','Ich! Sag schnell was!']],
+ ['Von hier unten seht ihr super aus!',['Von hier oben sieht es übel aus!','Bleib unten, Anna!']],
+ ['Der Kuchen in der Küche ist von mir!',['Der Koch ist auch gebissen!','Ich hol ihn, wenn ich überlebe!']],
+ ['Die Kurve geht steil nach oben!',['Mein Puls auch!','Meine Lebenskurve nicht!']],
+ ['Nächstes Quartal schaffen wir noch mehr!',['Ich schaff kaum diesen Flur!','Noch mehr Zombies?!']],
+ ['Ich glaub an euch! Ganz fest!',['Glaub lieber an die Tür!','Danke, das hilft wirklich!']]
 ];
 let annaN=0,annaRest=[]; // jeder zweite Besuch ist der Quartalsreport, dazwischen gemischt ohne Wiederholung
 function annaSpruch(){
@@ -192,13 +214,13 @@ function naechster(){
  if(!runde.length){runde=RUNDE.map((_,i)=>i);for(let i=runde.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[runde[i],runde[k]]=[runde[k],runde[i]]}}
  return RUNDE[runde.shift()];
 }
-const PITCH=[RUNDE[0][0],RUNDE[1][0],RUNDE[16][0],RUNDE[17][0],'Deine Quote stimmt nicht!','Du bist gekündiiigt!','Überstunden! Für immer!','Kein Feierabend!','Unterschreib hier!','Nur heute!','Router gratis!','24 Monate Laufzeit!','Kein Kleingedrucktes!*'];
-const DEALS=['GIGA 1000','FLAT XXL','5G MAX','-50 %','TV+NET'];
-const FIT=['Noch ein Satz!','Burpees!','Leg Day!','Hhhproteiiin…'];
-const ARC=['Abgelegt!','Ablage P!','Bitte in dreifacher Ausführung.'];
-const HM=['Hier wird gewischt!','Vorsicht, nass!','Wer war das?!'];
-const GROAN=['Hhhrrr…','Ihr Anruf ist uns wichtig…','Gehiiirn…','Bitte warten…','Kundennummer?','Rückruuuf…','Meeeeting…','Kaffeeee…'];
-const QUIP=['Ticket geschlossen!','Aufgelegt!','Weiterverbunden – ins Jenseits!','Bitte bewerten Sie mich!','Danke für Ihren Anruf!','Fall gelöst.'];
+const PITCH=['Ich hab dich eingestellt, ich stell dich ab!','Das besprechen wir im Vieraugengespräch!','Nicht an die Haare!','Kombi oder Kündigung!','Der Bilal hätte das längst umgesetzt!','Wo ist dein Lächeln in der Stimme?','Das kommt in deine Personalakte!',RUNDE[0][0],RUNDE[1][0],RUNDE[16][0],RUNDE[17][0],'Deine Quote stimmt nicht!','Du bist gekündiiigt!','Überstunden! Für immer!','Kein Feierabend!','Unterschreib hier!','Nur heute!','Router gratis!','24 Monate Laufzeit!','Kein Kleingedrucktes!*'];
+const DEALS=['GIGA 1000','FLAT XXL','5G MAX','-50 %','TV+NET','KOMBI','HOMEOFFICE','SIM GRATIS'];
+const FIT=['Noch ein Satz!','Burpees!','Leg Day!','Hhhproteiiin…','Kein Schmerz, kein Hirn!','Erst dehnen, dann beißen!'];
+const ARC=['Abgelegt!','Ablage P!','Bitte in dreifacher Ausführung.','Dafür fehlt ein Formular!','Steht alles in Ordner 7!'];
+const HM=['Hier wird gewischt!','Vorsicht, nass!','Wer war das?!','Schuhe abputzen!','Nicht über das Nasse!'];
+const GROAN=['Hhhrrr…','Ihr Anruf ist uns wichtig…','Gehiiirn…','Bitte warten…','Kundennummer?','Rückruuuf…','Meeeeting…','Kaffeeee…','Leider kein Netz…','Hhhotspot…','Waaarteschleife…','Ich will den Chef sprechen…','Mein Routerrr blinkt…','Kündigungsfriiist…','Mahlzeiiit…','Verbinden Siiie mich…'];
+const QUIP=['Ticket geschlossen!','Aufgelegt!','Weiterverbunden – ins Jenseits!','Bitte bewerten Sie mich!','Danke für Ihren Anruf!','Fall gelöst.','Leitung getrennt!','Schönen Feierabend noch!','Außerhalb der Servicezeit!','Rückruf ausgeschlossen!','Vertrag beendet!','Sonst noch ein Anliegen?','Der Nächste, bitte!','Das ging auf Kulanz!','Erstlösung!','Das war die Bewertungsfrage!'];
 let S=null,L=null,best=+(store('zh-best')||0),muted=store('zh-mute')==='1',ac=null,last=0,run={kills:0,time:0,deaths:0};
 const K={l:0,r:0};
 const M={d:0,r:0,x:0,y:0}; // Maus: links, rechts, Position im Fenster
@@ -254,7 +276,7 @@ function hurtP(dir){const p=S.p;S.combo=0;p.roll=0;p.hp--;p.inv=1.1;p.vy=-380;p.
 function shield(z,vx,x,y){if(z.k!=='a'||Math.sign(vx)!==-z.f)return false;parts(x,y,'#c9a46a',5);tone(850,.05,'square',.03);if(Math.random()<.4)bub(z,pick(ARC),1,'#d9f2c4');return true}
 // Finale: 10 Sekunden falscher Frieden, dann reißt Markus gut gelaunt das Dach ab und tritt aus Versehen auf Kim
 function startEnd(){
- S.end={t:0,fx:0,open:0,foot:0};S.p.inv=1e9;S.eshots=[];S.puddles=[];S.banner=null;S.walker=null;
+ S.end={v:pick(MARKUS),t:0,fx:0,open:0,foot:0};S.p.inv=1e9;S.eshots=[];S.puddles=[];S.banner=null;S.walker=null;
  bub(S.p,'Ich kündige, Gheorg! Fristlos!',2.6);sfx.door();
 }
 const FINALE=[
@@ -270,6 +292,12 @@ const FINALE=[
  [22.6,()=>{const p=S.p;p.flat=1;p.dash=0;p.seated=false;S.bubs=[];boom(1);S.flash=.2;parts(p.x,p.y-10,'#ff4d3d',14);parts(p.x,p.y-10,'#ffd23f',10)}],
  [23.8,()=>{annaDran=true;S.bossT=0}],
  [30,()=>win()]
+];
+const MARKUS=[ // [Begrüßung, Ankündigung, Ausrutscher]
+ [['HALLO TEAM!','ICH BIN’S, MARKUS!'],['ICH KOMM KURZ REIN,','EUCH DRÜCKEN!'],'HOPPLA!'],
+ [['ÜBERRASCHUNG!','DER MARKUS IST DA!'],['ICH WOLLTE NUR MAL','HALLO SAGEN!'],'OH! WAR DA WER?'],
+ [['NA, MEINE LIEBEN?','ALLES FIT?'],['WARTET, ICH SETZ MICH','KURZ ZU EUCH!'],'UPSI!'],
+ [['SCHÖNES BÜRO!','ETWAS NIEDRIG.'],['WO IST DENN DER HELD,','DER HIER AUFRÄUMT?'],'WAS KLEBT DA AM SCHUH?']
 ];
 const EDGE=172; // Abrisskante der Wand
 function boom(v){S.shake=v*.6;tone(45,.5,'sine',.16*v,0,25);tone(80,.3,'sawtooth',.06*v,0,30)}
@@ -366,7 +394,7 @@ function step(dt){
    p.cd=.35;sp.n--;
    if(sp.k==='chair'){p.dash=1.1;p.hit=new Set();bub(p,'Bürostuhl-Express!',1.2);tone(120,.9,'sawtooth',.03,0,240)}
    else if(sp.k==='boom'){S.booms.push({x:p.x+p.f*20,y:p.y-62,ox:p.x,vx:p.f*560,t:0,hit:new Set(),back:0});sfx.throw()}
-   else if(sp.k==='moni'){S.monis.push({x:p.x+p.f*18,y:p.y-100,vx:p.f*600,vy:-210,r:0});sfx.throw();bub(p,pick(['Fang!','Neustart!','Blue Screen!']),1)}
+   else if(sp.k==='moni'){S.monis.push({x:p.x+p.f*18,y:p.y-100,vx:p.f*600,vy:-210,r:0});sfx.throw();bub(p,pick(['Fang!','Neustart!','Blue Screen!','Bildschirm geteilt!','Das ist Full HD!','Strg, Alt, WEG!']),1)}
    else if(sp.k==='toner'){S.toners.push({x:p.x+p.f*20,y:p.y-62,vx:p.f*430,vy:-460});sfx.throw()}
    if(sp.n<=0){p.sp=null;if(sp.k!=='moni')bub(p,WEAP[sp.k].n+' aufgebraucht!',1.2)}
    hud();
@@ -436,9 +464,9 @@ function step(dt){
   z.cd-=dt;const adx=Math.abs(p.x-z.x);
   if(z.k==='c'){const wut=z.hp<z.max/2;z.ct=(z.ct??3)-dt;
    if(z.st>0){z.st-=dt;z.vx=0}
-   else if(z.ch>0){z.ch-=dt;z.vx=z.cf*(wut?560:470);if(z.ch<=0||z.blocked){z.ch=0;z.st=1.5;z.vx=0;S.shake=.25;tone(60,.3,'sine',.1,0,30);bub(z,pick(['Uff … Moment …','Mein Rücken!','Kurze Pause …']),1.4,'#ffd23f')}}
+   else if(z.ch>0){z.ch-=dt;z.vx=z.cf*(wut?560:470);if(z.ch<=0||z.blocked){z.ch=0;z.st=1.5;z.vx=0;S.shake=.25;tone(60,.3,'sine',.1,0,30);bub(z,pick(['Uff … Moment …','Mein Rücken!','Kurze Pause …','Sitzt die Frisur noch?','Ich brauch einen Kaffee …','Drei Meter sind viel zu tragen …']),1.4,'#ffd23f')}}
    else if(z.wu>0){z.wu-=dt;z.vx=0;z.cf=z.f=Math.sign(p.x-z.x)||z.f;if(z.wu<=0){z.ch=.8;z.blocked=0;tone(90,.5,'sawtooth',.07,0,220)}}
-   else if(z.ct<=0&&near&&!dc&&adx<520){z.ct=wut?3.8:5.4;z.wu=.8;bub(z,pick(['QUOTE, ICH KOMME!','JETZT WIRD VERKAUFT!','ABSCHLUSS!']),1,'#ff9a8f');tone(200,.6,'square',.04,0,420)}
+   else if(z.ct<=0&&near&&!dc&&adx<520){z.ct=wut?3.8:5.4;z.wu=.8;bub(z,pick(['QUOTE, ICH KOMME!','JETZT WIRD VERKAUFT!','ABSCHLUSS!','ICH BIN EIN UMSETZER!','PLATZ DA, CHEFSACHE!']),1,'#ff9a8f');tone(200,.6,'square',.04,0,420)}
    if(wut&&!z.wut){z.wut=1;bub(z,'Jetzt gibt’s Überstunden!',1.8,'#ff9a8f')}
   }
   if(!dc&&z.hurt<=0){
@@ -689,7 +717,7 @@ function drawMarkus(){
  // Dachstück fliegt weg
  if(e.open<1){const r=e.open;ctx.save();ctx.translate(cx,-r*r*900);ctx.rotate(-r*.5);ctx.translate(-cx,0);edgePath();ctx.fillStyle=L.wall;ctx.fill();ctx.strokeStyle='#5a5148';ctx.lineWidth=5;ctx.stroke();ctx.restore()}
  // Sprechblase
- const say=t>20.3&&t<22.3?['ICH KOMM KURZ REIN,','EUCH DRÜCKEN!']:t>23.3&&t<25?['HOPPLA!']:null;
+ const say=t>20.3&&t<22.3?S.end.v[1]:t>23.3&&t<25?[S.end.v[2]]:null;
  if(say){ctx.font='800 16px Nunito';const w=Math.max(...say.map(l=>ctx.measureText(l).width))+26,h=say.length*20+14,hy=Math.max(-120,top*.5)+142,neb=vw>600;
   const x=neb?cx-96-w:cx-w/2,y=neb?hy-30:hy-190-h; // breit: neben dem Mund, schmal: über der Frisur
   ctx.fillStyle='#ffb3d9';ctx.strokeStyle='#13292a';ctx.lineWidth=2.5;ctx.beginPath();if(neb){ctx.moveTo(x+w-3,y+h-24);ctx.lineTo(cx-34,hy+26);ctx.lineTo(x+w-3,y+h-10)}else{ctx.moveTo(cx-9,y+h-2);ctx.lineTo(cx,y+h+13);ctx.lineTo(cx+9,y+h-2)}ctx.fill();ctx.stroke();
@@ -766,7 +794,7 @@ function drawTotale(){
  ctx.fillStyle='#fff';ctx.strokeStyle='#13292a';ctx.lineWidth=4;ctx.font='800 13px Nunito';ctx.strokeText('Kim, 1,92 m',0,-98);ctx.fillText('Kim, 1,92 m',0,-98);
  ctx.fillStyle='#17131f';ctx.fillRect(-half-20,0,half*2+40,400);
  // Sprechblase
- if(t>15.5&&t<18.8){const wide=W>H*1.1,ls=['HALLO TEAM!','ICH BIN’S, MARKUS!'],x=wide?-300:0,y=wide?-520:-745;ctx.font='800 22px Nunito';ctx.fillStyle='#ffb3d9';ctx.strokeStyle='#13292a';ctx.lineWidth=3;
+ if(t>15.5&&t<18.8){const wide=W>H*1.1,ls=S.end.v[0],x=wide?-300:0,y=wide?-520:-745;ctx.font='800 22px Nunito';ctx.fillStyle='#ffb3d9';ctx.strokeStyle='#13292a';ctx.lineWidth=3;
   ctx.beginPath();if(wide){ctx.moveTo(x+90,y+20);ctx.lineTo(-90,-475);ctx.lineTo(x+90,y+48)}else{ctx.moveTo(-14,y+62);ctx.lineTo(0,-640);ctx.lineTo(14,y+62)}ctx.fill();ctx.stroke();rr(x-126,y,252,66,16);ctx.fill();ctx.stroke();ctx.fillStyle='#13292a';ls.forEach((l,i)=>ctx.fillText(l,x,y+28+i*26))}
  ctx.textAlign='start';ctx.setTransform(1,0,0,1,0,0);
 }
