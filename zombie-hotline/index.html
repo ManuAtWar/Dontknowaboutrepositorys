@@ -142,10 +142,31 @@ const LV=[
 const WEAP={ext:{s:'Löscher',n:'Feuerlöscher',cap:100,say:'Feuerlöscher! Abkühlen, Leute!'},chair:{s:'Stuhl',n:'Bürostuhl',cap:3,say:'Bürostuhl! Ergonomisch UND tödlich.'},boom:{s:'Laptop',n:'Laptop-Bumerang',cap:4,say:'Laptop! Der war eh zu langsam.'},toner:{s:'Toner',n:'Toner-Bombe',cap:3,say:'Toner-Bomben! Schwarz-weiß-Druck.'}};
 const INFO={p:['Praktikanten-Zombie','schnell, aber schwach'],o:['Kantinen-Zombie','zäh wie das Schnitzel'],h:['Hausmeister-Zombie','hinterlässt rutschige Pfützen'],i:['IT-Zombie','wirft aus der Ferne mit Mäusen und CDs'],f:['Fitness-Zombie','springt dich aus der Distanz an'],a:['Archiv-Zombie','Kartons blocken Würfe von vorne – zuschlagen oder sprengen!'],c:['Gheorg, der Chef-Zombie','wirft mit Verträgen und versperrt den Ausgang']};
 const IT=['Schon mal neu gestartet?','Ticket aufmachen!','Das ist ein Layer-8-Problem.','Bei mir funktioniert’s.','Haben Sie es aus- und eingesteckt?'];
-const FRAGEN=['Habt ihr schon ein Homeoffice-Kombi verkauft?','Habt ihr die Bewertungsfrage gestellt?'];
-let frage=0; // Gheorg fragt abwechselnd
-const REPLY=[['Gerade schlecht, Gheorg!','Hier sind ZOMBIES, Gheorg!','Die wollen nur Gehirn!'],['Ja! 1 von 5 Gehirnen.','Der Kunde hat mich gebissen!','Er sagte nur: Hhhrrr!']];
-const PITCH=[...FRAGEN,'Unterschreib hier!','Nur heute!','Router gratiiis…','24 Monate Gehirn!','Kein Kleingedrucktes!*'];
+// Gheorgs Sprüche beim Rundgang: [Spruch, mögliche Antworten von Kim]
+const RUNDE=[
+ ['Habt ihr schon ein Homeoffice-Kombi verkauft?',['Gerade schlecht, Gheorg!','Hier sind ZOMBIES, Gheorg!','Die wollen nur Gehirn!']],
+ ['Habt ihr die Bewertungsfrage gestellt?',['Ja! 1 von 5 Gehirnen.','Der Kunde hat mich gebissen!','Er sagte nur: Hhhrrr!']],
+ ['Wer hat hier so lange Nachbearbeitung?',['Ich bearbeite Zombies nach!','Der Fall lebt noch!']],
+ ['Denkt an das Lächeln in der Stimme!',['Ich schreie lächelnd!','Hört man das Zittern?']],
+ ['Da sind 47 Anrufe in der Warteschleife!',['Und 47 Zombies im Gang!','Die können warten!']],
+ ['Kurzes Teammeeting in fünf Minuten!',['Das Team ist tot, Gheorg!','Kann das eine E-Mail sein?']],
+ ['Warum bist du nicht auf „Bereit“?',['Ich bin auf „Flucht“!','Für das hier ist niemand bereit!']],
+ ['Pause ist erst um 12:15 Uhr!',['Sag das den Zombies!','Die essen schon!']],
+ ['Nicht auflegen! Immer Zusatzverkauf!',['Zum Gehirn noch ein Router?','Er kaut gerade am Hörer!']],
+ ['Kunde droht mit Kündigung? Rabatt!',['Er droht mit Beißen!','10 % auf mein Bein?']],
+ ['Seid ihr heute krank? Ihr seht so grün aus.',['Schau mal in den Spiegel!','Das ist die Apokalypse!']],
+ ['Wer hat meinen Tacker genommen?',['Äh … keine Ahnung!','Der steckt im Kollegen.']],
+ ['Der Drucker geht schon wieder nicht!',['Nichts geht mehr, Gheorg!','Mach ein Ticket auf!']],
+ ['Die Quote, Leute! Denkt an die Quote!',['Überlebensquote: ich!','Noch lebt einer!']],
+ ['Am Freitag gibt es Pizza für alle!',['Wenn wir Freitag erleben!','Mit extra Gehirn?']],
+ ['Das Gespräch wird aufgezeichnet!',['Gut, als Beweis!','Man hört nur Schreie!']]
+];
+let runde=[0,1]; // zuerst die zwei Klassiker, danach gemischt, jeder einmal pro Durchgang
+function naechster(){
+ if(!runde.length){runde=RUNDE.map((_,i)=>i);for(let i=runde.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[runde[i],runde[k]]=[runde[k],runde[i]]}}
+ return RUNDE[runde.shift()];
+}
+const PITCH=[RUNDE[0][0],RUNDE[1][0],'Deine Quote stimmt nicht!','Du bist gekündiiigt!','Überstunden! Für immer!','Kein Feierabend!','Unterschreib hier!','Nur heute!','Router gratiiis…','24 Monate Gehirn!','Kein Kleingedrucktes!*'];
 const DEALS=['GIGA 1000','FLAT XXL','5G MAX','-50 %','TV+NET'];
 const FIT=['Noch ein Satz!','Burpees!','Leg Day!','Hhhproteiiin…'];
 const ARC=['Abgelegt!','Ablage P!','Bitte in dreifacher Ausführung.'];
@@ -227,8 +248,8 @@ function walkBy(dt){
  w.mv=!talk;
  if(!talk){w.x+=w.f*190*dt;w.walk+=dt*7;w.st-=dt;if(w.st<=0){w.st=.45;tone(60,.1,'sine',.05,0,40)}}
  const sx=(w.x-S.cam)/vw;
- if(!w.said&&(w.f>0?sx>.24:sx<.76)){w.said=.01;w.q=frage++%2;bub(w,FRAGEN[w.q],3.2,'#ffd23f');tone(170,.35,'sawtooth',.03,0,120)}
- else if(w.said){w.said+=dt;if(!w.rep&&w.said>2){w.rep=1;bub(p,pick(REPLY[w.q]),1.6)}}
+ if(!w.said&&(w.f>0?sx>.24:sx<.76)){w.said=.01;w.q=naechster();bub(w,w.q[0],3.2,'#ffd23f');tone(170,.35,'sawtooth',.03,0,120)}
+ else if(w.said){w.said+=dt;if(!w.rep&&w.said>2){w.rep=1;bub(p,pick(w.q[1]),1.6)}}
  if(sx<-.35||sx>1.35){S.walker=null;S.bossT=11+Math.random()*7}
 }
 function step(dt){
