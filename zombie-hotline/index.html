@@ -165,6 +165,26 @@ const RUNDE=[
 ];
 // Anna: einen Meter groß, bester Laune, bringt immer den Quartalsreport
 const ANNA=['Hier, mein Quartalsreport! Ihr wart alle super!',['Danke, Anna! LAUF!','Super? Wir werden gefressen!','Anna, hinter dir!','Sind die Zombies mitgezählt?','Du bist die Beste, Anna!','Leg ihn zu den Leichen!']];
+const ANNA2=[
+ ['Ich hab euch Kekse mitgebracht!',['Die Zombies wollen keine Kekse!','Leg mir einen zurück!']],
+ ['Ihr seid das beste Team der Welt!',['Das halbe Team will mich fressen!','Die andere Hälfte ist tot!']],
+ ['Die Zahlen sind grün! Alles ist grün!',['Die Kollegen auch, Anna!','Grün ist gerade schlecht!']],
+ ['Ich hab ein Diagramm gemacht! Mit Farben!',['Wunderschön! Jetzt renn!','Ist Rot das Blut?']],
+ ['Wer will ein High Five?',['Pass auf deine Hand auf!','Nicht der Zombie, Anna!']],
+ ['Krankenstand: nur 97 Prozent!',['Nur?!','Die sind nicht krank, Anna!']],
+ ['Applaus für euch! Ihr rockt das!',['Applaudier leiser!','Du lockst sie an!']],
+ ['Seite 48 ist meine Lieblingsseite!',['Ich lese sie im Jenseits!','Wie viele Seiten sind das?!']],
+ ['Heute schon gelächelt?',['Der da lächelt. Mit Blut.','Innerlich schreie ich!']],
+ ['Ich bin klein, aber mein Report ist groß!',['Halt ihn als Schild vor dich!','Größer als du, Anna!']],
+ ['Teamfoto! Alle mal zusammenrücken!',['Bitte NICHT zusammenrücken!','Die rücken schon näher!']],
+ ['Mitarbeiter des Monats seid ihr ALLE!',['Auch der ohne Kopf?','Gibt es dafür Urlaub?']]
+];
+let annaN=0,annaRest=[]; // jeder zweite Besuch ist der Quartalsreport, dazwischen gemischt ohne Wiederholung
+function annaSpruch(){
+ if(S.end||annaN++%2===0)return ANNA;
+ if(!annaRest.length)annaRest=ANNA2.map(q=>[Math.random(),q]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);
+ return annaRest.shift();
+}
 let annaDran=false; // Gheorg und Anna wechseln sich ab
 let runde=[0,1,16,17]; // zuerst die Klassiker, danach gemischt, jeder einmal pro Durchgang
 function naechster(){
@@ -285,7 +305,7 @@ function walkBy(dt){
  w.mv=!talk;
  if(!talk){w.x+=w.f*190*dt;w.walk+=dt*(w.anna?17:7);w.st-=dt;if(w.st<=0){w.st=w.anna?.18:.45;w.anna?tone(900,.03,'triangle',.015):tone(60,.1,'sine',.05,0,40)}}
  const sx=(w.x-S.cam)/vw;
- if(!w.said&&(w.f>0?sx>.24:sx<.76)){w.said=.01;w.q=w.anna?ANNA:naechster();bub(w,w.q[0],3.2,w.anna?'#ffc2e2':'#ffd23f');if(w.anna)[660,880,1100].forEach((f,i)=>tone(f,.12,'triangle',.04,i*.09));else tone(170,.35,'sawtooth',.03,0,120)}
+ if(!w.said&&(w.f>0?sx>.24:sx<.76)){w.said=.01;w.q=w.anna?annaSpruch():naechster();bub(w,w.q[0],3.2,w.anna?'#ffc2e2':'#ffd23f');if(w.anna)[660,880,1100].forEach((f,i)=>tone(f,.12,'triangle',.04,i*.09));else tone(170,.35,'sawtooth',.03,0,120)}
  else if(w.said){w.said+=dt;if(!w.rep&&!p.flat&&w.said>2){w.rep=1;bub(p,pick(w.q[1]),1.6)}}
  if(sx<-.35||sx>1.35){S.walker=null;S.bossT=6+Math.random()*4}
 }
