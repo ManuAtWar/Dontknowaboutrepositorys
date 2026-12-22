@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Zombie-Hotline</title>
-<meta name="claude:search" content="Ein 2D-Side-Scroller im Browser: Man sitzt im Callcenter von NetzBlitz am Telefon, als die Zombieapokalypse ausbricht. Man läuft und springt durch Büro, Kantine, Serverraum und Foyer, zielt mit der Maus und wirft Tacker, wehrt Zombie-Kollegen mit Tastatur, Feuerlöscher, Bürostuhl und Toner-Bombe ab und trifft am Ausgang auf den Chef Gheorg als Endgegner. Gezeichnete Figuren, Touch-Steuerung am Handy. Eine Fortsetzung von Gheorgs Tarif-Attacke.">
+<meta name="claude:search" content="Ein 2D-Side-Scroller im Browser: Man sitzt im Callcenter von NetzBlitz am Telefon, als die Zombieapokalypse ausbricht. Man läuft und springt durch Büro, Kantine, Serverraum und Foyer, zielt mit der Maus und wirft Tacker, wehrt Zombie-Kollegen mit Tastatur, Feuerlöscher, Bürostuhl und Toner-Bombe ab und trifft am Ausgang auf den Chef Gheorg als Endgegner. Robert Riddler, das Sales-Genie, hilft mit Rätseln und Verträgen. Gezeichnete Figuren, Touch-Steuerung am Handy. Eine Fortsetzung von Gheorgs Tarif-Attacke.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
@@ -40,7 +40,7 @@ h1 span{color:var(--hot)}
 #pad .g2{display:grid;grid-template-columns:repeat(3,64px);gap:6px}#pad .g2 button{width:auto;height:48px}#pad .g2 .wide{grid-column:span 2}#pad .sp{background:#5a2a1a;border-color:#a8503a}
 #sp{font:800 14px Nunito!important;color:var(--sun)}
 .touch{display:none}
-@media (pointer:coarse){#pad{display:flex}.card .keys{display:none}.touch{display:block}}
+@media (pointer:coarse){#pad{display:flex}.card .keys,.card .nurtast{display:none}.touch{display:block}}
 @media(max-width:480px){.kz{display:none!important}.hud{margin-left:0;width:100%;justify-content:space-between;gap:4px}.icon{width:38px;height:38px}.hud small{font-size:12px}#hp i{width:11px;height:11px}}
 @media (max-width:420px){#pad button{width:54px;font-size:12px}#pad .g{gap:6px}#pad .g2{grid-template-columns:repeat(3,56px)}#pad .big{height:102px}}
 .ov{position:fixed;inset:0;background:#050b08e8;display:grid;place-items:center;padding:16px;z-index:10}
@@ -85,19 +85,17 @@ h1 span{color:var(--hot)}
   <p>Montag, 8:00 Uhr. Schicht im Callcenter.</p>
   <h2>Zombie-<span>Hotline</span></h2>
   <p>Ein ganz normaler Arbeitstag. Bis der nächste Anrufer nicht mehr nach seinem Router fragt, sondern nach Gehirnen.</p>
-  <p class="touch">Tippe ins Bild, um einen Tacker dorthin zu werfen. Kopftreffer zählen doppelt. „Spezial“ an einem Schreibtisch schnappt dir den Monitor.</p>
+  <p class="touch">Tippe ins Bild zum Angreifen: nah dran schlägst du zu, sonst wirfst du einen Tacker. Kopftreffer zählen doppelt. „Spezial“ an einem Schreibtisch schnappt dir den Monitor.</p>
   <div class="keys">
-   <kbd>◀ ▶ / A D</kbd><span>Laufen</span>
-   <kbd>▲ / W / Leertaste</kbd><span>Springen (auch auf Tische)</span>
-   <kbd>Maus links</kbd><span>Tacker zum Fadenkreuz werfen (halten = Dauerfeuer), ohne Tacker: zuschlagen</span>
-   <kbd>Maus rechts</kbd><span>Spezialwaffe in Mausrichtung</span>
-   <kbd>J</kbd><span>Dreier-Kombo: Tastatur, Maus am Kabel, Kopfhörer-Rundschlag</span>
-   <kbd>▼ / S</kbd><span>Ausweichrolle (kurz unverwundbar)</span>
-   <kbd>K</kbd><span>Tacker werfen</span>
-   <kbd>L</kbd><span>Klingelndes Telefon werfen – lockt Zombies weg</span>
-   <kbd>U</kbd><span>Spezialwaffe. Ohne Waffe an einem Schreibtisch: Monitor schnappen und werfen</span>
+   <kbd>A D</kbd><span>Laufen</span>
+   <kbd>W / Leertaste</kbd><span>Springen</span>
+   <kbd>S</kbd><span>Ausweichrolle (kurz unverwundbar)</span>
+   <kbd>Maus links</kbd><span>Angriff: nah dran zuschlagen (der 4. Schlag ist ein Roundhouse-Kick, im Sprung sofort), sonst Tacker werfen</span>
+   <kbd>Maus rechts / E</kbd><span>Spezialwaffe, am Schreibtisch: Monitor schnappen</span>
+   <kbd>Q</kbd><span>Klingelndes Telefon werfen, lockt Zombies weg</span>
    <kbd>P</kbd><span>Pause</span>
   </div>
+  <p class="nurtast">Nur Tastatur: Pfeiltasten, J Schlag, K Tacker, L Telefon, U Spezial</p>
   <p>Kämpf dich durch 4 Bereiche bis zum Ausgang. Kaffee heilt.</p>
   <p id="best"></p>
   <button class="bt" id="go">Schicht beginnen</button>
@@ -174,7 +172,22 @@ const RUNDE=[
  ['Headset auf, Lächeln an, los geht’s!',['Headset ab, Beine an, weg hier!','Das Headset ist jetzt eine Waffe!']],
  ['Homeoffice gibt es nur für Umsetzer!',['Ich wäre jetzt SO gern im Homeoffice!','Dann bin ich ab heute Umsetzer!']],
  ['Machst du gerade Pause oder was?',['Ich kämpfe um mein Leben!','Sieht das nach Pause aus?!']],
- ['Fünf Sterne! Ich will nur fünf Sterne!',['Ich seh auch schon Sterne!','Fünf Bisse kann ich bieten!']]
+ ['Fünf Sterne! Ich will nur fünf Sterne!',['Ich seh auch schon Sterne!','Fünf Bisse kann ich bieten!']],
+ ['Wird immer besser!',['Es wird immer SCHLIMMER!','Was genau, Gheorg?!']],
+ ['Da haben wir ein Thema.',['Das Thema beißt!','Ein Thema? Da sind zwanzig!']],
+ ['Das nehmen wir mal mit.',['Nimm lieber den Zombie mit!','Ich nehm nur die Beine mit!']],
+ ['Da müssen wir noch mal ran.',['Ich geh da nicht mehr ran!','Der ist schon an mir dran!']],
+ ['Das ist kein Problem, das ist eine Chance!',['Die Chance hat Zähne!','Eine Chance zu sterben!']],
+ ['Lass uns das kurz bilateral klären.',['Der Zombie will auch mitreden!','Bilateral? Wir sind umzingelt!']],
+ ['Wo drückt der Schuh?',['Der Schuh nicht, der Biss!','Frag das mal später den Markus!']],
+ ['Das haben wir immer schon so gemacht.',['Mit Zombies?!','Das erklärt einiges!']],
+ ['Ich bin da ganz bei dir.',['Dann hilf mir doch!','Du stehst hinter dem Tisch!']],
+ ['Am Ende des Tages zählt die Zahl.',['Am Ende des Tages will ich leben!','Welche Zahl? Der Bisse?']],
+ ['Wir sitzen alle im selben Boot!',['Dann ruder mal schneller!','Das Boot ist voller Zombies!']],
+ ['Das ist jetzt Prio eins!',['Überleben ist Prio eins!','Alles ist immer Prio eins!']],
+ ['Bin gleich wieder weg, nur ganz kurz!',['Nimm mich mit!','Kurz? Du bist drei Meter lang!']],
+ ['Passt, wackelt und hat Luft!',['Der Kopf von dem da auch!','Hier wackelt alles!']],
+ ['Da geht noch was!',['Da geht einer. Auf mich los!','Bei mir geht nichts mehr!']]
 ];
 // Anna: einen Meter groß, bester Laune, bringt immer den Quartalsreport
 const ANNA=['Hier, mein Quartalsreport! Ihr wart alle super!',['Danke, Anna! LAUF!','Super? Wir werden gefressen!','Anna, hinter dir!','Sind die Zombies mitgezählt?','Du bist die Beste, Anna!','Leg ihn zu den Leichen!']];
@@ -200,8 +213,35 @@ const ANNA2=[
  ['Der Kuchen in der Küche ist von mir!',['Der Koch ist auch gebissen!','Ich hol ihn, wenn ich überlebe!']],
  ['Die Kurve geht steil nach oben!',['Mein Puls auch!','Meine Lebenskurve nicht!']],
  ['Nächstes Quartal schaffen wir noch mehr!',['Ich schaff kaum diesen Flur!','Noch mehr Zombies?!']],
- ['Ich glaub an euch! Ganz fest!',['Glaub lieber an die Tür!','Danke, das hilft wirklich!']]
+ ['Ich glaub an euch! Ganz fest!',['Glaub lieber an die Tür!','Danke, das hilft wirklich!']],
+ ['Wird immer besser mit euch!',['Schau noch mal genau hin!','Sag das dem Gheorg!']],
+ ['Haben wir ein Thema? Ich hab Kekse!',['Ja! Das Thema hat Hunger!','Kekse lösen das nicht!']],
+ ['Das Glas ist halb voll!',['Womit, Anna? WOMIT?','Halb voll Zombies!']],
+ ['Kleine Schritte, große Wirkung!',['Ich nehm lieber große Schritte!','Lauf mit großen, Anna!']]
 ];
+// Robert Riddler, das Sales-Genie: stellt ein Rätsel und verkauft dann den Zombies Verträge, bis sie umfallen
+const RIDDLER=[
+ ['Robert Riddler, Sales-Genie! Rätsel gefällig?',['Ein Genie? Endlich!','Verkauf dem Zombie was!']],
+ ['Was hat keinen Puls, aber eine Unterschrift?',['Dein neuer Kunde!','Hoffentlich nicht ich!']],
+ ['Was ist gratis und kostet 49,99?',['Der Router!','Alles hier!']],
+ ['Was geht immer und kommt nie an?',['Der Techniker!','Mein Rückruf!']],
+ ['Welcher Kunde sagt niemals Nein?',['Der sagt nur Hhhrrr!','Einer ohne Unterkiefer?']],
+ ['Was läuft 24 Monate und wird nie müde?',['Ein Vertrag!','Der Zombie da hinten!']],
+ ['Was wird größer, je öfter man Nein sagt?',['Deine Provision?','Meine Angst!']],
+ ['Was hat viele Zähne, aber keinen Tarif?',['Der direkt hinter dir!','Gleich hat er einen!']],
+ ['Was klingelt, obwohl keiner mehr lebt?',['Unsere Hotline!','Das ist Leitung 2!']],
+ ['Was steht im Kleingedruckten?',['Lauf weg?','Das hat noch keiner gelesen!']]
+];
+const DEAL=['Hier unterschreiben. Danke!','Und zack: Abschluss!','Rätsel gelöst: VERKAUFT!','Einwand behandelt!','Noch eine Kombi dazu?','Der Bilal wäre stolz!'];
+let robert=[0];
+function raetsel(){if(!robert.length)robert=RIDDLER.map((_,i)=>i).slice(1).sort(()=>Math.random()-.5);return RIDDLER[robert.shift()]}
+function verkaufen(w){ // bis zu zwei Zombies in der Nähe, sonst Provision für Kim
+ const z=S.zs.filter(z=>!z.dead&&z.turn&&z.k!=='c'&&Math.abs(z.x-w.x)<460).sort((a,b)=>Math.abs(a.x-w.x)-Math.abs(b.x-w.x)).slice(0,2);
+ for(const q of z){q.dead=1;run.kills++;S.nums.push({x:q.x,y:q.y-q.h-12,t:1.5,s:'VERKAUFT!',c:'#ffd23f'});parts(q.x,q.y-60,'#ffd23f',14)}
+ if(!z.length){S.p.am+=3;S.nums.push({x:S.p.x,y:S.p.y-120,t:1.5,s:'+3 Tacker',c:'#9bd46a'})}
+ bub(w,z.length?pick(DEAL):'Kein Kunde da? Dann Provision für dich!',2,'#c9b8ff');[660,880,1320].forEach((f,i)=>tone(f,.12,'square',.03,i*.08));hud();
+}
+let gast=0;
 let annaN=0,annaRest=[]; // jeder zweite Besuch ist der Quartalsreport, dazwischen gemischt ohne Wiederholung
 function annaSpruch(){
  if(S.end||annaN++%2===0)return ANNA;
@@ -209,21 +249,22 @@ function annaSpruch(){
  return annaRest.shift();
 }
 let annaDran=false; // Gheorg und Anna wechseln sich ab
-let runde=[0,1,16,17]; // zuerst die Klassiker, danach gemischt, jeder einmal pro Durchgang
+let runde=[30,31,0,1,16,17]; // zuerst die Klassiker, danach gemischt, jeder einmal pro Durchgang
 function naechster(){
  if(!runde.length){runde=RUNDE.map((_,i)=>i);for(let i=runde.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[runde[i],runde[k]]=[runde[k],runde[i]]}}
  return RUNDE[runde.shift()];
 }
-const PITCH=['Ich hab dich eingestellt, ich stell dich ab!','Das besprechen wir im Vieraugengespräch!','Nicht an die Haare!','Kombi oder Kündigung!','Der Bilal hätte das längst umgesetzt!','Wo ist dein Lächeln in der Stimme?','Das kommt in deine Personalakte!',RUNDE[0][0],RUNDE[1][0],RUNDE[16][0],RUNDE[17][0],'Deine Quote stimmt nicht!','Du bist gekündiiigt!','Überstunden! Für immer!','Kein Feierabend!','Unterschreib hier!','Nur heute!','Router gratis!','24 Monate Laufzeit!','Kein Kleingedrucktes!*'];
+const PITCH=['Wird immer besser!','Da haben wir ein Thema!','Da geht noch was!','Prio eins bist jetzt du!','Ich hab dich eingestellt, ich stell dich ab!','Das besprechen wir im Vieraugengespräch!','Nicht an die Haare!','Kombi oder Kündigung!','Der Bilal hätte das längst umgesetzt!','Wo ist dein Lächeln in der Stimme?','Das kommt in deine Personalakte!',RUNDE[0][0],RUNDE[1][0],RUNDE[16][0],RUNDE[17][0],'Deine Quote stimmt nicht!','Du bist gekündiiigt!','Überstunden! Für immer!','Kein Feierabend!','Unterschreib hier!','Nur heute!','Router gratis!','24 Monate Laufzeit!','Kein Kleingedrucktes!*'];
 const DEALS=['GIGA 1000','FLAT XXL','5G MAX','-50 %','TV+NET','KOMBI','HOMEOFFICE','SIM GRATIS'];
 const FIT=['Noch ein Satz!','Burpees!','Leg Day!','Hhhproteiiin…','Kein Schmerz, kein Hirn!','Erst dehnen, dann beißen!'];
 const ARC=['Abgelegt!','Ablage P!','Bitte in dreifacher Ausführung.','Dafür fehlt ein Formular!','Steht alles in Ordner 7!'];
 const HM=['Hier wird gewischt!','Vorsicht, nass!','Wer war das?!','Schuhe abputzen!','Nicht über das Nasse!'];
 const GROAN=['Hhhrrr…','Ihr Anruf ist uns wichtig…','Gehiiirn…','Bitte warten…','Kundennummer?','Rückruuuf…','Meeeeting…','Kaffeeee…','Leider kein Netz…','Hhhotspot…','Waaarteschleife…','Ich will den Chef sprechen…','Mein Routerrr blinkt…','Kündigungsfriiist…','Mahlzeiiit…','Verbinden Siiie mich…'];
-const QUIP=['Ticket geschlossen!','Aufgelegt!','Weiterverbunden – ins Jenseits!','Bitte bewerten Sie mich!','Danke für Ihren Anruf!','Fall gelöst.','Leitung getrennt!','Schönen Feierabend noch!','Außerhalb der Servicezeit!','Rückruf ausgeschlossen!','Vertrag beendet!','Sonst noch ein Anliegen?','Der Nächste, bitte!','Das ging auf Kulanz!','Erstlösung!','Das war die Bewertungsfrage!'];
+const KICK=['ROUNDHOUSE!','Betriebssport!','Kündigung per Fuß!','Drehtür-Effekt!','Rückenschule zahlt sich aus!'];
+const QUIP=['Ticket geschlossen!','Aufgelegt!','Weiterverbunden – ins Jenseits!','Bitte bewerten Sie mich!','Danke für Ihren Anruf!','Fall gelöst.','Leitung getrennt!','Schönen Feierabend noch!','Außerhalb der Servicezeit!','Rückruf ausgeschlossen!','Vertrag beendet!','Sonst noch ein Anliegen?','Der Nächste, bitte!','Das ging auf Kulanz!','Erstlösung!','Das war die Bewertungsfrage!','Wird immer besser!','Thema erledigt!','Prio eins abgehakt!','Das nehm ich so mit!'];
 let S=null,L=null,best=+(store('zh-best')||0),muted=store('zh-mute')==='1',ac=null,last=0,run={kills:0,time:0,deaths:0};
 const K={l:0,r:0};
-const M={d:0,r:0,x:0,y:0}; // Maus: links, rechts, Position im Fenster
+const M={d:0,r:0,x:0,y:0,at:-1e9}; // Maus: links, rechts, Position im Fenster
 let act={};
 
 function tone(f,d,type,v,delay,slide){
@@ -297,7 +338,8 @@ const MARKUS=[ // [Begrüßung, Ankündigung, Ausrutscher]
  [['HALLO TEAM!','ICH BIN’S, MARKUS!'],['ICH KOMM KURZ REIN,','EUCH DRÜCKEN!'],'HOPPLA!'],
  [['ÜBERRASCHUNG!','DER MARKUS IST DA!'],['ICH WOLLTE NUR MAL','HALLO SAGEN!'],'OH! WAR DA WER?'],
  [['NA, MEINE LIEBEN?','ALLES FIT?'],['WARTET, ICH SETZ MICH','KURZ ZU EUCH!'],'UPSI!'],
- [['SCHÖNES BÜRO!','ETWAS NIEDRIG.'],['WO IST DENN DER HELD,','DER HIER AUFRÄUMT?'],'WAS KLEBT DA AM SCHUH?']
+ [['SCHÖNES BÜRO!','ETWAS NIEDRIG.'],['WO IST DENN DER HELD,','DER HIER AUFRÄUMT?'],'WAS KLEBT DA AM SCHUH?'],
+ [['SERVUS TEAM!','WIRD IMMER BESSER!'],['ICH HÖRE, WIR HABEN','DA EIN THEMA?'],'THEMA ERLEDIGT!']
 ];
 const EDGE=172; // Abrisskante der Wand
 function boom(v){S.shake=v*.6;tone(45,.5,'sine',.16*v,0,25);tone(80,.3,'sawtooth',.06*v,0,30)}
@@ -331,16 +373,16 @@ function walkBy(dt){
  if(!w){
   if((S.bossT-=dt)>0)return;
   const chef=S.zs.some(z=>z.k==='c'&&!z.dead&&Math.abs(z.x-p.x)<vw),anna=annaDran||chef; // beim Endkampf kommt nur Anna
-  annaDran=!anna;
+  const rob=!anna&&gast===1;if(!anna)gast=(gast+1)%2;annaDran=!anna&&(rob||gast===0);
   const f=p.vx>0?-1:p.vx<0?1:Math.random()<.5?1:-1;
-  S.walker={anna,x:f>0?S.cam-70:S.cam+vw+70,y:FLOOR,f,h:92,sc:anna?.52:1.5625/* 1 m : 3 m, Kim ist 1,92 m */,walk:0,said:0,rep:0,st:0};return;
+  S.walker={anna,rob,x:f>0?S.cam-70:S.cam+vw+70,y:FLOOR,f,h:92,sc:anna?.52:rob?.97:1.5625/* 1 m : 3 m, Kim ist 1,92 m */,walk:0,said:0,rep:0,st:0};return;
  }
- const talk=w.said&&w.said<2.4; // bleibt zum Fragen kurz stehen
+ const talk=w.said&&w.said<(w.rob?4:2.4); // bleibt zum Fragen kurz stehen
  w.mv=!talk;
- if(!talk){w.x+=w.f*190*dt;w.walk+=dt*(w.anna?17:7);w.st-=dt;if(w.st<=0){w.st=w.anna?.18:.45;w.anna?tone(900,.03,'triangle',.015):tone(60,.1,'sine',.05,0,40)}}
+ if(!talk){w.x+=w.f*190*dt;w.walk+=dt*(w.anna?17:w.rob?11:7);w.st-=dt;if(w.st<=0){w.st=w.anna?.18:.45;w.anna||w.rob?tone(w.rob?500:900,.03,'triangle',.015):tone(60,.1,'sine',.05,0,40)}}
  const sx=(w.x-S.cam)/vw;
- if(!w.said&&(w.f>0?sx>.24:sx<.76)){w.said=.01;w.q=w.anna?annaSpruch():naechster();bub(w,w.q[0],3.2,w.anna?'#ffc2e2':'#ffd23f');if(w.anna)[660,880,1100].forEach((f,i)=>tone(f,.12,'triangle',.04,i*.09));else tone(170,.35,'sawtooth',.03,0,120)}
- else if(w.said){w.said+=dt;if(!w.rep&&!p.flat&&w.said>2){w.rep=1;bub(p,pick(w.q[1]),1.6)}}
+ if(!w.said&&(w.f>0?sx>.24:sx<.76)){w.said=.01;w.q=w.anna?annaSpruch():w.rob?raetsel():naechster();bub(w,w.q[0],3.2,w.anna?'#ffc2e2':w.rob?'#c9b8ff':'#ffd23f');if(w.rob)[523,622,740].forEach((f,i)=>tone(f,.14,'triangle',.04,i*.11));else if(w.anna)[660,880,1100].forEach((f,i)=>tone(f,.12,'triangle',.04,i*.09));else tone(170,.35,'sawtooth',.03,0,120)}
+ else if(w.said){w.said+=dt;if(!w.rep&&!p.flat&&w.said>2){w.rep=1;bub(p,pick(w.q[1]),1.6)}if(w.rob&&!w.sold&&!p.flat&&w.said>3.1){w.sold=1;verkaufen(w)}}
  if(sx<-.35||sx>1.35){S.walker=null;S.bossT=6+Math.random()*4}
 }
 function step(dt){
@@ -363,20 +405,23 @@ function step(dt){
  p.rcd-=dt;
  if(act.d&&p.g&&p.rcd<=0&&p.dash<=0){p.roll=.36;p.rcd=.8;p.rf=mv||p.f;p.f=p.rf;p.inv=Math.max(p.inv,.42);p.sw=0;tone(240,.2,'triangle',.05,0,90);parts(p.x,p.y-4,'#cfc7ba',6)}
  p.aimT=(p.aimT||0)-dt;
- if((M.d||M.r)&&p.dash<=0){
+ const warte=p.cd>0;
+ if((M.d||M.r||(act.s||act.p||act.m||K.s)&&performance.now()-M.at<4000)&&p.dash<=0){ // mit der Maus gespielt: alles geht in Mausrichtung
   const r=cv.getBoundingClientRect(),ax=(M.x-r.left)*dpr/scale+S.cam-p.x,ay=((M.y-r.top)*dpr-offY)/scale-(p.y-60),n=Math.hypot(ax,ay)||1;
   if(Math.abs(ax)>4)p.f=Math.sign(ax);p.aimT=.3;
   if(M.d&&p.cd<=0){
-   if(p.am>0){p.am--;p.cd=.25;S.shots.push({x:p.x+p.f*14,y:p.y-60,vx:ax/n*820,vy:ay/n*820,t:1.4,g:0});sfx.throw();hud()}
+   const nah=S.zs.some(z=>{const v=(z.x-p.x)*p.f;return !z.dead&&z.turn&&Math.abs(z.y-p.y)<(p.g?80:130)&&v>-14&&v<z.w/2+62});
+   if(nah)act.m=1; // dicht dran: automatisch zuschlagen und Tacker sparen
+   else if(p.am>0){p.am--;p.cd=.25;S.shots.push({x:p.x+p.f*14,y:p.y-60,vx:ax/n*820,vy:ay/n*820,t:1.4,g:0});sfx.throw();hud()}
    else act.m=1;
+   if(M.d===2)M.d=0; // einzelner Klick: wartet, bis der letzte Schlag fertig ist, und geht nicht verloren
   }
-  if(M.d===2)M.d=0; // einzelner Klick, schon losgelassen
  }
- if(act.m&&p.cd<=0&&!(p.roll>0)){ // Tastatur → Maus am Kabel → Kopfhörer-Rundschlag
-  const seit=S.t-(p.lastM??-9);p.cmb=seit>=0&&seit<.8?(p.cmb+1)%3:0;p.lastM=S.t;
-  const m=[{cd:.24,sw:.2,r:78,d:1,kb:60},{cd:.28,sw:.26,r:134,d:1,kb:40},{cd:.5,sw:.34,r:108,d:2,kb:560}][p.cmb];p.cd=m.cd;p.sw=p.swT=m.sw;
-  let hit=0;for(const z of S.zs){if(z.dead||!z.turn||Math.abs(z.y-p.y)>=80)continue;const dx=z.x-p.x,v=dx*p.f,ran=z.w/2-14;if(p.cmb===2?Math.abs(dx)<m.r+ran:v>-14&&v<m.r+ran){hurtZ(z,m.d,(p.cmb===2?Math.sign(dx)||p.f:p.f)*m.kb);hit=1}}
-  if(hit){S.stop=p.cmb===2?.09:.045;if(p.cmb===2)S.shake=.2}
+ if(act.m&&p.cd<=0&&!(p.roll>0)){ // Tastatur → Maus am Kabel → Kopfhörer-Rundschlag → Roundhouse-Kick (im Sprung sofort)
+  const seit=S.t-(p.lastM??-9);p.cmb=!p.g?3:seit>=0&&seit<.8?(p.cmb+1)%4:0;const rund=p.cmb>1,kick=p.cmb===3;p.lastM=S.t;
+  const m=[{cd:.24,sw:.2,r:78,d:1,kb:60},{cd:.28,sw:.26,r:134,d:1,kb:40},{cd:.36,sw:.32,r:108,d:2,kb:50},{cd:.5,sw:.4,r:112,d:3,kb:680}][p.cmb];p.cd=m.cd;p.sw=p.swT=m.sw;
+  let hit=0;for(const z of S.zs){if(z.dead||!z.turn||Math.abs(z.y-p.y)>=(kick?130:80))continue;const dx=z.x-p.x,v=dx*p.f,ran=z.w/2-14;if(rund?Math.abs(dx)<m.r+ran:v>-14&&v<m.r+ran){hurtZ(z,m.d,(rund?Math.sign(dx)||p.f:p.f)*m.kb);hit=1}}
+  if(hit){S.stop=kick?.12:rund?.07:.045;if(rund)S.shake=kick?.3:.12;if(kick){tone(70,.22,'sawtooth',.09,0,35);if(S.quipT<=0){bub(p,pick(KICK),1.2);S.quipT=2.5}}}
   p.cmb===1?tone(1200,.08,'triangle',.04,0,300):tone(p.cmb?420:300,p.cmb?.16:.06,'triangle',.04,0,120);
  }
  if(act.t&&p.cd<=0){if(p.am>0){p.am--;p.cd=.25;S.shots.push({x:p.x+p.f*20,y:p.y-60,vx:p.f*640,vy:-60,t:1.4});sfx.throw()}else bub(p,'Keine Tacker mehr!',1.2);hud()}
@@ -402,6 +447,7 @@ function step(dt){
  }else if(act.s){
   if(S.nah){S.nah.leer=1;p.sp={k:'moni',n:1};p.cd=.15;bub(p,pick(['Der gehört jetzt mir!','24 Zoll Schmerz!','Bildschirmpause!']),1.2);tone(300,.12,'square',.04,0,500);hud()}
   else bub(p,'Keine Spezialwaffe! Schnapp dir einen Monitor.',1.4);
+  act.s=0;
  }
  S.nah=S.solids.find(o=>o.t==='desk'&&!o.leer&&Math.abs(o.x+85-p.x)<112&&p.y>=o.y-1);
  for(const m of S.monis){m.vy+=1100*dt;m.x+=m.vx*dt;m.y+=m.vy*dt;m.r+=m.vx*.012*dt;
@@ -410,7 +456,7 @@ function step(dt){
    for(const z of S.zs)if(!z.dead&&z.turn&&Math.abs(m.x-z.x)<z.w/2+48&&Math.abs(m.y-z.y+z.h/2)<z.h)hurtZ(z,4,Math.sign(m.vx)*420);
    for(let i=0;i<22;i++)S.parts.push({x:m.x,y:m.y,vx:(Math.random()-.5)*520,vy:-Math.random()*380,t:.5+Math.random()*.4,c:pick(['#8fe6ea','#d6fbff','#13292a'])});tone(1900,.18,'square',.03,0,500);tone(90,.25,'sawtooth',.08,0,40)}}
  S.monis=S.monis.filter(m=>!m.done);
- act={};
+ act=warte?{m:act.m,t:act.t,p:act.p,s:act.s}:{}; // Tasten während eines Schlags gehen nicht verloren
  walkBy(dt);
  physics(p,dt);
  if(p.dash>0){if(p.blocked)p.dash=0;
@@ -625,25 +671,30 @@ function person(x,y,f,o){
  ctx.save();ctx.translate(x,y);ctx.scale(f*sc,sc);
  if(o.dead){ctx.rotate(-Math.min(1.5,o.dead*4));ctx.globalAlpha=Math.max(0,1-(o.dead-1.5))}
  if(o.flash)ctx.globalAlpha=.45;
+ const kq=o.swing>0&&o.cmb===3?1-o.swing/(o.swT||.4):0,ka=kq*Math.PI*2,kx=kq?Math.min(1,Math.sin(kq*Math.PI)*1.8):0;if(kq&&Math.cos(ka)<0)ctx.scale(-1,1); // Roundhouse-Kick: einmal um die eigene Achse
  const s=Math.sin(o.walk||0)*(o.moving?11:1.5);
  const skin=o.skin||'#e0ad80';
- const lean=o.zom?.12:0;
+ const lean=o.zom?.12:-.2*kx;
  // legs
  ctx.strokeStyle=o.pants||'#22405a';ctx.lineWidth=10;ctx.lineCap='round';
  if(o.seated){ctx.beginPath();ctx.moveTo(-2,-40);ctx.lineTo(22,-40);ctx.lineTo(26,-4);ctx.stroke();
   ctx.fillStyle='#2b3a3a';ctx.fillRect(-26,-36,40,7);ctx.fillRect(-30,-86,7,56);ctx.fillRect(-10,-30,5,26);ctx.fillRect(-24,-6,34,5)}
+ else if(kq){const fx=Math.abs(Math.cos(ka))*64*kx+4,fy=-4-54*kx;ctx.beginPath();ctx.moveTo(0,-42);ctx.lineTo(-3,-2);ctx.moveTo(0,-42);ctx.lineTo(fx,fy);ctx.stroke();
+  ctx.fillStyle='#13292a';ctx.fillRect(-7,-5,13,5);ctx.fillRect(fx-2,fy-9,7,15);const d=Math.cos(ka)<0?-1:1;ctx.save();ctx.scale(d,1);ctx.strokeStyle='#ffd23faa';ctx.lineWidth=9;ctx.beginPath();ctx.ellipse(0,-56,72,17,0,ka-1.9,ka-.15);ctx.stroke();ctx.restore()}
  else{ctx.beginPath();ctx.moveTo(0,-42);ctx.lineTo(s*.9,-2);ctx.moveTo(0,-42);ctx.lineTo(-s*.9,-2);ctx.stroke()}
- ctx.fillStyle='#13292a';if(!o.seated){ctx.fillRect(s*.9-4,-5,13,5);ctx.fillRect(-s*.9-4,-5,13,5)}else ctx.fillRect(22,-5,13,5);
+ ctx.fillStyle='#13292a';if(kq);else if(!o.seated){ctx.fillRect(s*.9-4,-5,13,5);ctx.fillRect(-s*.9-4,-5,13,5)}else ctx.fillRect(22,-5,13,5);
  if(o.jacket){for(const q of [-s,s]){ctx.fillStyle='#3b542c';ctx.fillRect(q*.5-6,-28,12,12);ctx.fillStyle='#2e4322';ctx.fillRect(q*.5-6,-28,12,4)}} // Cargotaschen
  ctx.rotate(lean);
  // torso
  ctx.fillStyle=o.shirt||'#ff4d3d';rr(-11,-80,22,42,6);ctx.fill();
  if(o.jacket){ctx.fillStyle='#174f9c';rr(-12,-43,24,6,3);ctx.fill();rr(-6,-85,15,9,4);ctx.fill();ctx.fillStyle='#dfeeff';ctx.fillRect(-11,-63,22,4);ctx.strokeStyle='#dfe6ee';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(6,-78);ctx.lineTo(6,-40);ctx.stroke()}
- if(o.tie){ctx.fillStyle='#ff4d3d';ctx.beginPath();ctx.moveTo(4,-78);ctx.lineTo(9,-56);ctx.lineTo(4,-50);ctx.lineTo(1,-56);ctx.fill()}
+ if(o.genie){ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(-1,-80);ctx.lineTo(10,-80);ctx.lineTo(4.5,-58);ctx.fill();ctx.fillStyle='#8a5a2b';rr(-28,-40,24,18,3);ctx.fill();ctx.fillStyle='#ffd23f';ctx.fillRect(-18,-33,4,4);ctx.strokeStyle='#8a5a2b';ctx.lineWidth=2.5;ctx.strokeRect(-20,-44,8,5)}
+ if(o.tie){ctx.fillStyle=typeof o.tie==='string'?o.tie:'#ff4d3d';ctx.beginPath();ctx.moveTo(4,-78);ctx.lineTo(9,-56);ctx.lineTo(4,-50);ctx.lineTo(1,-56);ctx.fill()}
  if(o.apron){ctx.fillStyle='#f4f1e6';ctx.fillRect(-2,-66,13,30)}
  // arm
  ctx.strokeStyle=o.shirt||'#ff4d3d';ctx.lineWidth=8;ctx.beginPath();
  if(o.zom){const b=Math.sin((o.walk||0)*.5)*3;ctx.moveTo(2,-72);ctx.lineTo(30,-70+b);ctx.stroke();ctx.fillStyle=skin;ctx.beginPath();ctx.arc(33,-70+b,5,0,7);ctx.fill()}
+ else if(kq){ctx.moveTo(2,-72);ctx.lineTo(15,-62);ctx.lineTo(19,-76);ctx.moveTo(-4,-72);ctx.lineTo(-19,-62);ctx.stroke()}
  else if(o.swing>0&&o.cmb===1){const q=1-o.swing/(o.swT||.26),l=Math.sin(q*Math.PI)*92,a=-.35+q*.7,hx=24,hy=-70,mx=hx+Math.cos(a)*l,my=hy+Math.sin(a)*l+6; // Maus am Kabel
   ctx.moveTo(2,-72);ctx.lineTo(hx,hy);ctx.stroke();ctx.strokeStyle='#13292a';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(hx,hy);ctx.quadraticCurveTo((hx+mx)/2,(hy+my)/2+(1-q)*16-8,mx,my);ctx.stroke();
   ctx.save();ctx.translate(mx,my);ctx.rotate(a);ctx.fillStyle='#f4f4f4';ctx.beginPath();ctx.ellipse(6,0,13,9,0,0,7);ctx.fill();ctx.strokeStyle='#13292a';ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.moveTo(8,0);ctx.lineTo(19,0);ctx.moveTo(8,-8);ctx.lineTo(8,8);ctx.stroke();ctx.restore()}
@@ -671,6 +722,7 @@ function person(x,y,f,o){
  if(o.zom){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(9,-100,4,0,7);ctx.fill();ctx.fillStyle='#c0262b';ctx.beginPath();ctx.arc(10,-100,1.8,0,7);ctx.fill();
   ctx.strokeStyle='#2a3a1a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(6,-90);ctx.lineTo(9,-92);ctx.lineTo(12,-89);ctx.lineTo(15,-91);ctx.stroke()}
  else{ctx.fillStyle='#222';ctx.beginPath();ctx.arc(9,-100,2,0,7);ctx.fill();ctx.strokeStyle='#222';ctx.lineWidth=2;ctx.beginPath();if(o.scared)ctx.arc(10,-90,3,0,7);else{ctx.moveTo(6,-91);ctx.quadraticCurveTo(10,-88,14,-91)}ctx.stroke()}
+ if(o.genie){ctx.fillStyle=o.hair;ctx.beginPath();ctx.moveTo(-12,-94);ctx.quadraticCurveTo(-17,-110,-6,-115);ctx.quadraticCurveTo(6,-121,16,-111);ctx.quadraticCurveTo(12,-107,4,-107);ctx.quadraticCurveTo(-5,-106,-7,-94);ctx.fill();ctx.strokeStyle='#8a6242';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(-9,-108);ctx.quadraticCurveTo(0,-116,11,-111);ctx.stroke();ctx.fillStyle='#111';rr(3,-104,13,7,3);ctx.fill();ctx.fillRect(-7,-103,11,2);ctx.fillStyle='#fff9';ctx.fillRect(6,-103,3,2);ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(5,-92);ctx.lineTo(14,-92.5);ctx.quadraticCurveTo(11,-87,5,-92);ctx.fill()}
  if(o.glasses){ctx.strokeStyle='#222';ctx.lineWidth=1.8;ctx.strokeRect(4,-104,9,7)}
  if(o.cap){ctx.fillStyle='#2f5d8a';ctx.beginPath();ctx.arc(1,-104,13,Math.PI,0);ctx.fill();ctx.fillRect(4,-106,16,4)}
  if(o.band){ctx.fillStyle='#ff4d3d';ctx.fillRect(-12,-108,27,5)}
@@ -835,7 +887,9 @@ function draw(){
  ctx.setTransform(scale,0,0,scale,(-S.cam+sh)*scale,offY);
  drawBg(S.cam);
  if(S.end&&S.end.open>0)drawMarkus();
- if(S.walker&&!S.walker.anna){const w=S.walker;person(w.x,w.y,w.f,{skin:'#e3b48d',shirt:'#1f6fd6',pants:'#4d6b3a',jacket:1,gel:1,headset:1,walk:w.walk,moving:w.mv,sc:w.sc})}
+ if(S.walker&&S.walker.rob){const w=S.walker;person(w.x,w.y,w.f,{skin:'#e8b892',shirt:'#23305e',pants:'#1a2448',tie:'#ffd23f',genie:1,hair:'#4a2f1c',walk:w.walk,moving:w.mv,sc:w.sc});
+  ctx.fillStyle='#ffd23f';for(let i=0;i<4;i++){const a=S.t*1.6+i*1.57,g=2+Math.sin(S.t*6+i*2)*1.5,x=w.x+Math.cos(a)*32,y=w.y-72+Math.sin(a)*46;ctx.beginPath();ctx.moveTo(x,y-g*2);ctx.lineTo(x+g*.6,y);ctx.lineTo(x,y+g*2);ctx.lineTo(x-g*.6,y);ctx.fill()}}
+ else if(S.walker&&!S.walker.anna){const w=S.walker;person(w.x,w.y,w.f,{skin:'#e3b48d',shirt:'#1f6fd6',pants:'#4d6b3a',jacket:1,gel:1,headset:1,walk:w.walk,moving:w.mv,sc:w.sc})}
  for(const s of S.solids)drawSolid(s);
  for(const it of S.items)drawItem(it);
  for(const q of S.puddles){ctx.globalAlpha=Math.min(1,q.t/2)*.75;ctx.fillStyle='#8fd0f0';ctx.beginPath();ctx.ellipse(q.x,FLOOR+4,40,7,0,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(q.x-12,FLOOR+2,10,2,0,0,7);ctx.fill();ctx.globalAlpha=1}
@@ -903,15 +957,15 @@ function loop(now){
 
 // ---------- input ----------
 const KEYMAP={ArrowLeft:'l',a:'l',A:'l',ArrowRight:'r',d:'r',D:'r'};
-const ACTMAP={ArrowDown:'d',s:'d',S:'d',ArrowUp:'j',w:'j',W:'j',' ':'j',j:'m',J:'m',f:'m',F:'m',k:'t',K:'t',e:'t',E:'t',l:'p',L:'p',q:'p',Q:'p'};
+const ACTMAP={ArrowDown:'d',s:'d',S:'d',ArrowUp:'j',w:'j',W:'j',' ':'j',j:'m',J:'m',f:'m',F:'m',k:'t',K:'t',l:'p',L:'p',q:'p',Q:'p'};
 addEventListener('keydown',e=>{
  if(KEYMAP[e.key]){K[KEYMAP[e.key]]=1;e.preventDefault()}
  else if(ACTMAP[e.key]&&!e.repeat){act[ACTMAP[e.key]]=1;e.preventDefault()}
- else if(e.key==='u'||e.key==='U'||e.key==='i'||e.key==='I'){if(!e.repeat)act.s=1;K.s=1;e.preventDefault()}
+ else if(e.key==='u'||e.key==='U'||e.key==='i'||e.key==='I'||e.key==='e'||e.key==='E'){if(!e.repeat)act.s=1;K.s=1;e.preventDefault()}
  else if(e.key==='p'||e.key==='P'||e.key==='Escape')setPause(!(S&&S.paused));
  else if(e.key==='Enter'&&run.on&&S.mode==='intro'&&!S.paused)startPlay();
 });
-addEventListener('keyup',e=>{if(KEYMAP[e.key])K[KEYMAP[e.key]]=0;if(/^[uUiI]$/.test(e.key))K.s=0});
+addEventListener('keyup',e=>{if(KEYMAP[e.key])K[KEYMAP[e.key]]=0;if(/^[uUiIeE]$/.test(e.key))K.s=0});
 for(const b of document.querySelectorAll('#pad button')){
  const k=b.dataset.k;
  b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);b.classList.add('on');if(k==='l'||k==='r')K[k]=1;else act[k]=1;if(k==='s')K.s=1;audio()});
@@ -922,7 +976,7 @@ for(const b of document.querySelectorAll('#pad button')){
 // Maus: gedrückt halten feuert weiter. d=2 heißt: losgelassen, aber der Klick zählt noch
 const aim=e=>{M.x=e.clientX;M.y=e.clientY};
 const canAim=()=>S&&S.mode==='play'&&!S.paused&&run.on;
-addEventListener('mousemove',aim);
+addEventListener('mousemove',e=>{aim(e);M.at=performance.now()});
 cv.addEventListener('mousedown',e=>{e.preventDefault();audio();aim(e);if(!canAim())return;
  if(e.button===0)M.d=1;else if(e.button===2){M.r=1;K.s=1;act.s=1}});
 addEventListener('mouseup',e=>{if(e.button===0&&M.d)M.d=2;else if(e.button===2){M.r=0;K.s=0}});
