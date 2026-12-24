@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Frostgrill</title>
-<meta name="claude:search" content="Ein 3D-Handyspiel auf Deutsch mit zwei Leveln: Ein Eisbär grillt Steaks oder fängt mit einem großen Netz Fische aus dem Fluss, verkauft alles an eine Warteschlange im Schnee und baut mit dem Geld seinen Hof aus. Gesteuert wird durch Ziehen mit dem Finger oder mit WASD. Genre: Idle Arcade, Tycoon, Stapelspiel im Comic-Look.">
+<meta name="claude:search" content="Ein 3D-Handyspiel auf Deutsch mit zwei Leveln: Ein Eisbär grillt Steaks oder fängt mit einem großen Netz Fische aus dem Fluss, verkauft alles an eine Warteschlange im Schnee und baut mit dem Geld seinen Hof mit Förderbändern und Helfern aus. Gesteuert wird durch Ziehen mit dem Finger oder mit WASD. Genre: Idle Arcade, Tycoon, Stapelspiel im Comic-Look.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap">
 <style>
@@ -17,6 +17,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #cash{font-size:24px;font-variant-numeric:tabular-nums}
 #hud i{width:30px;height:18px;border-radius:4px;background:var(--green);border:2px solid var(--ink);display:grid;place-items:center;color:#fff;font:14px/1 inherit;font-style:normal}
 #load{margin-right:auto}
+#hud .pill:first-child{position:relative;transition:transform .12s}
+#hud .pop{transform:scale(1.08)}
+#gain{position:absolute;left:14px;top:calc(100% + 8px);font-size:22px;font-weight:400;color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}
 button{font:inherit;color:inherit;cursor:pointer;pointer-events:auto}
 #hud button{padding:0 11px}
 button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
@@ -40,13 +43,13 @@ dialog button.go{background:var(--red);color:#fff}
 <body>
 <div id="title"><h1>Frostgrill</h1><p id="sub">Ziehen zum Laufen</p></div>
 <div id="hud">
-  <div class="pill"><i>$</i><span id="cash">0</span></div>
+  <div class="pill"><i>$</i><span id="cash">0</span><b id="gain"></b></div>
   <div class="pill" id="load">0/8</div>
   <button class="pill" id="menu">Menü</button>
 </div>
 <div id="hint" role="status">Spiel wird geladen …</div>
 <div id="stick"><b></b></div>
-<dialog id="dlgMenu"><h2>Welches Level?</h2><p>Jedes Level hat seinen eigenen Spielstand.</p><button id="goGrill">Grillhof</button><button id="goFish">Fischfang</button><button id="snd" aria-pressed="true">Ton an</button><button id="re">Level neu anfangen</button><button id="shut">Zurück zum Spiel</button></dialog>
+<dialog id="dlgMenu"><h2>Welches Level?</h2><p id="stand"></p><button id="goGrill">Grillhof</button><button id="goFish">Fischfang</button><button id="snd" aria-pressed="true">Ton an</button><button id="re">Level neu anfangen</button><button id="shut">Zurück zum Spiel</button></dialog>
 <dialog id="dlgNew"><h2>Neu anfangen?</h2><p>Geld und alle Ausbauten gehen verloren.</p><button class="go" id="yes">Neu anfangen</button><button id="no">Weiterspielen</button></dialog>
 <dialog id="dlgWin"><h2 id="winHead"></h2><p id="winText"></p><button class="go" id="next"></button><button id="on">Hier weiterspielen</button><button id="again">Neu anfangen</button></dialog>
 
@@ -78,7 +81,10 @@ const PADS = FISH ? [
   {id:'waiter', name:'Kellner',    cost:700, x:3.9,  z:-.9,  need:['winch']},
   {id:'spice',  name:'Räucherofen',cost:1000, x:8,    z:3.2,  need:['yard']},
   {id:'bait',   name:'Köder',      cost:1300, x:7.6,  z:-1.2, need:['yard']},
-  {id:'beacon', name:'Leuchtturm', cost:3500,x:9.4,  z:-4.2, need:['net','winch','boots','bag','yard','waiter','spice','bait']},
+  {id:'beacon', name:'Leuchtturm', cost:3500,x:9.4,  z:-4.2, need:['net','winch','boots','bag','yard','waiter','spice','bait','out1','cash','turbo']},
+  {id:'out1',   name:'Lachsband',  cost:600, x:1.4,  z:-2.3, need:['boots']},
+  {id:'turbo',  name:'Turbo',      cost:800, x:1.9,  z:3.8,  need:['out1']},
+  {id:'cash',   name:'Geldband',   cost:900, x:2.6,  z:-3,   need:['out1','yard']},
 ] : [ // id, Name, Preis, x, z, benötigt
   {id:'belt',   name:'Förderband', cost:30,  x:-2.4, z:1.3,  need:[]},
   {id:'bag',    name:'Rucksack',   cost:60,  x:-3.5, z:-5.3, need:['belt']},
@@ -88,7 +94,12 @@ const PADS = FISH ? [
   {id:'grill2', name:'2. Grill',   cost:200, x:8,    z:3.2,  need:['yard']},
   {id:'porter', name:'Träger',     cost:250, x:6.5,  z:-1.6, need:['grill2']},
   {id:'spice',  name:'Gewürze',    cost:300, x:6.8,  z:-4.9, need:['grill2']},
-  {id:'beacon', name:'Leuchtfeuer',cost:900, x:9.4,  z:-4.2, need:['belt','bag','yard','boots','waiter','grill2','porter','spice']},
+  {id:'beacon', name:'Leuchtfeuer',cost:900, x:9.4,  z:-4.2, need:['belt','bag','yard','boots','waiter','grill2','porter','spice','out1','in2','out2','cash','turbo']},
+  {id:'out1',   name:'Steakband',  cost:180, x:-1,   z:-2.2, need:['boots']},
+  {id:'in2',    name:'Fleischband 2',cost:280,x:5.6, z:2.1,  need:['grill2']},
+  {id:'out2',   name:'Steakband 2',cost:350, x:10,   z:.2,   need:['grill2','out1']},
+  {id:'cash',   name:'Geldband',   cost:400, x:3.2,  z:-1.9, need:['out1','spice']},
+  {id:'turbo',  name:'Turbo',      cost:450, x:-2.2, z:-3.4, need:['out1']},
 ];
 const COOK = FISH ? .09 : .55, GRILL_MAX = 14, BOARD_MAX = FISH ? 60 : 24, TABLE_MAX = 8;
 const KEY = FISH ? 'frostgrill-fisch-1' : 'frostgrill-1', TON = 'frostgrill-1-ton';
@@ -98,6 +109,7 @@ try { S = Object.assign(fresh(), (saved?.level || 'grill') === level && saved?.S
 const has = id => S.own.includes(id);
 const cap = () => FISH ? (has('bag') ? 40 : 20) : has('bag') ? 18 : 8;
 const speed = () => has('boots') ? 6.6 : 4.6;
+const beltSpeed = () => has('turbo') ? 2.8 : 1.4, cookTime = () => FISH || !has('turbo') ? COOK : COOK * .6;
 const price = () => has('spice') ? 8 : 5;
 const haul = () => (has('net') ? 18 : 10) + (has('bait') ? 8 : 0); // Fische pro Fang
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
@@ -294,7 +306,9 @@ const actor = o => {
     const carry = A.raw + A.hot > 0 ? -.5 : 0;
     aL.rotation.set(-s * .8 - carry, 0, -.35); aR.rotation.set(s * .8 - carry, 0, .35);
     head.rotation.z = s * .06;
-    g.position.set(A.x, abs(s) * .07, A.z); g.rotation.y = A.dir; g.rotation.x = k * .07;
+    A.up = (A.up || 0) + ((onBelt(A) ? .26 : 0) - (A.up || 0)) * min(1, dt * 14);
+    if (v > 3 && !calm && random() < dt * 9) spark(A.x - sin(A.dir) * .3, .08, A.z - cos(A.dir) * .3, '#e8c0a4', {v:.4, up:.7, r:.13, life:.55});
+    g.position.set(A.x, A.up + abs(s) * .07, A.z); g.rotation.y = A.dir; g.rotation.x = k * .07;
   };
   return A;
 };
@@ -412,12 +426,49 @@ const netDraw = dt => {
   }
   flush(school.m); streaks.offset.y += dt * .13; falls.offset.y += dt * .8;
 };
-const beltOn = []; let beltT = 0;
-const makeBelt = () => {
-  const p = [P(box(4.9, .3, .8), '#4b3a38', -2.55, .25, 0), ...[-1, 1].map(s => P(box(4.9, .16, .1), '#f0b45e', -2.55, .44, s * .44))];
-  for (let x = -4.7; x < -.2; x += 1.1) p.push(P(box(.14, .3, 1.02), '#b8674a', x, .15, 0));
-  for (let x = -4.9; x < -.2; x += .35) p.push(P(box(.04, .02, .76), '#6b5653', x, .41, 0));
-  const m = model(merge(p)); m.position.z = 3.4; scene.add(m); blocks.push({x:-2.55, z:3.4, w:2.45, d:.5});
+/* ---------- Förderbänder: Weg als Eckpunkte, take liefert Ware, give nimmt sie ab ---------- */
+const belts = {};
+const beltTex = paint(64, 64, c => { c.fillStyle = '#4b3a38'; c.fillRect(0, 0, 64, 64); c.strokeStyle = '#7a625d'; c.lineWidth = 9; c.beginPath(); c.moveTo(10, 44); c.lineTo(32, 20); c.lineTo(54, 44); c.stroke(); });
+beltTex.wrapT = THREE.RepeatWrapping;
+const beltMat = new THREE.MeshToonMaterial({map:beltTex, gradientMap:ramp});
+const addBelt = (id, pts, o) => {
+  const segs = [], p = []; let len = 0;
+  pts.slice(1).forEach(([bx, bz], i) => {
+    const [ax, az] = pts[i], l = hypot(bx - ax, bz - az), ry = Math.atan2(ax - bx, az - bz);
+    const e0 = i ? .36 : 0, e1 = i < pts.length - 2 ? .36 : 0, L = l + e0 + e1, k = (l + e1 - e0) / 2 / l, x = ax + (bx - ax) * k, z = az + (bz - az) * k;
+    p.push(P(box(.94, .24, L + (e0 ? .1 : 0) + (e1 ? .1 : 0)), '#f0b45e', x, .13, z, {ry}));
+    const g = new THREE.PlaneGeometry(.72, L).rotateX(-PI / 2), uv = g.attributes.uv; for (let n = 0; n < uv.count; n++) uv.setY(n, uv.getY(n) * L / .6);
+    const top = new THREE.Mesh(g, beltMat); top.position.set(x, .265 + i * .003, z); top.rotation.y = ry; top.receiveShadow = true; scene.add(top);
+    segs.push({ax, az, bx, bz, l, at:len}); len += l;
+  });
+  scene.add(model(merge(p))); belts[id] = {segs, len, items:[], gap:.55, ...o};
+};
+const beltPos = (b, d) => { const q = b.segs.find(q => d <= q.at + q.l) || b.segs[b.segs.length - 1], t = (d - q.at) / q.l; return [q.ax + (q.bx - q.ax) * t, .28, q.az + (q.bz - q.az) * t]; };
+const beltAdd = (b, d, item) => { if (b.items.some(i => abs(i.d - d) < b.gap * .5)) return false; b.items.push({...item, d}); b.items.sort((x, y) => y.d - x.d); return true; };
+const onBelt = a => Object.values(belts).some(b => b.segs.some(q => a.x > min(q.ax, q.bx) - .45 && a.x < max(q.ax, q.bx) + .45 && a.z > min(q.az, q.bz) - .45 && a.z < max(q.az, q.bz) + .45));
+const beltStep = dt => {
+  beltTex.offset.y -= beltSpeed() * dt / .6;
+  for (const id in belts) {
+    const b = belts[id]; let limit = b.len;
+    for (const i of b.items) { i.d = max(i.d, min(limit, i.d + beltSpeed() * dt)); limit = i.d - b.gap; }
+    if (b.items[0]?.d >= b.len && b.give(b.items[0])) b.items.shift();
+    const last = b.items[b.items.length - 1];
+    if (b.take && (!last || last.d >= b.gap)) { const i = b.take(); if (i) b.items.push({...i, d:0}); }
+  }
+};
+const meatIn = n => ({gap:.72, take:() => ({type:'raw'}), give:() => { const g = grills[n]; if (g.raw >= GRILL_MAX) return false; g.raw++; return true; }});
+const steakOut = n => () => { const g = grills[n]; if (!g.hot) return null; g.hot--; return {type:'hot'}; };
+const toTables = () => { const l = lanes.reduce((m, q) => q.stock < m.stock ? q : m); if (l.stock >= TABLE_MAX) return false; l.stock++; fly('hot', .3, .5, TZ, () => [l.x, .9 + l.stock * .14, TZ]); return true; };
+const makeBelts = {
+  belt:() => addBelt('belt', [[-5.2, 3.4], [.1, 3.4]], meatIn(0)),
+  in2:() => addBelt('in2', [[-5.2, 5.25], [8, 5.25], [8, 4.3]], meatIn(1)),
+  out1:() => addBelt('out1', FISH ? [[-2.75, -2.2], [0, -2.2], [0, TZ], [.4, TZ]] : [[1.2, .75], [1.2, -3.4], [0, -3.4], [0, TZ], [.4, TZ]], {take:steakOut(0), give:toTables}),
+  out2:() => addBelt('out2', [[8, .75], [8, -3.4], [1.65, -3.4]], {take:steakOut(1), give:i => beltAdd(belts.out1, 4.15, {type:i.type})}), // mündet in das erste Steakband
+  cash:() => {
+    addBelt('cash', [[.4, TZ + 1.05], [6, TZ + 1.05]], {gap:.5, give:i => { earn(i.n * price()); return true; }});
+    const m = model(merge([P(box(1.1, 1.3, 1.1), '#6f7f9c', 0, .72), P(box(.86, 1.02, .06), '#8fa0bf', 0, .72, .56), P(cyl(.2, .2, .1, 14), '#ffd45c', .12, .76, .62, {rx:PI / 2}), P(box(.07, .4, .06), '#3b4a66', .12, .76, .69), P(box(1.2, .1, 1.2), '#55637e', 0, 1.4), P(box(1.2, .1, 1.2), '#55637e', 0, .05)]));
+    m.position.set(6.55, 0, -5.05); scene.add(m); blocks.push({x:6.55, z:-5.05, w:.55, d:.55});
+  },
 };
 let flame;
 const makeBeacon = () => {
@@ -437,12 +488,16 @@ const icon = {
 };
 icon.net = c => { c.beginPath(); c.arc(0, 26, 46, PI, 0); c.stroke(); c.lineWidth = 4; for (const k of [15, 30]) { c.beginPath(); c.ellipse(0, 26, k, 46, 0, PI, 0); c.stroke(); } for (const y of [-4, 12]) { c.beginPath(); c.moveTo(-38, y); c.lineTo(38, y); c.stroke(); } };
 icon.bait = c => { c.beginPath(); c.ellipse(-6, 0, 34, 18, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(20, 0); c.lineTo(46, -20); c.lineTo(46, 20); c.fill(); c.fillStyle = '#5a3527'; c.beginPath(); c.arc(-24, -4, 4, 0, 7); c.fill(); };
+icon.in2 = icon.out1 = icon.out2 = icon.belt;
+icon.cash = c => { c.save(); c.translate(0, 14); c.scale(1, .8); icon.belt(c); c.restore(); rr(c, -26, -38, 52, 28, 5); c.fill(); c.fillStyle = '#22b04c'; c.beginPath(); c.arc(0, -24, 8, 0, 7); c.fill(); };
+icon.turbo = c => { c.beginPath(); for (const [x, y] of [[8, -42], [-26, 6], [-3, 6], [-10, 40], [26, -10], [3, -10]]) c.lineTo(x, y); c.closePath(); c.fill(); };
 icon.winch = icon.waiter; if (FISH) icon.spice = icon.grill2;
 icon.porter = icon.waiter; icon.beacon = icon.grill2;
 const padMesh = {};
 const padDraw = (p, left) => {
   const m = padMesh[p.id], c = m.ctx;
   c.clearRect(0, 0, 256, 256); c.fillStyle = '#5a3527'; rr(c, 20, 20, 216, 216, 20); c.fill();
+  const full = 216 * (1 - left / p.cost); if (full > 0) { c.save(); c.clip(); c.fillStyle = '#2f8a4a'; c.fillRect(20, 236 - full, 216, full); c.restore(); }
   c.strokeStyle = '#fff'; c.lineWidth = 9; c.lineCap = 'round';
   for (let i = 0; i < 4; i++) { c.save(); c.translate(128, 128); c.rotate(i * PI / 2); c.beginPath(); c.moveTo(-120, -78); c.lineTo(-120, -104); c.arcTo(-120, -120, -104, -120, 16); c.lineTo(-78, -120); c.stroke(); c.restore(); }
   c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffe2ad';
@@ -490,7 +545,7 @@ const beep = (f, d = .07, type = 'triangle', vol = .07, slide = 1.3) => {
 const fanfare = () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .22, 'square', .045, 1), i * 90));
 
 /* ---------- Kaufen ---------- */
-const apply = id => ({belt:makeBelt, yard:buildYard, waiter:hire, porter:hire, grill2:() => makeGrill(8, 3.4), beacon:makeBeacon, winch:hire, net:() => makeNet(2.1), spice:() => FISH && makeSmoker()})[id]?.();
+const apply = id => ({...makeBelts, yard:buildYard, waiter:hire, porter:hire, grill2:() => makeGrill(8, 3.4), beacon:makeBeacon, winch:hire, net:() => makeNet(2.1), spice:() => FISH && makeSmoker()})[id]?.();
 const buy = p => {
   S.own.push(p.id); delete S.paid[p.id]; apply(p.id); syncPads(); save(); fanfare();
   glow.position.set(p.x, 1.7, p.z); glowT = 0;
@@ -527,7 +582,7 @@ let over = false;
 const restart = () => { over = true; S = fresh(); save(); self.claude?.hot?.snapshot?.(() => ({S, level})); location.reload(); };
 const goTo = l => { save(); over = true; try { localStorage.setItem('frostgrill-level', l); } catch {} self.claude?.hot?.snapshot?.(() => ({level:l})); history.replaceState(null, '', l === 'fish' ? '#fischfang' : '#grillhof'); location.reload(); };
 addEventListener('hashchange', () => { const l = HASH[location.hash]; if (l && l !== level) goTo(l); });
-$('menu').onclick = () => $('dlgMenu').showModal(); $('shut').onclick = () => $('dlgMenu').close();
+$('menu').onclick = () => { $('stand').textContent = `Ausgebaut: ${S.own.length} von ${PADS.length}. Jedes Level hat seinen eigenen Spielstand.`; $('dlgMenu').showModal(); }; $('shut').onclick = () => $('dlgMenu').close();
 $(FISH ? 'goFish' : 'goGrill').className = 'go'; $('goGrill').onclick = () => FISH ? goTo('grill') : $('dlgMenu').close(); $('goFish').onclick = () => FISH ? $('dlgMenu').close() : goTo('fish');
 $('next').onclick = () => goTo(FISH ? 'grill' : 'fish');
 $('re').onclick = () => { $('dlgMenu').close(); $('dlgNew').showModal(); };
@@ -552,6 +607,8 @@ const move = (a, vx, vz, dt) => {
 };
 const walkTo = (a, x, z, dt, v = 3.6) => { const dx = x - a.x, dz = z - a.z, d = hypot(dx, dz); if (d < .25) { move(a, 0, 0, dt); return true; } move(a, dx / d * v, dz / d * v, dt); };
 const camAt = new THREE.Vector3(me.x, 0, me.z);
+let gain = 0, gainT = 0;
+const earn = n => { S.cash += n; gain += n; if (gainT <= 0) gainT = .8; $('gain').textContent = `+${gain}`; $('hud').firstElementChild.classList.add('pop'); };
 let act = 0, payT = 0, clock = 0, saveT = 0;
 
 const helpers = dt => {
@@ -583,10 +640,11 @@ const step = dt => {
     }
     if (nearCounter(me)) {
       if (giveHot(me)) { did = 1; beep(500); }
-      for (const q of lanes) for (let i = 0; i < 2 && q.cash > 0; i++) { q.cash--; S.cash += price(); did = 1; fly('note', q.x, .3 + q.cash * .03, TZ + 1.05, () => [me.x, 1.6, me.z]); beep(880, .06, 'square', .025); }
+      for (const q of lanes) for (let i = 0; i < 2 && q.cash > 0; i++) { q.cash--; earn(price()); did = 1; fly('note', q.x, .3 + q.cash * .03, TZ + 1.05, () => [me.x, 1.6, me.z]); beep(880, .06, 'square', .025); }
     }
     if (!did) act = 0;
   }
+  if (gainT > 0) { gainT -= dt; if (gainT < .65) $('hud').firstElementChild.classList.remove('pop'); if (gainT <= 0) { gain = 0; $('gain').textContent = ''; } }
   payT -= dt;
   if (payT <= 0) for (const p of PADS) if (open(p) && near(me, p.x, p.z, .95) && S.cash > 0) {
     payT = .045; const n = min(S.cash, left(p), max(1, Math.ceil(p.cost / 32)));
@@ -597,15 +655,12 @@ const step = dt => {
   }
 
   for (const g of grills) {
-    if (g.raw && g.hot < BOARD_MAX) { g.t += dt; if (g.t > COOK) { g.t = 0; g.raw--; g.hot++; if (FISH) beep(420 + g.hot * 6, .05, 'triangle', .04); fly('hot', g.x, 1, g.z, () => [g.bx, .3, g.bz]); } if (!FISH && random() < dt * 5) spark(g.x + rnd(-.8, .8), 1.1, g.z, '#f4eee8', {v:.2, up:1.3, r:.13, life:.9}); }
+    if (g.raw && g.hot < BOARD_MAX) { g.t += dt; if (g.t > cookTime()) { g.t = 0; g.raw--; g.hot++; if (FISH) beep(420 + g.hot * 6, .05, 'triangle', .04); fly('hot', g.x, 1, g.z, () => [g.bx, .3, g.bz]); } if (!FISH && random() < dt * 5) spark(g.x + rnd(-.8, .8), 1.1, g.z, '#f4eee8', {v:.2, up:1.3, r:.13, life:.9}); }
     if (!FISH && random() < dt * 5) spark(g.x + rnd(-.9, .9), .7, g.z + rnd(-.5, .5), '#ffb02e', {v:.3, up:2.4, r:.035, life:.9});
   }
   if (FISH && has('spice') && random() < dt * 7) spark(8.7, 3.2, 3.2, '#f4eee8', {v:.25, up:1.6, r:.28, life:1.4});
-  if (has('belt')) {
-    const g = grills[0]; beltT += dt; if (beltT > .85 && (beltOn.length === 0 || beltOn[beltOn.length - 1] > .17)) { beltT = 0; beltOn.push(0); }
-    beltOn.forEach((t, i) => { beltOn[i] = min(i ? beltOn[i - 1] - .17 : 1, t + dt * .28); });
-    if (beltOn[0] >= 1 && g.raw < GRILL_MAX) { beltOn.shift(); g.raw++; }
-  }
+  beltStep(dt);
+  if (belts.cash) for (const q of lanes) if (q.cash) { const n = min(q.cash, 5); if (beltAdd(belts.cash, q.x - .4, {type:'note', n})) q.cash -= n; }
   for (const q of lanes) {
     q.wait -= dt;
     q.q.forEach((c, i) => { c.z += (-7.75 - i * 1.02 - c.z) * (1 - exp(-dt * 7)); });
@@ -624,6 +679,10 @@ let deliver = false;
 const goal = () => {
   const cash = lanes.reduce((s, q) => s + q.cash, 0), can = PADS.filter(p => open(p) && S.cash >= left(p)).sort((a, b) => a.cost - b.cost)[0];
   const ready = grills.reduce((m, g) => g.hot > m.hot ? g : m), free = grills.reduce((m, g) => g.raw < m.raw ? g : m);
+  if (has('cash') && !me.hot && !me.raw && !can) {
+    const p = PADS.filter(open).sort((a, b) => left(a) - left(b))[0];
+    return p ? [p.x, 1, p.z, `Spar auf ${p.name}: noch ${left(p) - S.cash} $`] : [0, -9, 0, 'Alles ausgebaut, die Bänder laufen von allein'];
+  }
   if (FISH) {
     const g = grills[0], busy = net.phase !== 'idle' || g.raw;
     if (!me.hot) deliver = false; else if (me.hot >= min(cap(), haul()) || (!g.hot && !busy)) deliver = true;
@@ -647,22 +706,22 @@ const text = (id, s) => { if (shown[id] !== s) $(id).textContent = shown[id] = s
 /* ---------- Zeichnen ---------- */
 const stack = a => {
   const s = sin(a.dir), c = cos(a.dir), b = a.g.scale.x, v = hypot(a.vx, a.vz), n = a.raw + a.hot, side = a === me && S.cash && n ? .3 : 0;
-  const at = (i, h) => { const bend = v * .009 * i * min(1, i / 20) + .46 * b; return [a.x - s * bend, .98 * b + i * h, a.z - c * bend]; };
+  const at = (i, h) => { const bend = v * .009 * i * min(1, i / 20) + .46 * b; return [a.x - s * bend, (a.up || 0) + .98 * b + i * h, a.z - c * bend]; };
   for (let i = 0; i < n; i++) { const [x, y, z] = at(i, .16); put(i < a.raw ? items.raw : items.hot, x - c * side, y, z + s * side, a.dir + i * .13, .92); }
-  if (a === me) for (let i = 0; i < min(60, Math.ceil(S.cash / 5)); i++) { const [x, y, z] = at(i, .08); put(items.note, x + c * side, y, z - s * side, a.dir, .95); }
+  if (a === me) for (let i = 0; i < min(26, Math.ceil(S.cash / 5)); i++) { const [x, y, z] = at(i, .08); put(items.note, x + c * side, y, z - s * side, a.dir, .95); }
 };
 const draw = dt => {
   me.pose(dt); waiter?.pose(dt); porter?.pose(dt); winch?.pose(dt); if (FISH) netDraw(dt);
   stack(me); if (waiter) stack(waiter); if (porter) stack(porter);
   for (const g of grills) {
-    if (!FISH) for (let i = 0; i < min(8, g.raw); i++) put(i === 0 && g.t > COOK / 2 ? items.hot : items.raw, g.x - .78 + (i % 4) * .52, .72, g.z + (i < 4 ? -.28 : .28), i, .8);
+    if (!FISH) for (let i = 0; i < min(8, g.raw); i++) put(i === 0 && g.t > cookTime() / 2 ? items.hot : items.raw, g.x - .78 + (i % 4) * .52, .72, g.z + (i < 4 ? -.28 : .28), i, .8);
     for (let i = 0; i < g.hot; i++) put(items.hot, g.bx + (i % 2 ? .38 : -.38), .1 + floor(i / 2) * .15, g.bz, i * .7, .95);
     if (g.fire) g.fire.material.color.setScalar(.92 + sin(clock * 6 + g.x) * .08);
   }
-  for (const t of beltOn) put(items.raw, -4.9 + t * 4.6, .44, 3.4, .4, .9);
+  for (const id in belts) for (const i of belts[id].items) { const [x, y, z] = beltPos(belts[id], i.d); if (i.type === 'note') for (let k = 0; k < i.n; k++) put(items.note, x, y + k * .08, z, PI / 2, .95); else put(items[i.type], x, y, z, .4, .86); }
   lanes.forEach((q, li) => {
     for (let i = 0; i < q.stock; i++) put(items.hot, q.x, .79 + i * .15, TZ, i * .6, .95);
-    for (let i = 0; i < min(40, q.cash); i++) put(items.note, q.x + (i % 2 ? .3 : -.3), .03 + floor(i / 2) * .08, TZ + 1.05, sin(i * 5) * .15);
+    for (let i = 0; i < min(40, q.cash); i++) put(items.note, q.x + (i % 2 ? .3 : -.3), (belts.cash ? .3 : .03) + floor(i / 2) * .08, TZ + 1.05, sin(i * 5) * .15);
     q.q.forEach((c, i) => put(folk, q.x + sin(c.p * 9) * .08, abs(sin(clock * (calm ? 0 : 3) + c.p)) * .06, c.z, sin(c.p * 5) * .15));
     if (FISH && li < 2) for (let i = 0; i < 9; i++) put(folk, q.x + .82, abs(sin(clock * (calm ? 0 : 3) + i * 2 + li)) * .06, -8.35 - i * 1.02, sin(i * 7) * .15);
     bubbles[li].position.y = 2.35 + (calm ? 0 : sin(clock * 3 + li) * .06);
@@ -698,7 +757,7 @@ addEventListener('pagehide', () => { if (!over) save(); });
 let last = performance.now();
 const loop = t => { const dt = min(.05, max(0, (t - last) / 1000)); last = t; if (!document.querySelector('dialog[open]')) step(dt); draw(dt); requestAnimationFrame(loop); };
 requestAnimationFrame(loop);
-self.frostgrill = {get S() { return S; }, me, input, step, draw, goal, grills, lanes, net, get waiter() { return waiter; }, get porter() { return porter; }};
+self.frostgrill = {get S() { return S; }, me, input, step, draw, goal, grills, lanes, net, belts, buy:id => buy(PADS.find(p => p.id === id)), get waiter() { return waiter; }, get porter() { return porter; }};
 };
 const hot = self.claude?.hot;
 hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
