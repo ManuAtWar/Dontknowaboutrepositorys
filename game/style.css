@@ -76,3 +76,13 @@ label{display:block;font-weight:700;margin-top:10px}textarea{width:100%;font:500
 @media(prefers-reduced-motion:reduce){.tk,.pop,#banner{animation-duration:.01s}.tk.hint{animation:none;box-shadow:0 0 0 7px #ffc83d}.pop{animation:pop 1.1s forwards}}
 @media(max-width:640px){#hlvl{display:none}}
 #tags.tiny .tag{font-size:10px;padding:0 3px;border-width:1px;border-radius:5px}#tags.tiny .tag small{display:none}#tags.tiny .tag.act{font-size:12px;z-index:2}
+#prep{position:absolute;inset:0;pointer-events:none}
+.ptop{position:absolute;left:50%;top:clamp(150px,27%,300px);transform:translateX(-50%);background:#a3204ff2;border:3px solid var(--gold);color:#fff;border-radius:18px;padding:6px 22px 11px;text-align:center;width:max-content;max-width:calc(100% - 24px)}
+.ptop b{display:block;font-size:26px;line-height:1.1;font-weight:800}.ptop .bar{height:11px;margin-top:4px;background:#ffffff44}.ptop .bar u{background:#ffd35c;width:0;transition:width .1s}
+#pback{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));pointer-events:auto;font-size:17px;padding:6px 20px}
+#finger{position:absolute;left:50%;top:66%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#ffffffb8;border:5px solid #ffd35c;box-shadow:0 4px 18px #0006}
+#prep.go #finger{display:none}#prep.cut #finger{animation:fcut 1s infinite}#prep.roll #finger,#prep.knead #finger{animation:froll 1s infinite alternate ease-in-out}#prep.wash #finger{animation:fwash 1.5s infinite linear}#prep.pound #finger{animation:ftap .6s infinite alternate}
+@keyframes fcut{from{transform:translateY(-90px)}70%,to{transform:translateY(80px);opacity:0}}@keyframes froll{from{transform:translateY(-70px)}to{transform:translateY(70px)}}@keyframes fwash{from{transform:rotate(0) translateX(90px)}to{transform:rotate(360deg) translateX(90px)}}@keyframes ftap{to{transform:scale(.7)}}
+@media(max-height:500px){.ptop{top:128px;padding:2px 14px 6px;display:flex;gap:10px;align-items:center}.ptop b{font-size:18px}.ptop span{font-size:14px}.ptop .bar{width:80px;margin:0}}
+@media(max-width:640px){.ptop{top:170px}}
+@media(orientation:landscape){.ptop{left:max(14px,env(safe-area-inset-left));top:auto;bottom:max(16px,env(safe-area-inset-bottom));transform:none;width:clamp(180px,23vw,280px);display:block;padding:8px 14px 12px}.ptop .bar{width:auto;margin-top:6px}.ptop span{display:block;line-height:1.25}}

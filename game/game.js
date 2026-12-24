@@ -1,6 +1,7 @@
 import * as L from './logic.js';
 import * as S from './scene.js';
 import * as A from './sound.js';
+import * as P from './prep.js';
 
 // The three letters shown after each kitchen is finished. They can also be changed in the game under "Love notes".
 const NOTES = [
@@ -53,9 +54,9 @@ function place(id) { const t = T[id], s = S.ST[id]; if (!t || !s) return; const 
 function dyn(id, name, sub, cls, bar) { const t = T[id] || tag(id, name, sub), k = name + sub + cls; if (t.k !== k) { t.n.textContent = name; t.s.textContent = sub || ''; t.s.hidden = !sub; t.e.className = 'tag ' + cls; t.b.hidden = bar == null; t.k = k; place(id); } if (bar != null) { t.u.style.width = Math.round(bar * 100) + '%'; t.u.style.background = cls === 'bad' ? '#ff5a2d' : bar > .99 ? '#2f9a45' : '#f2a010'; } }
 const SUBS = { haldi: 'turmeric', mirch: 'red chilli', dhania: 'coriander', jeera: 'cumin', kali: 'black pepper', namak: 'salt', garam: 'spice mix' };
 const spices = Object.keys(SUBS);
-function makeTags() { const small = S.unit() < 78; tags.className = S.unit() < 45 ? 'tiny' : ''; tags.innerHTML = ''; for (const k in T) delete T[k]; for (const id in S.ST) { if (!S.ST[id].on) continue; if (L.ING[id]) tag(id, small ? L.ING[id].replace(/ (mirch|masala|& gobi)$/, '') : L.ING[id], small ? '' : SUBS[id]); else if (id === 'dough') tag(id, 'Roti dough', 'tap'); } }
+function makeTags() { const small = S.unit() < 78; tags.className = S.unit() < 45 ? 'tiny' : ''; tags.innerHTML = ''; for (const k in T) delete T[k]; for (const id in S.ST) { if (!S.ST[id].on) continue; if (L.ING[id]) tag(id, small ? L.ING[id].replace(/ (mirch|masala|& gobi)$/, '') : L.ING[id], small ? '' : SUBS[id]); if (T[id]) T[id].base = T[id].n.textContent; } }
 const placeAll = () => { for (const id in T) place(id); };
-addEventListener('resize', () => { S.resize(); if (G && !hud.hidden) makeTags(); placeAll(); });
+addEventListener('resize', () => { S.resize(); P.fit(innerWidth, innerHeight); if (G && !hud.hidden) makeTags(); placeAll(); });
 document.fonts?.ready.then(placeAll);
 
 // ---------- playing ----------
@@ -64,7 +65,7 @@ function pop(x, y, txt, c = '') { const e = document.createElement('div'); e.cla
 function popAt(id, txt, c) { if (id.startsWith('tk')) { const r = $('#tickets').children[+id[2]]?.getBoundingClientRect(); if (r) pop(r.x + r.width / 2, r.bottom + 14, txt, c); return; } const s = S.ST[id]; if (s) { const [x, y] = S.proj(s.p); pop(x, y - 20, txt, c); } }
 function banner(t, ms = 1600) { const b = $('#banner'); b.textContent = t; b.hidden = false; clearTimeout(banner.t); banner.t = setTimeout(() => b.hidden = true, ms); }
 function start(i) {
-  G = L.newGame(i, D.up); run = true; hintT = 0; hintId = null; teach = i < 3 || L.newAt(i).length > 0; cards = [null, null, null]; shown = 0;
+  G = L.newGame(i, D.up); run = true; hintT = 0; hintId = null; closePrep(); teach = i < 3 || L.newAt(i).length > 0; cards = [null, null, null]; shown = 0;
   S.setTheme(i >> 3); S.setup(G); makeTags(); ui.innerHTML = ''; ui.className = ''; hud.hidden = false; $('#tickets').innerHTML = '<div></div><div></div><div></div>';
   $('#hlvl').textContent = 'Level ' + (i + 1); hudUp(); banner(CH[i >> 3][0]);
 }
@@ -86,6 +87,9 @@ function drawCards() {
   });
 }
 function drawTags() {
+  for (const k in G.prep) if (T[k] && k !== 'garam') dyn(k, T[k].base, G.prep[k] ? L.stockName(k) + ' ×' + G.prep[k] : L.PREP[k].type === 'cut' ? 'cut first' : 'wash first', G.prep[k] ? 'good' : '');
+  if (T.garam && G.prep.garam < 50) dyn('garam', T.garam.base, G.prep.garam ? 'pounded ×' + G.prep.garam : 'pound first', G.prep.garam ? 'good' : '');
+  if (G.have.includes('roti')) dyn('dough', G.peda ? 'Peda ×' + G.peda : 'Ata', G.peda ? 'tap to roll' : 'tap to knead', G.peda ? 'good' : '');
   G.pots.forEach((p, i) => {
     const id = 'pot' + i, n = L.nextStep(p), nm = p.rec ? L.nameOf(p.rec) : '';
     if (p.st === 'empty') dyn(id, 'Kadhai', 'empty', '');
@@ -110,7 +114,9 @@ function drawTags() {
 const from = { roti: 'stack', lassi: 'lassi', rice: 'rice', jamun: 'jamun' };
 function events() {
   for (const e of G.ev.splice(0)) {
-    if (e.t === 'no') { A.sfx('no'); popAt(e.id, e.m, 'n'); }
+    if (e.t === 'work') { A.sfx('tap'); openPrep(e.k); }
+    else if (e.t === 'made') prepDone(e);
+    else if (e.t === 'no') { A.sfx('no'); popAt(e.id, e.m, 'n'); }
     else if (e.t === 'add') { S.toss && (spices.includes(e.id) ? (A.sfx('spice'), S.spiceFx(e.id, e.pi)) : (A.sfx('add'), S.toss(e.id, e.pi))); }
     else if (e.t === 'good') { A.sfx('good'); S.burst(e.id); if (e.m) popAt(e.id, e.m, 'g'); }
     else if (e.t === 'ready') { A.sfx('ready'); S.burst(e.id); }
@@ -129,9 +135,24 @@ function events() {
     } else if (e.t === 'end') setTimeout(finish, 700);
   }
 }
+// the prep table: panel, gestures
+const pan = $('#prep'); let prevP = null, trail = 0;
+function openPrep(k) { P.open(k); prevP = null; held = null; pan.hidden = false; tags.hidden = true; pan.className = L.PREP[k].type; $('#pn').textContent = L.PREP[k].n; $('#ph').textContent = L.PREP[k].how; $('#pb').style.width = '0%'; }
+function closePrep() { pan.hidden = true; tags.hidden = false; prevP = null; if (P.busy()) P.close(); }
+function prepDone(e) { A.sfx('good'); P.finish(); $('#pb').style.width = '100%'; pop(innerWidth / 2, innerHeight * .5, e.k === 'ata' ? `Soft dough for ${e.made} rotis!` : e.k === 'belna' ? 'Gol gol roti!' : `${e.made} portions ${L.stockName(e.k)}!`, 'g'); }
+function prepMove(x, y, down) {
+  const w = G.work; if (!w) return; const ty = L.PREP[w.k].type, h = P.at(x, y); if (!h) return; const px = h.x, pz = h.z;
+  const [ox, oz] = prevP || [px, pz], dx = px - ox, dz = pz - oz, d = Math.hypot(dx, dz); prevP = [px, pz]; let amt = 0;
+  if (ty === 'cut') { trail += d; if (down || trail > 1.5) { trail = 0; amt = 1; A.sfx('chop'); } }
+  else if (ty === 'pound') { if (down) { amt = 1; A.sfx('pound'); } }
+  else if (d) { amt = Math.min(.05, d * (ty === 'knead' ? .034 : ty === 'wash' ? .042 : .055)); trail += d; if (trail > 1.3) { trail = 0; A.sfx(ty); } }
+  if (amt) { pan.classList.add('go'); L.work(G, amt); const p = G.work ? G.work.p : 1; P.move(p, px, pz, dx, dz); $('#pb').style.width = p * 100 + '%'; } else P.move(w.p + 0, px, pz, 0, 0);
+}
+$('#pback').onclick = () => { if (G) L.dropWork(G); closePrep(); };
 // hint ring around the next useful thing
 const ring = document.createElement('div'); ring.style.cssText = 'position:absolute;left:0;top:0;border:5px solid #ffd35c;border-radius:50%;box-shadow:0 0 22px #ffb51c,inset 0 0 18px #ffb51c88;pointer-events:none'; ring.hidden = true; $('#vig').append(ring);
 function hints(t) {
+  if (P.busy()) { ring.hidden = true; hintId = null; hintT = G.t; return; }
   const b = teach || G.t - hintT > 6 ? L.best(G) : null; hintId = b; const s = b && S.ST[b.replace('stir', 'pot')];
   ring.hidden = !s; if (!s) return; const [x, y] = S.proj(s.p), [x2] = S.proj({ ...s.p, x: s.p.x + s.r, copy: 0 }), r = Math.max(26, Math.abs(x2 - x)) * (1 + .07 * Math.sin(t * 7));
   ring.style.width = ring.style.height = r * 2 + 'px'; ring.style.transform = `translate(${x - r}px,${y - r * .82}px) scaleY(.82)`; ring.style.transformOrigin = 'center';
@@ -140,6 +161,7 @@ function hints(t) {
 const cv = S.canvas; let last = null;
 cv.addEventListener('pointerdown', e => {
   A.wake(); if (!run || G.over || held) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch {}
+  if (P.busy()) { if (G.work) { held = { id: 'prep', p: e.pointerId }; prevP = null; trail = 0; prepMove(e.clientX, e.clientY, true); } return; }
   let id = S.pick(e.clientX, e.clientY); if (!id) return; hintT = G.t;
   if (id === 'stack') { const w = G.tickets.findIndex(t => t && t.st === 'wait' && t.need.roti > 0 && G.stack); id = w >= 0 ? 'tk' + w : 'stack'; if (id === 'stack') return; }
   if (id === 'lassi') { const w = G.glasses.every(f => f >= 1) ? G.tickets.findIndex(t => t && t.st === 'wait' && t.need.lassi > 0) : -1; if (w >= 0) { L.act(G, 'tk' + w); return; } held = { id, p: e.pointerId }; L.pour(G, true); return; }
@@ -148,6 +170,7 @@ cv.addEventListener('pointerdown', e => {
   L.act(G, id);
 });
 cv.addEventListener('pointermove', e => {
+  if (held && held.id === 'prep' && held.p === e.pointerId && run) { prepMove(e.clientX, e.clientY, false); return; }
   if (!held || held.p !== e.pointerId || held.i === undefined || !run) return;
   const d = Math.hypot(e.clientX - last[0], e.clientY - last[1]); if (d < 3) return; last = [e.clientX, e.clientY]; hintT = G.t;
   const s = S.ST['pot' + held.i], a = S.proj(s.p)[0], r = Math.abs(S.proj({ ...s.p, x: s.p.x + s.r })[0] - a) || 60;
@@ -166,18 +189,18 @@ function loop(ms) {
   requestAnimationFrame(loop); const raw = ms - pt; pt = ms; const dt = Math.min(.05, raw / 1000), t = ms / 1000;
   if (run && G) { L.step(G, dt); events(); if (shown < G.coins) shown = Math.min(G.coins, shown + Math.ceil((G.coins - shown) * .2)); hints(t); hudUp(); drawCards(); drawTags(); } else ring.hidden = true;
   A.heat(run && G ? G.pots.filter(p => p.st === 'simmer' || p.st === 'prep' || p.st === 'ready' && !p.calm).length + G.rotis.filter(Boolean).length * .7 : 0, run && G && G.pouring);
-  S.frame(G || demo, run || !G ? dt : 0, t); if (raw < 200 && S.pace(raw)) placeAll();
+  if (P.busy() && G) { if (P.frame(run ? dt : 0, t)) closePrep(); } else S.frame(G || demo, run || !G ? dt : 0, t); if (raw < 200 && S.pace(raw)) placeAll();
 }
 
 // ---------- screens ----------
 const screen = (html, dim = 1) => { run = false; held = null; if (G) G.pouring = false; ui.className = dim ? 'dim' : ''; ui.innerHTML = html; ui.scrollTop = 0; };
-const leave = () => { G = null; hud.hidden = true; tags.innerHTML = ''; for (const k in T) delete T[k]; fly.innerHTML = ''; };
+const leave = () => { closePrep(); G = null; hud.hidden = true; tags.innerHTML = ''; for (const k in T) delete T[k]; fly.innerHTML = ''; };
 const total = () => D.stars.reduce((a, b) => a + b, 0), nextLv = () => { const i = D.stars.indexOf(0); return i < 0 ? L.LEVELS - 1 : i; };
 const soundBtns = () => `<button class="btn alt" data-a="music">Music ${D.music ? 'on' : 'off'}</button><button class="btn alt" data-a="sfx">Sounds ${D.sfx ? 'on' : 'off'}</button>`;
 // a cooked, still kitchen behind the menus
 const demo = L.newGame(23, Object.fromEntries(L.UPS.map(u => [u.k, u.c.length])));
 demo.pots[0] = { rec: 'shahi', step: 5, st: 'ready', t: 0, left: 2 }; demo.pots[1] = { rec: 'dal', step: 4, st: 'ready', t: 0, left: 2 };
-Object.assign(demo, { bowls: ['shahi', 'chole', 'palak', 'aloo'], stack: 5, glasses: [1, 1, 1], rice: { n: 2, t: -1 }, rotis: [{ st: 'ready', t: 0, side: 1 }, { st: 'ready', t: 0, side: 1 }, null] });
+Object.assign(demo, { peda: 3, prep: { tomato: 1, paneer: 1, palak: 1, aloo: 1, dal: 1, chana: 1, garam: 1 }, bowls: ['shahi', 'chole', 'palak', 'aloo'], stack: 5, glasses: [1, 1, 1], rice: { n: 2, t: -1 }, rotis: [{ st: 'ready', t: 0, side: 1 }, { st: 'ready', t: 0, side: 1 }, null] });
 function title() { leave(); S.setTheme(Math.min(2, nextLv() >> 3)); S.setup(demo); screen(`<div class="title"><h1>Cooking Fever <span>Divya’s Adventures</span></h1>${DIVYA}<div class="btns"><button class="btn" data-a="map" style="font-size:28px;padding:10px 54px">Play</button></div><div class="btns"><button class="btn alt" data-a="notes">Love notes</button>${soundBtns()}</div></div>`, 0); }
 function map() {
   leave(); S.setup(demo); const cur = nextLv();
@@ -188,11 +211,11 @@ function shop() {
   screen(`<div class="card wide"><div class="head"><h2>Kitchen upgrades</h2><div class="pill">${coin}${D.coins}</div></div><div class="shop">${L.UPS.map(u => { const l = D.up[u.k], max = l >= u.c.length, lock = (u.at || 0) > nextLv(); return `<div class="up"><div><b>${u.n}</b><p>${lock ? `Opens at level ${u.at + 1}` : max ? u.d[l] : 'Next: ' + u.d[l + 1].toLowerCase()}</p><div class="pips">${u.c.map((_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</div></div><button class="buy" data-a="buy" data-k="${u.k}" ${max || lock || D.coins < u.c[l] ? 'disabled' : ''} aria-label="Buy ${u.n}">${max ? 'Best' : lock ? 'Locked' : coin + u.c[l]}</button></div>`; }).join('')}</div><div class="btns"><button class="btn alt" data-a="map">Levels</button><button class="btn" data-a="intro" data-i="${nextLv()}">Cook level ${nextLv() + 1}</button></div></div>`);
   ui.querySelector('.shop').scrollTop = y;
 }
-const HOW = { roti: 'Tap the dough, flip it on the tawa, then take it', lassi: 'Press and hold. Let go at the pink line', rice: 'Tap the brass handi and let it steam', jamun: 'Always fresh. Tap an order to serve' };
+const HOW = { roti: 'Knead the ata, roll it round, flip it on the tawa', lassi: 'Press and hold. Let go at the pink line', rice: 'Tap the brass handi and let it steam', jamun: 'Always fresh. Tap an order to serve' };
 function intro(i) {
   leave(); S.setup(demo); S.setTheme(i >> 3); const n = L.newAt(i), g = L.newGame(i, D.up);
-  const how = k => HOW[k] || L.REC[k].steps.map(s => s === 'stir' ? 'stir' : L.ING[s].toLowerCase()).join(', ');
-  screen(`<div class="card"><h2>Level ${i + 1}</h2><p>${CH[i >> 3][0]}, ${g.n} guests</p>${n.length ? `<div class="newd">${n.map(k => `<div><img src="${S.thumb[k]}" alt="">${i ? 'New: ' : ''}${L.nameOf(k)}${k === 'shahi' ? ', Divya’s special' : ''}<small>${how(k)}</small></div>`).join('')}</div>` : ''}${innerWidth < 600 && innerHeight > innerWidth ? '<p><b>Turn your phone sideways for a bigger kitchen.</b></p>' : ''}${i === 0 ? '<p>Follow the golden ring. Tap what it shows, drag round the kadhai to stir, and tap the order card to serve.</p>' : ''}<div class="kv"><span>Pass the level</span><b>${g.goal[0]} coins</b></div><div class="kv"><span>Three stars</span><b>${g.goal[2]} coins</b></div><div class="btns"><button class="btn alt" data-a="map">Levels</button><button class="btn" data-a="go" data-i="${i}">Start cooking</button></div></div>`);
+  const how = k => HOW[k] || L.REC[k].steps.map(s => s === 'stir' ? 'stir' : (L.PREP[s] && s !== 'garam' ? (L.PREP[s].type === 'cut' ? 'cut ' : 'wash ') : '') + L.ING[s].toLowerCase()).join(', ');
+  screen(`<div class="card"><h2>Level ${i + 1}</h2><p>${CH[i >> 3][0]}, ${g.n} guests</p>${n.length ? `<div class="newd">${n.map(k => `<div><img src="${S.thumb[k]}" alt="">${i ? 'New: ' : ''}${L.nameOf(k)}${k === 'shahi' ? ', Divya’s special' : ''}<small>${how(k)}</small></div>`).join('')}</div>` : ''}${innerWidth < 600 && innerHeight > innerWidth ? '<p><b>Turn your phone sideways for a bigger kitchen.</b></p>' : ''}${i === 0 ? '<p>Follow the golden ring. Cut an ingredient with swipes, then tap it again to put it in the kadhai. Drag round the kadhai to stir, and tap the order card to serve.</p>' : ''}<div class="kv"><span>Pass the level</span><b>${g.goal[0]} coins</b></div><div class="kv"><span>Three stars</span><b>${g.goal[2]} coins</b></div><div class="btns"><button class="btn alt" data-a="map">Levels</button><button class="btn" data-a="go" data-i="${i}">Start cooking</button></div></div>`);
 }
 function pause() { screen(`<div class="card"><h2>Paused</h2><div class="btns"><button class="btn" data-a="resume">Keep cooking</button><button class="btn alt" data-a="intro" data-i="${G.i}">Restart</button><button class="btn alt" data-a="map">Levels</button></div><div class="btns">${soundBtns()}</div></div>`); }
 function finish() {
@@ -214,5 +237,5 @@ const act = {
 };
 ui.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; A.wake(); if (b.dataset.a !== 'buy') A.sfx('tap'); act[b.dataset.a](b); });
 
-S.makeThumbs(); S.resize(); title(); $('#load').remove(); requestAnimationFrame(loop);
-window.kitchen = { get G() { return G; }, L, S, D, start, intro, map, shop, finish, letter, pause }; // for testing
+S.makeThumbs(); S.resize(); P.fit(innerWidth, innerHeight); title(); $('#load').remove(); requestAnimationFrame(loop);
+window.kitchen = { P, get G() { return G; }, L, S, D, start, intro, map, shop, finish, letter, pause }; // for testing

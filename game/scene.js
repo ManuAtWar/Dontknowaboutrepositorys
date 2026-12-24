@@ -5,7 +5,9 @@ import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js';
 import { REC, nextStep } from './logic.js';
 
 let sd = 7;
-const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, rr = (a, b) => a + R() * (b - a);
+export { T, gl };
+const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+export const rr = (a, b) => a + R() * (b - a);
 export const canvas = document.getElementById('c');
 const gl = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
 gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap; gl.shadowMap.autoUpdate = false;
@@ -20,16 +22,17 @@ sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -9,
 sun.shadow.radius = 6; sun.shadow.bias = -.0005; sun.shadow.normalBias = .02; scene.add(sun);
 const warm = new T.PointLight('#ff9a4a', 12, 14); warm.position.set(2, 4, 3); scene.add(warm);
 
-const tex = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
-const M = o => new T.MeshStandardMaterial(o);
-const add = (g, m, x = 0, y = 0, z = 0, p = scene, sh = true) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = sh; p.add(o); return o; };
-const blot = (c, n, w, h, cols, a, b, al) => { for (let i = 0; i < n; i++) { c.globalAlpha = rr(al / 3, al); c.fillStyle = cols[R() * cols.length | 0]; c.beginPath(); c.ellipse(R() * w, R() * h, rr(a, b), rr(a, b), R() * 3, 0, 7); c.fill(); } c.globalAlpha = 1; };
+export const env = () => scene.environment;
+export const tex = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
+export const M = o => new T.MeshStandardMaterial(o);
+export const add = (g, m, x = 0, y = 0, z = 0, p = scene, sh = true) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = sh; p.add(o); return o; };
+export const blot = (c, n, w, h, cols, a, b, al) => { for (let i = 0; i < n; i++) { c.globalAlpha = rr(al / 3, al); c.fillStyle = cols[R() * cols.length | 0]; c.beginPath(); c.ellipse(R() * w, R() * h, rr(a, b), rr(a, b), R() * 3, 0, 7); c.fill(); } c.globalAlpha = 1; };
 const lathe = (pts, seg = 64) => new T.LatheGeometry(pts.map(a => new T.Vector2(...a)), seg);
-const L = (pts, m, x, y, z, p, seg) => add(lathe(pts, seg), m, x, y, z, p);
-const inst = (g, m, list, p, sh = true) => { const o = new T.InstancedMesh(g, m, list.length), d = new T.Object3D(); list.forEach((a, i) => { d.position.set(...a.p); d.rotation.set(...(a.r || [0, 0, 0])); d.scale.set(...(a.s || [1, 1, 1])); d.updateMatrix(); o.setMatrixAt(i, d.matrix); if (a.c) o.setColorAt(i, new T.Color(a.c)); }); o.castShadow = o.receiveShadow = sh; p.add(o); return o; };
-const disc = (rad, y0 = 0, amp = .02, dome = 0, n = 48) => { const g = new T.PlaneGeometry(rad * 2, rad * 2, n, n), p = g.attributes.position; for (let i = 0; i < p.count; i++) { let X = p.getX(i), Y = p.getY(i); const m = Math.max(Math.abs(X), Math.abs(Y)), d0 = Math.hypot(X, Y); if (d0) { X *= m / d0; Y *= m / d0; } const d = Math.hypot(X, Y) / rad; p.setXYZ(i, X, Y, y0 + dome * Math.cos(d * 1.45) + amp * (Math.sin(X * 7 / rad * .9 + 1) * Math.cos(Y * 6 / rad) + .6 * Math.sin((X * 11 + Y * 9) / rad) + (dome ? rr(-.4, .4) : 0))); } g.computeVertexNormals(); g.rotateX(-Math.PI / 2); return g; };
+export const L = (pts, m, x, y, z, p, seg) => add(lathe(pts, seg), m, x, y, z, p);
+export const inst = (g, m, list, p, sh = true) => { const o = new T.InstancedMesh(g, m, list.length), d = new T.Object3D(); list.forEach((a, i) => { d.position.set(...a.p); d.rotation.set(...(a.r || [0, 0, 0])); d.scale.set(...(a.s || [1, 1, 1])); d.updateMatrix(); o.setMatrixAt(i, d.matrix); if (a.c) o.setColorAt(i, new T.Color(a.c)); }); o.castShadow = o.receiveShadow = sh; p.add(o); return o; };
+export const disc = (rad, y0 = 0, amp = .02, dome = 0, n = 48) => { const g = new T.PlaneGeometry(rad * 2, rad * 2, n, n), p = g.attributes.position; for (let i = 0; i < p.count; i++) { let X = p.getX(i), Y = p.getY(i); const m = Math.max(Math.abs(X), Math.abs(Y)), d0 = Math.hypot(X, Y); if (d0) { X *= m / d0; Y *= m / d0; } const d = Math.hypot(X, Y) / rad; p.setXYZ(i, X, Y, y0 + dome * Math.cos(d * 1.45) + amp * (Math.sin(X * 7 / rad * .9 + 1) * Math.cos(Y * 6 / rad) + .6 * Math.sin((X * 11 + Y * 9) / rad) + (dome ? rr(-.4, .4) : 0))); } g.computeVertexNormals(); g.rotateX(-Math.PI / 2); return g; };
 
-const steel = M({ color: '#d9dce0', metalness: 1, roughness: .24, side: 2 }), iron = M({ color: '#2a2a2e', metalness: .7, roughness: .42, side: 2 }), brass = M({ color: '#dba545', metalness: 1, roughness: .25, side: 2 });
+export const steel = M({ color: '#d9dce0', metalness: 1, roughness: .24, side: 2 }), iron = M({ color: '#2a2a2e', metalness: .7, roughness: .42, side: 2 }), brass = M({ color: '#dba545', metalness: 1, roughness: .25, side: 2 });
 const leaf = M({ color: '#2f8a2c', roughness: .6, side: 2 });
 
 // ---------- themes: three kitchens ----------
@@ -52,7 +55,7 @@ const mkView = th => tex(1600, 900, (c, w, h) => {
   c.fillStyle = th.near; c.fillRect(0, 760, w, 200); for (let i = 0; i < (th.lit ? 260 : 80); i++) { c.fillStyle = '#ffdf90'; c.globalAlpha = rr(.5, 1); c.fillRect(R() * w, rr(th.lit ? 700 : 765, 890), 6, 11); } c.globalAlpha = 1;
 });
 const mkTile = th => { const t = tex(1024, 512, (c, w, h) => { c.fillStyle = '#b9a58f'; c.fillRect(0, 0, w, h); for (let x = 0; x < 8; x++) for (let y = 0; y < 4; y++) { c.fillStyle = th.tile[R() * 3 | 0]; c.fillRect(x * 128 + 4, y * 128 + 4, 120, 120); c.strokeStyle = th.line; c.lineWidth = 5; c.beginPath(); for (let a = 0; a <= 64; a++) { const q = a / 64 * 6.283, r = 30 + 14 * Math.cos(q * 4); c.lineTo(x * 128 + 64 + r * Math.cos(q), y * 128 + 64 + r * Math.sin(q)); } c.stroke(); c.fillStyle = '#e8a030'; c.beginPath(); c.arc(x * 128 + 64, y * 128 + 64, 8, 0, 7); c.fill(); } }); t.repeat.set(14, 16); return t; };
-const wood = tex(2048, 1024, (c, w, h) => { for (let i = 0; i < 6; i++) { c.fillStyle = ['#7a4526', '#85502d', '#6d3c20', '#7f4a29', '#744022', '#8a5531'][i]; c.fillRect(0, i * h / 6, w, h / 6); for (let k = 0; k < 130; k++) { c.strokeStyle = R() < .5 ? '#3d1d0d' : '#b87a48'; c.globalAlpha = rr(.04, .22); c.lineWidth = rr(.5, 2.5); const y = i * h / 6 + R() * h / 6; c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(w * .3, y + rr(-12, 12), w * .6, y + rr(-12, 12), w, y); c.stroke(); } c.globalAlpha = .8; c.fillStyle = '#2b140a'; c.fillRect(0, i * h / 6 - 2, w, 4); c.globalAlpha = 1; } });
+export const wood = tex(2048, 1024, (c, w, h) => { for (let i = 0; i < 6; i++) { c.fillStyle = ['#7a4526', '#85502d', '#6d3c20', '#7f4a29', '#744022', '#8a5531'][i]; c.fillRect(0, i * h / 6, w, h / 6); for (let k = 0; k < 130; k++) { c.strokeStyle = R() < .5 ? '#3d1d0d' : '#b87a48'; c.globalAlpha = rr(.04, .22); c.lineWidth = rr(.5, 2.5); const y = i * h / 6 + R() * h / 6; c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(w * .3, y + rr(-12, 12), w * .6, y + rr(-12, 12), w, y); c.stroke(); } c.globalAlpha = .8; c.fillStyle = '#2b140a'; c.fillRect(0, i * h / 6 - 2, w, 4); c.globalAlpha = 1; } });
 wood.repeat.set(4, 2.6);
 add(new T.BoxGeometry(80, .4, 24), M({ map: wood, roughness: .5 }), 0, -.2, 8.1);
 const wallM = M({ roughness: .3 }), viewM = new T.MeshBasicMaterial({ toneMapped: false });
@@ -71,7 +74,7 @@ export function setTheme(i) { const th = THEMES[i]; cache[i] ||= [mkTile(th), mk
   for (const x of [a, b]) for (let i = 0; i < 14; i++) fl(x, 4.5 - i * .19, -3.45, .1, i % 3);
   inst(new T.SphereGeometry(1, 7, 5), M({ roughness: .8 }), list, scene, false); }
 
-const glowT = tex(128, 128, c => { const q = c.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.4, 'rgba(255,255,255,.4)'); q.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = q; c.fillRect(0, 0, 128, 128); });
+export const glowT = tex(128, 128, c => { const q = c.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.4, 'rgba(255,255,255,.4)'); q.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = q; c.fillRect(0, 0, 128, 128); });
 const flames = [], diyas = [];
 const diya = (x, z, y = 0) => { const g = new T.Group(); g.position.set(x, y, z); L([[0, 0], [.2, .02], [.36, .2], [.34, .22], [.18, .1], [0, .09]], M({ color: '#b5501f', roughness: .7, side: 2 }), 0, 0, 0, g, 24); const f = new T.Mesh(new T.SphereGeometry(.07, 10, 10), new T.MeshBasicMaterial({ color: '#fff0a8', toneMapped: false })); f.position.y = .36; g.add(f); flames.push(f); const s = new T.Sprite(new T.SpriteMaterial({ map: glowT, color: '#ff9a30', transparent: true, opacity: .55, depthWrite: false, blending: T.AdditiveBlending })); s.position.y = .42; s.scale.setScalar(1.4); g.add(s); scene.add(g); diyas.push(g); };
 [[-7.6, -3.1], [7.5, -3.2], [-.9, -3.45, 1.02], [3.4, -3.45, 1.02], [-2, -3.45, 1.02], [4.4, -3.45, 1.02], [1.2, -3.45, 1.02], [-7.7, 1.9]].forEach(a => diya(...a));
@@ -98,14 +101,15 @@ const CUR = {
 const curM = {}; for (const k in CUR) curM[k] = M({ map: gravyT(...CUR[k]), roughness: .28 });
 const waterM = M({ color: '#d8b98a', roughness: .15 }), burntM = M({ color: '#1c1411', roughness: .95 });
 const panT = tex(128, 128, (c, w, h) => { c.fillStyle = '#fff0cf'; c.fillRect(0, 0, w, h); blot(c, 70, w, h, ['#e9b765', '#fff8e6', '#c9802c'], 3, 18, .4); });
-const PG = { cube: new RoundedBoxGeometry(1, .74, 1, 2, .14), ball: new T.SphereGeometry(1, 12, 9), leaf: new T.CircleGeometry(1, 6), tom: new T.SphereGeometry(1, 20, 14) };
-const PM = { paneer: M({ map: panT, roughness: .5 }), tomato: M({ color: '#c21f10', roughness: .22 }), dal: M({ color: '#f0b52a', roughness: .5 }), chana: M({ color: '#dba860', roughness: .5 }), palak: M({ color: '#2f7a22', roughness: .55, side: 2 }), aloo: M({ roughness: .55 }) };
+export const PG = { cube: new RoundedBoxGeometry(1, .74, 1, 2, .14), ball: new T.SphereGeometry(1, 12, 9), leaf: new T.CircleGeometry(1, 6), tom: new T.SphereGeometry(1, 20, 14) };
+export const PM = { paneer: M({ map: panT, roughness: .5 }), tomato: M({ color: '#c21f10', roughness: .22 }), dal: M({ color: '#f0b52a', roughness: .5 }), chana: M({ color: '#dba860', roughness: .5 }), palak: M({ color: '#2f7a22', roughness: .55, side: 2 }), aloo: M({ roughness: .55 }) };
 // pieces of one ingredient spread over a round area (rad) at height y
-function pieces(k, rad, p, amt = 1, y = 0, dome = 0) {
+export function pieces(k, rad, p, amt = 1, y = 0, dome = 0, tint = null) {
+  if (k === 'tomatoCut') { const o = pieces('aloo', rad, p, amt * 1.1, y, dome, ['#d8301a', '#b81c10', '#ef6a48']); return o; }
   const l = [], put = (n, f) => { for (let i = 0; i < n * amt; i++) { const a = R() * 6.283, d = Math.sqrt(R()) * rad; l.push(f(d * Math.cos(a), y + dome * (1 - (d / rad) ** 2), d * Math.sin(a), i)); } };
   if (k === 'paneer' || k === 'aloo') {
     const s = rad * .24, pts = []; for (let t = 0; t < 500 && pts.length < 17 * amt; t++) { const a = R() * 6.283, d = Math.sqrt(R()) * rad * .9, x = d * Math.cos(a), z = d * Math.sin(a); if (!pts.some(q => Math.hypot(q[0] - x, q[1] - z) < s * 1.3)) pts.push([x, z, d]); }
-    pts.forEach(([x, z, d], i) => l.push({ p: [x, y + dome * (1 - (d / rad) ** 2) + rr(0, .04), z], r: [rr(-.3, .3), R() * 3, rr(-.3, .3)], s: [s, s, s], c: k === 'aloo' ? (i % 3 === 0 ? '#fff6da' : '#e8bd4a') : '#ffffff' }));
+    pts.forEach(([x, z, d], i) => l.push({ p: [x, y + dome * (1 - (d / rad) ** 2) + rr(0, .04), z], r: [rr(-.3, .3), R() * 3, rr(-.3, .3)], s: [s, s, s], c: tint ? tint[i % 3] : k === 'aloo' ? (i % 3 === 0 ? '#fff6da' : '#e8bd4a') : '#ffffff' }));
     return inst(PG.cube, PM[k], l, p);
   }
   if (k === 'tomato') { put(6, (x, h, z, i) => { const a = i / 6 * 6.283, d = i ? rad * .58 : 0; return { p: [Math.cos(a) * d, h + rad * .22, Math.sin(a) * d], s: [rad * .36, rad * .31, rad * .36] }; }); return inst(PG.tom, PM.tomato, l, p); }
@@ -118,7 +122,7 @@ function katori(k) { const g = new T.Group(); add(bowlG, steel, 0, 0, 0, g); add
 const rotiBase = tex(512, 512, (c, w, h) => { c.fillStyle = '#e9d3a2'; c.fillRect(0, 0, w, h); blot(c, 160, w, h, ['#f7e6bd', '#dcc08a'], 6, 26, .25); });
 const rotiSpot = tex(512, 512, (c, w, h) => { blot(c, 110, w, h, ['#a8641f', '#8a4a18'], 8, 26, .5); blot(c, 34, w, h, ['#5a2c0e', '#3d1d0a'], 3, 11, .85); });
 const rotiG = disc(.6, 0, .012, 0, 30);
-function rotiMesh() { const g = new T.Group(), a = add(rotiG, M({ map: rotiBase, color: '#ecc88a', roughness: .85, side: 2 }), 0, 0, 0, g), b = add(rotiG, M({ map: rotiSpot, transparent: true, opacity: 1, roughness: .85, side: 2, depthWrite: false }), 0, .006, 0, g, false); g.userData = { a, b }; return g; }
+export function rotiMesh() { const g = new T.Group(), a = add(rotiG, M({ map: rotiBase, color: '#ecc88a', roughness: .85, side: 2 }), 0, 0, 0, g), b = add(rotiG, M({ map: rotiSpot, transparent: true, opacity: 1, roughness: .85, side: 2, depthWrite: false }), 0, .006, 0, g, false); g.userData = { a, b }; return g; }
 const lasT = tex(64, 256, (c, w, h) => { const q = c.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#ffb52e'); q.addColorStop(1, '#f08a00'); c.fillStyle = q; c.fillRect(0, 0, w, h); blot(c, 40, w, h, ['#ffd070', '#e07800'], 1, 5, .25); });
 const lasM = M({ map: lasT, roughness: .4, emissive: '#ff8a00', emissiveIntensity: .16 }), glassM = M({ color: '#ffffff', transparent: true, opacity: .16, roughness: .03, side: 2, depthWrite: false });
 const lasG = lathe([[0, 0], [.27, 0], [.36, 1.1], [0, 1.12]], 32), glsG = lathe([[0, -.03], [.31, -.03], [.41, 1.3], [.385, 1.3], [.29, 0]], 32);
@@ -146,7 +150,12 @@ const V = (x, y, z) => new T.Vector3(x, y, z);
 const st = (id, x, y, z, r, tx = x, ty = y + .4, tz = z - .35) => ST[id] = { p: V(x, y, z), r, tag: V(tx, ty, tz), on: true };
 
 const mains = ['tomato', 'paneer', 'dal', 'chana', 'palak', 'aloo'], ingG = {};
-mains.forEach((k, i) => { const x = i % 2 ? -5.35 : -6.65, z = -2.55 + (i / 2 | 0) * 1.38, g = new T.Group(); g.position.set(x, 0, z); L([[0, 0], [.35, .02], [.56, .36], [.6, .37], [.58, .32], [.4, -.02]], i % 2 ? brass : steel, 0, 0, 0, g, 36); add(new T.CylinderGeometry(.5, .4, .2, 28), M({ color: { tomato: '#8f1408', paneer: '#e9d3a2', dal: '#c98f14', chana: '#a87838', palak: '#1f5a16', aloo: '#c99a30' }[k], roughness: .9 }), 0, .16, 0, g); pieces(k, .46, g, k === 'paneer' || k === 'aloo' ? .7 : .8, .27, .12); scene.add(g); ingG[k] = g; st(k, x, .3, z, .72, x, .5, z - .42); });
+mains.forEach((k, i) => { const x = i % 2 ? -5.35 : -6.65, z = -2.55 + (i / 2 | 0) * 1.38, g = new T.Group(); g.position.set(x, 0, z); L([[0, 0], [.35, .02], [.56, .36], [.6, .37], [.58, .32], [.4, -.02]], i % 2 ? brass : steel, 0, 0, 0, g, 36); add(new T.CylinderGeometry(.5, .4, .2, 28), M({ color: { tomato: '#8f1408', paneer: '#e9d3a2', dal: '#c98f14', chana: '#a87838', palak: '#1f5a16', aloo: '#c99a30' }[k], roughness: .9 }), 0, .16, 0, g); const raw = new T.Group(), cut = new T.Group(); g.add(raw, cut); g.userData = { raw, cut }; const am = k === 'paneer' || k === 'aloo' ? .7 : .8;
+  pieces(k === 'tomato' ? 'tomatoCut' : k, .46, cut, k === 'tomato' ? .7 : am, .27, .12);
+  if (k === 'paneer') { const b = add(new RoundedBoxGeometry(.62, .3, .46, 3, .05), PM.paneer, 0, .42, 0, raw); b.rotation.y = .4; }
+  else if (k === 'aloo') { [[-.2, .1], [.12, .22]].forEach(([x, z], q) => { const b = add(PG.tom, M({ color: '#b98a4e', roughness: .8 }), x, .42, z, raw); b.scale.set(.26, .18, .19); b.rotation.y = q; }); inst(PG.ball, M({ color: '#fbf3dc', roughness: .9 }), Array.from({ length: 16 }, () => ({ p: [.08 + rr(-.2, .2), .44 + rr(0, .14), -.2 + rr(-.13, .13)], s: [.1, .1, .1] })), raw); }
+  else pieces(k, .46, raw, k === 'palak' ? 1.1 : am, .27, .12);
+  scene.add(g); ingG[k] = g; st(k, x, .3, z, .72, x, .5, z - .42); });
 
 const POTY = .53, PS = .8, pots = [0, 1].map(i => {
   const g = new T.Group(); g.position.set(HOB[i], POTY, HZ); scene.add(g);
@@ -163,7 +172,7 @@ const TX = HOB[2]; { const t = L([[0, 0], [1.45, .02], [1.62, .12], [1.66, .12],
 const rotis = [0, 1, 2].map(i => { const m = rotiMesh(); m.visible = false; scene.add(m); return { m, fl: 0, last: null }; });
 const rotiPos = [[[0, 0, 1.5]], [[-.66, .12, 1.05], [.66, -.12, 1.05]], [[-.68, .38, .98], [.68, .38, .98], [0, -.72, .98]]];
 // dough board
-const dough = new T.Group(); dough.position.set(5.15, 0, -.75); scene.add(dough); L([[0, 0], [.78, 0], [.8, .1], [0, .12]], M({ color: '#d9b27a', roughness: .7 }), 0, 0, 0, dough, 40); [[-.25, -.1], [.28, -.2], [.02, .3]].forEach(([x, z]) => add(PG.tom, M({ color: '#ecd9ae', roughness: .8 }), x, .3, z, dough).scale.set(.26, .21, .26)); { const p = add(new T.CapsuleGeometry(.075, .9, 6, 12), M({ color: '#a8713c', roughness: .5 }), .1, .2, .68, dough); p.rotation.set(0, .3, 1.571); }
+const dough = new T.Group(); dough.position.set(5.15, 0, -.75); scene.add(dough); L([[0, 0], [.78, 0], [.8, .1], [0, .12]], M({ color: '#d9b27a', roughness: .7 }), 0, 0, 0, dough, 40); const peda = [[-.25, -.1], [.28, -.2], [.02, .3]].map(([x, z]) => add(PG.tom, M({ color: '#ecd9ae', roughness: .8 }), x, .3, z, dough)); peda.forEach(m => m.scale.set(.26, .21, .26)); const flour = add(disc(.52, .1, .015, .3, 24), M({ color: '#f0e2c0', roughness: 1 }), 0, .02, -.05, dough); { const p = add(new T.CapsuleGeometry(.075, .9, 6, 12), M({ color: '#a8713c', roughness: .5 }), .1, .2, .68, dough); p.rotation.set(0, .3, 1.571); }
 st('dough', 5.15, .3, -.75, .8, 5.15, .5, -1.15);
 // rice handi
 const handi = new T.Group(); handi.position.set(6.55, 0, -2.6); scene.add(handi); L([[0, 0], [.55, .02], [.8, .45], [.7, .85], [.56, .98], [.68, 1.12], [.64, 1.12], [.5, .98]], brass, 0, 0, 0, handi, 48); const riceIn = ricePile(.52, .26, 420); riceIn.position.y = .92; handi.add(riceIn); const lid = new T.Group(); L([[0, .3], [.3, .24], [.66, .02], [.68, 0]], brass, 0, 1.13, 0, lid, 40); add(PG.ball, brass, 0, 1.47, 0, lid).scale.setScalar(.09); handi.add(lid);
@@ -197,7 +206,7 @@ export function spiceFx(id, i) { const a = ST[id].p, b = pots[i].g.position, c =
 export function burst(id, c = '#ffd35c', n = 14) { const b = ST[id].p; for (let k = 0; k < n; k++) puff({ p: [b.x, b.y + .3, b.z], v: [rr(-1.6, 1.6), rr(1, 2.8), rr(-.8, 1.2)], g: -4, d: rr(.5, .9), a: .95, s0: .2, s1: .05, c, add: true }); }
 export const smoke = id => { const b = ST[id].p; for (let k = 0; k < 16; k++) puff({ p: [b.x + rr(-.6, .6), b.y + .2, b.z], v: [rr(-.3, .3), rr(.8, 1.6), 0], d: rr(1.4, 2.4), a: .6, s0: .5, s1: 2, c: '#1d1512', wait: k * .03 }); };
 const tosses = [];
-export function toss(id, i) { const g = new T.Group(); pieces(id, .4, g, id === 'dal' || id === 'chana' ? .5 : .5); scene.add(g); tosses.push({ g, a: ST[id].p.clone(), b: pots[i].g.position.clone().add(V(0, .6, 0)), t: 0 }); const b = pots[i].g.position; for (let k = 0; k < 8; k++) steam(b.x, 1.2, b.z, '#fff3e0', .3, 1.1); }
+export function toss(id, i) { const g = new T.Group(); pieces(id === 'tomato' ? 'tomatoCut' : id, .4, g, id === 'dal' || id === 'chana' ? .5 : .5); scene.add(g); tosses.push({ g, a: ST[id].p.clone(), b: pots[i].g.position.clone().add(V(0, .6, 0)), t: 0 }); const b = pots[i].g.position; for (let k = 0; k < 8; k++) steam(b.x, 1.2, b.z, '#fff3e0', .3, 1.1); }
 export const flipFx = j => { rotis[j].fl = 1; };
 
 // ---------- camera ----------
@@ -248,7 +257,7 @@ function syncPot(v, p, dt, t, i) {
     if (active) {
       const steps = REC[p.rec].steps, sI = steps.indexOf('stir'), mixed = p.step > sI || p.st !== 'prep';
       v.gr.material = p.st === 'burnt' ? burntM : mixed ? curM[p.rec] : waterM;
-      if (!mixed) { pieces(steps[0], 1.02, v.pcs, steps[0] === 'dal' ? 1.4 : 1, .04); steps.slice(1, Math.min(p.step, sI)).forEach((s, q) => { const m = new T.Mesh(PG.ball, M({ color: SP[s], roughness: 1 })); m.position.set(q ? .45 : -.4, .14, q ? .2 : -.2); m.scale.set(.42, .1, .36); v.pcs.add(m); }); }
+      if (!mixed) { pieces(steps[0] === 'tomato' ? 'tomatoCut' : steps[0], 1.02, v.pcs, steps[0] === 'dal' ? 1.4 : 1, .04); steps.slice(1, Math.min(p.step, sI)).forEach((s, q) => { const m = new T.Mesh(PG.ball, M({ color: SP[s], roughness: 1 })); m.position.set(q ? .45 : -.4, .14, q ? .2 : -.2); m.scale.set(.42, .1, .36); v.pcs.add(m); }); }
       else if (p.st !== 'burnt') { if (p.step >= steps.length) pieces(CUR[p.rec][4], 1.02, v.pcs, p.rec === 'dal' ? .2 : .85, .05); if (p.st === 'ready') cori(1, 46, v.pcs, .1); }
       v.gr.scale.setScalar(p.left === 1 ? .93 : 1); v.food.position.y = p.left === 1 ? .38 : .5; v.bub.forEach(b => b.m.material = v.gr.material);
     }
@@ -282,6 +291,7 @@ export function frame(G, dt, t) {
     bowls.forEach((b, i) => { const k = G.bowls[i] || null; ST['bowl' + i].on = !!k; if (k !== b.k) { b.k = k; if (b.m) { b.g.remove(b.m); b.m.traverse(o => o.isInstancedMesh && o.dispose()); } b.m = null; if (k) { b.m = katori(k); b.g.add(b.m); b.pop = 1; } gl.shadowMap.needsUpdate = true; } if (b.pop > 0) { b.pop = Math.max(0, b.pop - dt * 4); b.g.scale.setScalar(1.15 + .3 * Math.sin(b.pop * 3.14)); } });
     const lr = G.have.includes('lassi');
     gls.forEach((g, i) => { const f = G.glasses[i]; g.visible = lr && f !== undefined; if (!g.visible) { stream[i].visible = false; return; } const { a, top, line } = g.userData; a.visible = f > .01; a.scale.y = Math.max(.01, Math.min(1.02, f)); top.visible = f >= 1; line.visible = f < 1; stream[i].visible = G.pouring && f < 1; stream[i].position.x = g.position.x + .01 * Math.sin(t * 40); });
+    mains.forEach(k => { const c = G.prep[k] > 0; ingG[k].userData.cut.visible = c; ingG[k].userData.raw.visible = !c; }); peda.forEach((m, i) => { m.visible = i < G.peda; }); flour.visible = !G.peda;
     riceIn.visible = G.rice.n > 0; lid.position.set(G.rice.n > 0 ? 1.12 : 0, G.rice.n > 0 ? -1.02 : G.rice.t >= 0 ? .03 * Math.abs(Math.sin(t * 22)) : 0, G.rice.n > 0 ? -.45 : 0); if (G.rice.t >= 0 && R() < dt * 9) steam(6.55, 1.4, -2.6, '#fff6ea', .25, .7);
     jam.forEach((g, i) => { g.visible = i < G.jamun.n; });
   }
@@ -290,5 +300,6 @@ export function frame(G, dt, t) {
   shT += dt; if (shT > .12) { shT = 0; gl.shadowMap.needsUpdate = true; }
   gl.render(scene, cam);
 }
+export const markShadow = () => { gl.shadowMap.needsUpdate = true; };
 // drop the resolution a little when a device cannot keep up
 export function pace(ms) { ft += (ms - ft) * .03; if (ft > 27 && scale > .5) { scale *= .82; ft = 16; resize(); return true; } }
