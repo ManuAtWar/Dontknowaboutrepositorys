@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cooking Fever: Divya's Adventures</title>
+<meta name="claude:search" content="A 3D first-person Indian cooking game. The player is Divya, cooking shahi paneer, dal, roti, rice and mango lassi by hand: adding spices, stirring the kadhai, flipping rotis, pouring lassi and serving guests before they lose patience. 24 levels, three kitchens and many upgrades. A warm sunset kitchen with marigolds and diyas. Time-management restaurant game in the style of Cooking Fever.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Kalam:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="c" aria-label="Divya's kitchen"></canvas>
+<div id="vig"></div>
+<div id="tags"></div>
+<div id="hud" hidden>
+  <div class="row">
+    <button id="bpause" class="pill" aria-label="Pause">II</button>
+    <div class="pill" id="hlvl"></div>
+    <div class="pill" id="hguest"></div>
+    <div class="grow"></div>
+    <div class="pill" id="hcombo" hidden></div>
+    <div class="pill coin"><i class="coin-i"></i><b id="hcoin">0</b><span id="hgoal"></span></div>
+  </div>
+  <div id="tickets"></div>
+  <div id="banner" hidden></div>
+</div>
+<div id="fly"></div>
+<main id="ui"></main>
+<noscript>This game needs JavaScript.</noscript>
+<div id="load">Warming up the kitchen…</div>
+<script type="module" src="game.js"></script>
+</body>
+</html>
