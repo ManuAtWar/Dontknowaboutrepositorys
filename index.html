@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Frostgrill</title>
-<meta name="claude:search" content="Ein 3D-Handyspiel auf Deutsch mit zwei Leveln: Ein Eisbär grillt Steaks oder fängt mit einem großen Netz Fische aus dem Fluss, verkauft alles an eine Warteschlange im Schnee und baut mit dem Geld seinen Hof mit Förderbändern und Helfern aus. Wer zu langsam ist, dem brechen Kunden und Fleisch durch die Wand. Gesteuert wird durch Ziehen mit dem Finger oder mit WASD. Genre: Idle Arcade, Tycoon, Stapelspiel im Comic-Look.">
+<meta name="claude:search" content="Ein 3D-Handyspiel auf Deutsch mit zwei Leveln: Ein bärtiger Grillmeister mit Strickmütze grillt Steaks oder fängt mit einem großen Netz Fische aus dem Fluss, verkauft alles an eine Warteschlange im Schnee und baut mit dem Geld seinen Hof mit Förderbändern und Helfern aus. Wer zu langsam ist, dem brechen Kunden und Fleisch durch die Wand. Gesteuert wird durch Ziehen mit dem Finger oder mit WASD. Genre: Idle Arcade, Tycoon, Stapelspiel im Comic-Look.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap">
 <style>
@@ -29,11 +29,15 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:3px}
 #press .on{display:flex}#press .hot{background:var(--red);color:#fff}
 meter{appearance:none;-webkit-appearance:none;width:74px;height:12px;border:2px solid var(--ink);border-radius:6px;background:#fff;overflow:hidden}
 meter::-webkit-meter-inner-element{display:block;height:100%}meter::-webkit-meter-bar{height:100%;border:0;border-radius:0;background:#fff}meter::-webkit-meter-optimum-value{background:#f28a2e}meter::-moz-meter-bar{background:#f28a2e}
-#hint{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--cream);border-radius:14px;padding:10px 18px;text-align:center;pointer-events:none}
+#hint{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--cream);border-radius:14px;padding:10px 18px;text-align:center;text-wrap:balance;pointer-events:none}
+#hint.alarm{background:var(--red);color:#fff}
+@media(max-width:360px){#hint{font-size:15px}}
 #title{position:fixed;inset:15% 16px auto;text-align:center;pointer-events:none;transition:opacity .4s}
 #title h1{margin:0;font-size:clamp(52px,16vw,92px);font-weight:400;line-height:1;color:var(--cream);-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;filter:drop-shadow(0 6px 0 var(--ink))}
 #title p{display:inline-block;margin:14px 0 0;background:var(--red);color:#fff;border:3px solid var(--ink);border-radius:14px;padding:7px 16px}
 .play #title{opacity:0}
+#way{position:fixed;left:0;top:0;width:58px;height:58px;margin:-29px;pointer-events:none;display:none}
+#way path{fill:#ffd23f;stroke:var(--ink);stroke-width:4;stroke-linejoin:round}
 #stick{position:fixed;width:112px;height:112px;margin:-56px;border-radius:50%;border:4px solid #fff6e6cc;background:#3b221933;pointer-events:none;display:none}
 #stick b{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:var(--cream);border:3px solid var(--ink)}
 dialog{border:4px solid var(--ink);border-radius:22px;background:var(--cream);color:var(--ink);padding:24px;width:min(340px,calc(100% - 32px));text-align:center;box-shadow:0 8px 0 var(--ink)}
@@ -54,6 +58,7 @@ dialog button.go{background:var(--red);color:#fff}
 </div>
 <div id="press"><label id="pF">Kunden<meter id="mF" max="1" value="0"></meter></label><label id="pM"><span id="nM">Fleisch</span><meter id="mM" max="1" value="0"></meter></label></div>
 <div id="hint" role="status">Spiel wird geladen …</div>
+<svg id="way" viewBox="-30 -30 60 60" aria-hidden="true"><path d="M24 0 0-20V-9H-20V9H0V20Z"/></svg>
 <div id="stick"><b></b></div>
 <dialog id="dlgMenu"><h2>Welches Level?</h2><p id="stand"></p><button id="goGrill">Grillhof</button><button id="goFish">Fischfang</button><button id="snd" aria-pressed="true">Ton an</button><button id="re">Level neu anfangen</button><button id="shut">Zurück zum Spiel</button></dialog>
 <dialog id="dlgNew"><h2>Neu anfangen?</h2><p>Geld und alle Ausbauten gehen verloren.</p><button class="go" id="yes">Neu anfangen</button><button id="no">Weiterspielen</button></dialog>
@@ -108,7 +113,7 @@ const PADS = FISH ? [
   {id:'beacon', name:'Leuchtfeuer',cost:2000, x:9.4,  z:-4.2, need:['belt','out1','bag','yard','grill2','out2','out3','boots','waiter','heat','spice','turbo','cash']},
 ];
 // Andrang: Sekunden bis zum Durchbruch, wenn nichts passiert, und Entlastung je Verkauf / je Stück Fleisch
-const RUSH = {folk:55, meat:65, sale:.06, take:.05, repair:1.6};
+const RUSH = {folk:55, meat:65, sale:.035, take:.035, repair:1.6, every:50, wave:12}; // every/wave: Ansturm alle x Sekunden, y Sekunden bis zum Bruch
 const COOK = FISH ? .09 : .55, GRILL_MAX = 14, BOARD_MAX = FISH ? 60 : 24, TABLE_MAX = 8;
 const KEY = FISH ? 'frostgrill-fisch-1' : 'frostgrill-1', TON = 'frostgrill-1-ton';
 const fresh = () => ({cash:0, own:[], paid:{}, sold:0, time:0});
@@ -121,6 +126,7 @@ const speed = () => has('boots') ? 6.6 : 4.6;
 const beltSpeed = () => has('turbo') ? 4.2 : 1.4, cookTime = () => has('heat') ? COOK * .6 : COOK;
 const price = () => (has('spice') ? 8 : 5) + (has('waiter') ? 2 : 0);
 const haul = () => (has('net') ? 18 : 10) + (has('bait') ? 8 : 0); // Fische pro Fang
+const num = n => n.toLocaleString('de-DE');
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 self.claude?.hot?.snapshot?.(() => ({S, level}));
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -309,18 +315,25 @@ if (FISH) { // Fluss, Wasserfall und Klippe
 /* ---------- Figuren ---------- */
 const actor = o => {
   const g = new THREE.Group(), part = (ps, x, y, z) => { const m = model(merge(ps)); m.position.set(x, y, z); g.add(m); return m; };
-  const up = .17;
+  const up = .32;
   part([P(ball(.42), o.coat, 0, .72, 0, {s:[1, 1.05, .85]}), P(cyl(.42, .5, .3, 14), o.coat, 0, .48), P(new THREE.TorusGeometry(.47, .09, 7, 16), o.trim, 0, .36, 0, {rx:PI / 2}),
     P(new THREE.TorusGeometry(.42, .05, 6, 16), o.belt, 0, .66, 0, {rx:PI / 2, s:[1, .9, 1]}), P(box(.16, .14, .06), '#ffd45c', 0, .66, .4)], 0, up, 0);
-  const head = part([P(ball(.36, 14), o.skin, 0, .1), P(ball(.17), o.muzzle, 0, .02, .3, {s:[1.1, .8, .8]}), P(ball(.07, 8), '#2b1b18', 0, .09, .44),
-    ...[-1, 1].flatMap(s => [P(ball(.13, 8), o.skin, s * .27, .38, -.02), P(ball(.045, 8), '#2b1b18', s * .15, .18, .315)]),
-    P(new THREE.TorusGeometry(.31, .11, 8, 16), o.scarf, 0, -.2, 0, {rx:PI / 2}), P(box(.16, .4, .09), o.scarf, .2, -.4, .34, {rz:.2}),
-    ...(o.hat ? [P(ball(.34, 12), o.hat, 0, .28, -.03, {s:[1, .75, 1]}), P(ball(.11, 8), '#fff', 0, .57, -.03)] : [])], 0, 1.3 + up, 0);
+  const two = f => [-1, 1].flatMap(f), dark = '#2b1b18';
+  const head = part([
+    P(ball(.34, 16), o.skin, 0, .1, 0, {s:[1, 1.05, .95]}), P(ball(.075, 9), o.nose, 0, .07, .35), // Gesicht und Nase
+    ...two(k => [P(ball(.08, 8), o.skin, k * .34, .08, 0), P(ball(.05, 8), dark, k * .13, .15, .305, {s:[1, 1.25, .6]}), P(box(.14, .04, .05), o.hair, k * .135, .245, .315, {rz:k * -.12})]),
+    P(ball(.33, 14), o.hair, 0, .06, -.07, {s:[1.04, 1, .92]}), // Haare hinten
+    ...(o.beard ? [P(ball(.29, 14), o.hair, 0, -.1, .1, {s:[1.08, .85, .92]}), P(ball(.15, 10), o.hair, 0, -.29, .2, {s:[1, .9, .8]}), ...two(k => P(ball(.1, 9), o.hair, k * .09, -.005, .33, {s:[1.25, .6, .7], rz:k * -.35})), P(ball(.055, 8), '#a8483f', 0, -.075, .345, {s:[1.2, .6, .5]})]
+      : [P(new THREE.TorusGeometry(.08, .02, 5, 10, PI), '#a8483f', 0, -.02, .305, {rz:PI}), ...two(k => P(ball(.055, 7), '#ef8f7d', k * .2, .02, .26, {s:[1, .7, .6]}))]),
+    ...(o.bun ? two(k => [P(ball(.12, 9), o.hair, k * .3, -.16, .06), P(ball(.09, 8), o.hair, k * .32, -.31, .1)]) : []),
+    P(ball(.35, 16), o.hat, 0, .28, -.12, {s:[1, .85, .95], rx:-.35}), P(new THREE.TorusGeometry(.325, .07, 8, 18), '#fff3df', 0, .3, -.07, {rx:PI / 2 - .32}), P(ball(.11, 9), '#fff3df', 0, .59, -.24), // Strickmütze
+    P(new THREE.TorusGeometry(.3, .1, 8, 16), o.scarf, 0, -.24, 0, {rx:PI / 2}), P(box(.16, .36, .09), o.scarf, .24, -.45, .3, {rz:.2})], 0, 1.34 + up, 0);
+  head.rotation.x = -.5; head.scale.setScalar(1.16); // Gesicht zur Kamera
   const limb = (c, e, x, y, l) => part([P(cyl(.12, .14, l, 9), c, 0, -l / 2), P(ball(.15, 9), e, 0, -l)], x, y, 0);
-  const aL = limb(o.coat, o.skin, -.44, .92 + up, .42), aR = limb(o.coat, o.skin, .44, .92 + up, .42);
-  const lL = limb('#5a4038', '#4a2f28', -.2, .5, .36), lR = limb('#5a4038', '#4a2f28', .2, .5, .36);
+  const aL = limb(o.coat, '#6b4433', -.44, .92 + up, .42), aR = limb(o.coat, '#6b4433', .44, .92 + up, .42);
+  const lL = limb('#5a4038', '#4a2f28', -.2, .64, .5), lR = limb('#5a4038', '#4a2f28', .2, .64, .5);
   g.scale.setScalar(o.size || 1); scene.add(g);
-  const A = {g, x:o.x, z:o.z, vx:0, vz:0, dir:0, walk:0, raw:0, hot:0, t:0};
+  const A = {g, part, legs:[lL, lR], x:o.x, z:o.z, vx:0, vz:0, dir:0, walk:0, raw:0, hot:0, t:0};
   A.pose = dt => {
     const v = hypot(A.vx, A.vz);
     if (v > .2) { let d = Math.atan2(A.vx, A.vz) - A.dir; d = Math.atan2(sin(d), cos(d)); A.dir += d * min(1, dt * 14); }
@@ -336,11 +349,13 @@ const actor = o => {
   };
   return A;
 };
-const me = actor({x:-1, z:-1, coat:'#2f9fe0', trim:'#fff', belt:'#e58a2b', skin:'#f7f3ea', muzzle:'#fff', scarf:'#f28a2e'});
+const me = actor({x:FISH ? -.4 : -1, z:FISH ? 2.6 : -1, coat:'#2f9fe0', trim:'#fff', belt:'#e58a2b', skin:'#f3bd98', nose:'#e59a7c', hair:'#8a4b2a', beard:true, hat:'#f28a2e', scarf:'#e2483d'});
+const wearBag = () => me.part([P(box(.62, .6, .3), '#e2483d', 0, .82, -.44), P(box(.66, .2, .34), '#b83a34', 0, 1.06, -.44), P(box(.34, .24, .1), '#ffd45c', 0, .72, -.62), P(cyl(.11, .11, .74, 8), '#f3dcae', 0, 1.22, -.44, {rz:PI / 2})], 0, .32, 0);
+const wearBoots = () => me.legs.forEach(l => l.add(model(merge([P(ball(.2, 9), '#e2483d', 0, -.49, .06, {s:[.95, .8, 1.35]}), P(cyl(.17, .17, .2, 9), '#e2483d', 0, -.36), P(new THREE.TorusGeometry(.17, .05, 6, 10), '#fff', 0, -.27, 0, {rx:PI / 2})]))));
 let waiter, winch;
 const hire = () => {
-  if (has('waiter') && !waiter) waiter = actor({x:3, z:2, size:.82, coat:'#f3c33c', trim:'#fff', belt:'#7a4a2c', skin:'#c98d5d', muzzle:'#f3dcc0', scarf:'#e2483d', hat:'#e2483d'});
-  if (has('winch') && !winch) { winch = actor({x:-1.5, z:1.6, size:.82, coat:'#e2574c', trim:'#fff', belt:'#7a4a2c', skin:'#9a9fb0', muzzle:'#e6e8ef', scarf:'#ffd45c', hat:'#b83a34'}); winch.dir = -PI / 2; }
+  if (has('waiter') && !waiter) waiter = actor({x:3, z:2, size:.82, coat:'#f3c33c', trim:'#fff', belt:'#7a4a2c', skin:'#c98d62', nose:'#b87850', hair:'#3a2620', bun:true, scarf:'#e2483d', hat:'#e2483d'});
+  if (has('winch') && !winch) { winch = actor({x:-1.5, z:1.6, size:.82, coat:'#e2574c', trim:'#fff', belt:'#7a4a2c', skin:'#f3c7a6', nose:'#e8a184', hair:'#b9b4ae', beard:true, scarf:'#ffd45c', hat:'#35597f'}); winch.dir = -PI / 2; }
 };
 
 /* ---------- Kundschaft ---------- */
@@ -367,6 +382,7 @@ const fireTex = paint(256, 256, c => {
   c.fillStyle = '#ff8a1c'; c.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 46; i++) { c.fillStyle = ['#ffd63a', '#ff5a12', '#8f2413', '#5b1d16'][i % 4]; c.beginPath(); const x = sr(0, 256), y = sr(0, 256), r = sr(9, 24); for (let a = 0; a < 7; a++) c.lineTo(x + cos(a * .9) * r * sr(.7, 1.1), y + sin(a * .9) * r * sr(.7, 1.1)); c.fill(); }
 });
+fireTex.wrapS = fireTex.wrapT = THREE.RepeatWrapping;
 const grills = [];
 const blocks = lanes.map(l => ({x:l.x, z:TZ, w:.75, d:.6}));
 const makeGrill = (x, z) => {
@@ -571,9 +587,10 @@ const beep = (f, d = .07, type = 'triangle', vol = .07, slide = 1.3) => {
 const fanfare = () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .22, 'square', .045, 1), i * 90));
 
 /* ---------- Kaufen ---------- */
-const apply = id => ({...makeBelts, yard:buildYard, waiter:hire, grill2:() => { makeGrill(8, 3.4); makeBelts.in2(); }, beacon:makeBeacon, winch:hire, net:() => makeNet(2.1), spice:() => FISH && makeSmoker()})[id]?.();
+const apply = id => ({...makeBelts, yard:buildYard, bag:wearBag, boots:wearBoots, waiter:hire, grill2:() => { makeGrill(8, 3.4); makeBelts.in2(); }, beacon:makeBeacon, winch:hire, net:() => makeNet(2.1), spice:() => FISH && makeSmoker()})[id]?.();
 const buy = p => {
-  S.own.push(p.id); delete S.paid[p.id]; apply(p.id); syncPads(); save(); fanfare();
+  S.own.push(p.id); delete S.paid[p.id]; apply(p.id);
+  if (p.id === 'belt') while (me.raw) { me.raw--; fly('raw', me.x, 1.4, me.z, () => [-6.5, 1, me.z]); } syncPads(); save(); fanfare();
   glow.position.set(p.x, 1.7, p.z); glowT = 0;
   for (let i = 0; i < 40; i++) spark(p.x, .3, p.z, ['#ffd23f', '#fff', '#ff9d2e'][i % 3], {v:3.4, up:6, g:9, r:.1, life:1});
   if (p.id === 'beacon') setTimeout(() => { $('winHead').textContent = FISH ? 'Der Leuchtturm brennt!' : 'Das Leuchtfeuer brennt!'; $('next').textContent = FISH ? 'Weiter zum Grillhof' : 'Weiter zum Fischfang'; $('winText').textContent = `${S.sold} ${FISH ? 'Lachssteaks' : 'Steaks'} verkauft in ${max(1, Math.round(S.time / 60))} Minuten. Dein Hof ist komplett ausgebaut.`; $('dlgWin').showModal(); }, 1600);
@@ -633,7 +650,7 @@ const move = (a, vx, vz, dt) => {
   for (const b of blocks) { const dx = a.x - b.x, dz = a.z - b.z, px = b.w + .3 - abs(dx), pz = b.d + .3 - abs(dz); if (px > 0 && pz > 0) { if (px < pz) a.x += dx < 0 ? -px : px; else a.z += dz < 0 ? -pz : pz; } }
 };
 const walkTo = (a, x, z, dt, v = 3.6) => { const dx = x - a.x, dz = z - a.z, d = hypot(dx, dz); if (d < .25) { move(a, 0, 0, dt); return true; } move(a, dx / d * v, dz / d * v, dt); };
-const camAt = new THREE.Vector3(me.x, 0, me.z);
+const camAt = new THREE.Vector3(me.x - (FISH ? 1.3 : 0), 0, me.z);
 let gain = 0, gainT = 0;
 const earn = n => { S.cash += n; gain += n; if (gainT <= 0) gainT = .8; $('gain').textContent = `+${gain}`; $('hud').firstElementChild.classList.add('pop'); };
 let act = 0, payT = 0, clock = 0, saveT = 0;
@@ -646,10 +663,11 @@ const helpers = dt => { // der Verkäufer eilt zum Tisch mit den meisten Steaks
 /* ---------- Andrang: wer zu langsam ist, dem brechen Kunden und Fleisch durch die Wand ---------- */
 const HOLE = {folk:{x:-2.4, z:-6.05}, meat:{x:-4.2, z:1.1}};
 const press = {folk:0, meat:0}, broken = {folk:null, meat:null}, loose = [], invaders = [], planks = [];
+const wave = {k:null, v:0, t:RUSH.every};
 const addInvader = i => invaders.push({x:HOLE.folk.x + rnd(-.6, .6), z:-8.2 - i * .7, p:rnd(0, 6), dir:0, mode:'in', loot:0, t:0, life:0});
 const spill = () => loose.push({x:FISH ? -5.4 : -5.1, y:rnd(.5, 1.6), z:FISH ? rnd(-5, 5) : rnd(.3, 2), vx:rnd(1.5, 6.5), vy:rnd(1, 4), vz:rnd(-2.4, 2.4), r:rnd(0, 6)});
 const burst = k => {
-  press[k] = 0; beep(110, .5, 'sawtooth', .09, .35); setTimeout(() => beep(80, .4, 'square', .06, .5), 90);
+  press[k] = 0; if (wave.k === k) { wave.k = null; wave.t = RUSH.every; } beep(110, .5, 'sawtooth', .09, .35); setTimeout(() => beep(80, .4, 'square', .06, .5), 90);
   const h = HOLE[k], wood = k === 'folk' || !FISH;
   if (wood) {
     broken[k] = {fix:0, t:0}; (k === 'folk' ? wallG : fenceG).visible = false;
@@ -663,9 +681,15 @@ const repair = k => {
   for (let i = planks.length; i--;) if (planks[i].k === k) { const p = planks[i], h = HOLE[k]; fly('plank', p.x, p.y, p.z, () => k === 'folk' ? [h.x, .6, -7.1] : [-5, .6, h.z]); planks.splice(i, 1); }
 };
 const rushStep = dt => {
-  if (S.sold) for (const k of ['folk', 'meat']) { // beginnt erst nach dem ersten Verkauf
+  if (S.sold) for (const k of ['folk', 'meat']) if (k !== wave.k) { // beginnt erst nach dem ersten Verkauf
     press[k] = max(0, press[k]); if (!broken[k] && (press[k] += dt / RUSH[k]) >= 1) burst(k);
   }
+  // Ansturm: ab fünf Ausbauten drückt regelmäßig eine Welle, Dagegenstemmen bringt eine Belohnung
+  if (wave.k) {
+    const k = wave.k, held = near(me, HOLE[k].x, HOLE[k].z, 1.1); wave.v += held ? -dt * .3 : dt / RUSH.wave; press[k] = wave.v;
+    if (wave.v >= 1) burst(k); else if (wave.v <= 0) { wave.k = null; wave.t = RUSH.every; earn(price() * 10); fanfare(); }
+  } else if (S.own.length >= 5 && !broken.folk && !broken.meat && !invaders.length && (wave.t -= dt) <= 0) { wave.k = !FISH && random() < .5 ? 'meat' : 'folk'; wave.v = max(.3, press[wave.k]); [0, 220, 440].forEach(t => setTimeout(() => beep(440, .18, 'square', .05, .8), t)); }
+  else for (const k of ['folk', 'meat']) if ((k === 'folk' || !FISH) && press[k] > .3 && near(me, HOLE[k].x, HOLE[k].z, 1.1)) press[k] -= dt * .3;
   for (const k of ['folk', 'meat']) {
     const b = broken[k]; if (!b) continue;
     b.t += dt;
@@ -695,11 +719,14 @@ const rushStep = dt => {
     } else if (a.z > -6.4) tz = near(a, HOLE.folk.x, -6.1, .5) ? -9.5 : -6.1;
     const dx = tx - a.x, dz = tz - a.z, d = hypot(dx, dz), v = a.mode === 'in' ? 2.9 : 4.6;
     if (d > .2) { a.x += dx / d * v * dt; a.z += dz / d * v * dt; a.dir = Math.atan2(dx, dz); }
-    if (a.mode === 'out' && a.z < -9) invaders.splice(i, 1);
+    for (const b of blocks) { const ex = a.x - b.x, ez = a.z - b.z, qx = b.w + .25 - abs(ex), qz = b.d + .25 - abs(ez); if (qx > 0 && qz > 0) { if (qx < qz) a.x += ex < 0 ? -qx : qx; else a.z += ez < 0 ? -qz : qz; } }
+    if (a.mode === 'out' && (a.z < -9 || a.life > 26)) invaders.splice(i, 1);
   }
 };
 const rushGoal = () => {
   for (const [k, n] of [['folk', 'die Wand'], ['meat', 'den Zaun']]) if (broken[k]) return [HOLE[k].x, 1.4, HOLE[k].z, broken[k].fix ? `Repariere ${n}: ${min(99, floor(broken[k].fix * 100))} %` : `Durchbruch! Repariere ${n}`];
+  if (wave.k) return [HOLE[wave.k].x, 1.4, HOLE[wave.k].z, `Ansturm! Stemm dich gegen ${wave.k === 'folk' ? 'die Wand' : 'den Zaun'}`];
+  for (const k of ['folk', 'meat']) if (press[k] > .8 && (k === 'folk' || !FISH)) return [HOLE[k].x, 1.4, HOLE[k].z, `Gleich bricht ${k === 'folk' ? 'die Wand' : 'der Zaun'}! Stemm dich dagegen`];
   const a = invaders.filter(a => a.mode === 'in' && a.z > -6.2).sort((p, q) => hypot(p.x - me.x, p.z - me.z) - hypot(q.x - me.x, q.z - me.z))[0];
   if (a) return [a.x, 2.1, a.z, 'Verscheuche die Eindringlinge'];
   if (loose.length > 4) { const m = loose.reduce((p, q) => hypot(q.x - me.x, q.z - me.z) < hypot(p.x - me.x, p.z - me.z) ? q : p); return [m.x, .8, m.z, FISH ? 'Wirf die Fische zurück' : 'Räum das Fleisch weg']; }
@@ -741,7 +768,7 @@ const step = dt => {
   }
   if (gainT > 0) { gainT -= dt; if (gainT < .65) $('hud').firstElementChild.classList.remove('pop'); if (gainT <= 0) { gain = 0; $('gain').textContent = ''; } }
   payT -= dt;
-  if (payT <= 0 && !['folk', 'meat'].some(k => broken[k] && near(me, HOLE[k].x, HOLE[k].z, 1))) for (const p of PADS) if (open(p) && near(me, p.x, p.z, .95) && S.cash > 0) {
+  if (payT <= 0 && !['folk', 'meat'].some(k => (broken[k] || wave.k === k) && near(me, HOLE[k].x, HOLE[k].z, 1))) for (const p of PADS) if (open(p) && near(me, p.x, p.z, .95) && S.cash > 0) {
     payT = .045; const n = min(S.cash, left(p), max(1, Math.ceil(p.cost / 32)));
     S.cash -= n; S.paid[p.id] = (S.paid[p.id] || 0) + n; padMesh[p.id].pop = 1; beep(600 + 500 * (1 - left(p) / p.cost), .05, 'square', .025);
     fly('note', me.x, 1.7, me.z, () => [p.x, .1, p.z]);
@@ -751,6 +778,7 @@ const step = dt => {
 
   for (const g of grills) {
     if (g.raw && g.hot < BOARD_MAX) { g.t += dt; if (g.t > cookTime()) { g.t = 0; g.raw--; g.hot++; if (FISH) beep(420 + g.hot * 6, .05, 'triangle', .04); fly('hot', g.x, 1, g.z, () => [g.bx, .3, g.bz]); } if (!FISH && random() < dt * 5) spark(g.x + rnd(-.8, .8), 1.1, g.z, '#f4eee8', {v:.2, up:1.3, r:.13, life:.9}); }
+    if (!FISH && random() < dt * 9) spark(g.x + rnd(-.85, .85), .5, g.z + rnd(-.45, .45), random() < .5 ? '#ff7a1c' : '#ffc93a', {v:.15, up:1.5, r:.13, life:.5});
     if (!FISH && random() < dt * 5) spark(g.x + rnd(-.9, .9), .7, g.z + rnd(-.5, .5), '#ffb02e', {v:.3, up:2.4, r:.035, life:.9});
   }
   if (FISH && has('spice') && random() < dt * 7) spark(8.7, 3.2, 3.2, '#f4eee8', {v:.25, up:1.6, r:.28, life:1.4});
@@ -773,10 +801,11 @@ const step = dt => {
 let deliver = false;
 const goal = () => {
   const alarm = rushGoal(); if (alarm) return alarm;
-  const cash = lanes.reduce((s, q) => s + q.cash, 0), can = PADS.filter(p => open(p) && S.cash >= left(p)).sort((a, b) => a.cost - b.cost)[0];
+  const can = PADS.filter(p => open(p) && S.cash >= left(p)).sort((a, b) => a.cost - b.cost)[0], cheap = PADS.filter(open).reduce((m, p) => min(m, left(p)), 1e9);
+  const notes = belts.cash ? 0 : lanes.reduce((s, q) => s + q.cash, 0), cash = notes && (notes > 7 || notes * price() + S.cash >= cheap || nearCounter(me));
   const byHand = grills.filter((g, i) => handOut(i)), ready = byHand.reduce((m, g) => g.hot > m.hot ? g : m, byHand[0]), free = grills.reduce((m, g) => g.raw < m.raw ? g : m);
   const next = PADS.filter(open).sort((a, b) => left(a) - left(b))[0];
-  const wait = () => next ? [next.x, 1, next.z, `Spar auf ${next.name}: noch ${max(0, left(next) - S.cash)} $`] : [0, -9, 0, 'Alles ausgebaut, die Bänder laufen von allein'];
+  const wait = () => next ? [next.x, 1, next.z, `Spar auf ${next.name}: noch ${num(max(0, left(next) - S.cash))} $`] : [0, -9, 0, 'Alles ausgebaut, die Bänder laufen von allein'];
   if (has('cash') && !me.hot && !me.raw && !can) return wait();
   if (FISH) {
     const g = grills[0], busy = net.phase !== 'idle' || g.raw;
@@ -795,7 +824,7 @@ const goal = () => {
   if (me.raw) return [free.x, 2, free.z, 'Leg das Fleisch auf den Grill'];
   if (ready && (ready.hot > 2 || (ready.hot && !ready.raw))) return [ready.bx, 1.4, ready.bz, 'Nimm die fertigen Steaks'];
   if (!has('belt')) return [PICK.x, 1.2, PICK.z, 'Hol Fleisch am Zaun'];
-  return ready ? [ready.bx, 1.4, ready.bz, 'Das Band bringt Fleisch, gleich gibt es Steaks'] : wait();
+  return ready ? [ready.bx, 1.4, ready.bz, 'Gleich sind Steaks fertig'] : wait();
 };
 let shown = {};
 const text = (id, s) => { if (shown[id] !== s) $(id).textContent = shown[id] = s; };
@@ -803,7 +832,7 @@ const text = (id, s) => { if (shown[id] !== s) $(id).textContent = shown[id] = s
 /* ---------- Zeichnen ---------- */
 const stack = a => {
   const s = sin(a.dir), c = cos(a.dir), b = a.g.scale.x, v = hypot(a.vx, a.vz), n = a.raw + a.hot, side = a === me && S.cash && n ? .3 : 0;
-  const at = (i, h) => { const bend = v * .009 * i * min(1, i / 20) + .46 * b; return [a.x - s * bend, (a.up || 0) + .98 * b + i * h, a.z - c * bend]; };
+  const at = (i, h) => { const bend = v * .009 * i * min(1, i / 20) + (a === me && has('bag') ? .72 : .46) * b; return [a.x - s * bend, (a.up || 0) + 1.1 * b + i * h, a.z - c * bend]; };
   for (let i = 0; i < n; i++) { const [x, y, z] = at(i, .16); put(i < a.raw ? items.raw : items.hot, x - c * side, y, z + s * side, a.dir + i * .13, .92); }
   if (a === me) for (let i = 0; i < min(26, Math.ceil(S.cash / 5)); i++) { const [x, y, z] = at(i, .08); put(items.note, x + c * side, y, z - s * side, a.dir, .95); }
 };
@@ -813,7 +842,7 @@ const draw = dt => {
   for (const g of grills) {
     if (!FISH) for (let i = 0; i < min(8, g.raw); i++) put(i === 0 && g.t > cookTime() / 2 ? items.hot : items.raw, g.x - .78 + (i % 4) * .52, .72, g.z + (i < 4 ? -.28 : .28), i, .8);
     for (let i = 0; i < g.hot; i++) put(items.hot, g.bx + (i % 2 ? .38 : -.38), .1 + floor(i / 2) * .15, g.bz, i * .7, .95);
-    if (g.fire) g.fire.material.color.setScalar(.92 + sin(clock * 6 + g.x) * .08);
+    if (g.fire) { g.fire.material.color.setScalar(.9 + sin(clock * 6 + g.x) * .1); fireTex.offset.set(sin(clock * .5) * .08, clock * .05); }
   }
   for (const id in belts) for (const i of belts[id].items) { const [x, y, z] = beltPos(belts[id], i.d); if (i.type === 'note') for (let k = 0; k < i.n; k++) put(items.note, x, y + k * .08, z, PI / 2, .95); else put(items[i.type], x, y, z, .4, .86); }
   lanes.forEach((q, li) => {
@@ -840,21 +869,32 @@ const draw = dt => {
   pickPad.scale.setScalar(near(me, PICK.x, PICK.z, 1.15) ? 1.1 : 1);
   glowT += dt; glow.visible = glowT < .9; glow.material.opacity = max(0, 1 - glowT / .9); glow.scale.set(1, .6 + glowT, 1);
   const [gx, gy, gz, msg] = goal(); arrow.position.set(gx, gy + .7 + (calm ? 0 : sin(clock * 6) * .16), gz);
-  text('hint', msg); text('cash', String(S.cash)); text('load', `${max(me.raw, me.hot)}/${cap()}`);
+  text('hint', msg); text('cash', num(S.cash)); text('load', `${max(me.raw, me.hot)}/${cap()}`);
+  $('load').style.visibility = me.raw || me.hot || (!FISH && !has('belt')) || grills.some((g, i) => handOut(i)) ? '' : 'hidden';
+  $('hint').className = msg.includes('!') ? 'alarm' : '';
   const s = snowG.attributes.position; if (!calm) for (let i = 0; i < s.count; i++) { let y = s.getY(i) - dt * (1 + i % 5 * .25); if (y < 0) y += 12; s.setY(i, y); } s.needsUpdate = true;
-  const look = FISH && net.phase !== 'idle' && near(me, WINCH.x, WINCH.z, 1.6) ? (net.x - me.x) * .5 : 0; // Kamera folgt dem Netz
+  const look = FISH && net.phase !== 'idle' && near(me, WINCH.x, WINCH.z, 1.6) ? (net.x - me.x) * .5 : FISH && me.x < 1 ? -1.3 : 0; // Kamera folgt dem Netz
   camAt.lerp(O.position.set(me.x + look, 0, me.z - .6 + look * .12), 1 - exp(-dt * (look ? 3.5 : 6))); snow.position.set(camAt.x, 0, camAt.z);
   const d = cam.aspect < .8 ? 24 : 18; cam.position.set(camAt.x + sin(YAW) * d * .6, d * .8, camAt.z + cos(YAW) * d * .6); cam.lookAt(camAt);
   sun.target.position.copy(camAt); sun.position.set(camAt.x - 7, 18, camAt.z + 5);
+  cam.updateMatrixWorld(); O.position.set(gx, gy + .5, gz).project(cam); // Ziel außerhalb des Bildes: Pfeil am Rand
+  const W = innerWidth / 2, H = innerHeight / 2, px = O.position.x * W, py = -O.position.y * H, k = min((W - 36) / max(1, abs(px)), (py < 0 ? H - 100 : H - 104) / max(1, abs(py)));
+  $('way').style.display = gy > -5 && k < 1 ? 'block' : 'none'; arrow.visible = k >= 1;
+  if (k < 1) $('way').style.transform = `translate(${W + px * k}px,${H + py * k}px) rotate(${Math.atan2(py, px)}rad) translateX(${calm ? 0 : sin(clock * 6) * 4}px)`;
   renderer.render(scene, cam);
 };
-const size = () => { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(min(2, devicePixelRatio)); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
+let slowT = 0, level3d = 0; // läuft es zu langsam, wird die Grafik stufenweise einfacher
+const size = () => { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(min(devicePixelRatio, [2, 1.5, 1.2, 1.2][level3d])); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
 addEventListener('resize', size); size();
 addEventListener('pagehide', () => { if (!over) save(); });
 let last = performance.now();
-const loop = t => { const dt = min(.05, max(0, (t - last) / 1000)); last = t; if (!document.querySelector('dialog[open]')) step(dt); draw(dt); requestAnimationFrame(loop); };
+const tune = ms => {
+  slowT = ms > 27 && ms < 200 ? slowT + ms : max(0, slowT - ms * 2);
+  if (slowT > 2500 && level3d < 3) { slowT = 0; level3d++; if (level3d < 3) size(); else sun.castShadow = false; }
+};
+const loop = t => { tune(t - last); const dt = min(.05, max(0, (t - last) / 1000)); last = t; if (!document.querySelector('dialog[open]')) step(dt); draw(dt); requestAnimationFrame(loop); };
 requestAnimationFrame(loop);
-self.frostgrill = {get S() { return S; }, me, input, step, draw, goal, grills, lanes, net, belts, press, broken, loose, invaders, burst, buy:id => buy(PADS.find(p => p.id === id)), get waiter() { return waiter; }};
+self.frostgrill = {renderer, get S() { return S; }, me, input, step, draw, goal, grills, lanes, net, belts, press, broken, wave, loose, invaders, burst, buy:id => buy(PADS.find(p => p.id === id)), get waiter() { return waiter; }};
 };
 const hot = self.claude?.hot;
 hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
