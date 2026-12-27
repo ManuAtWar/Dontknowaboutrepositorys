@@ -582,7 +582,7 @@ function spawn(k){
   if(k==='scream')snd('scream');if(k==='boss'){toast('Ein Koloss!');shake=12;snd('scream')}W.z.push(z);
 }
 const dmgMul=()=>(1+onLvl('armory')*.2)*(1+(X.pdef?sf('lights')*.1:0));
-function hurt(z,d,c='#8f2f24'){if(z.hp<=0)return;z.hp-=d;z.fl=.09;burst(z.x,z.y-24*z.T.s,2,c,60);if(z.hp<=0){S.stats.kills++;W.kills++;burst(z.x,z.y-20,12,'#7a2a20',110);if(z.k==='boss'){S.stats.boss++;ach('boss');gain({crystal:5,mat:40});float(z.x,z.y-60,'+5 Kristalle','#8fe0d2');shake=16;snd('boom')}else if(chance(.3))snd('groan')}}
+function hurt(z,d,c='#8f2f24'){if(z.hp<=0)return;z.hp-=d;if(d>z.max*.05)z.fl=.06;if(d>1||chance(.08))burst(z.x,z.y-24*z.T.s,2,c,60);if(z.hp<=0){S.stats.kills++;W.kills++;burst(z.x,z.y-20,12,'#7a2a20',110);if(z.k==='boss'){S.stats.boss++;ach('boss');gain({crystal:5,mat:40});float(z.x,z.y-60,'+5 Kristalle','#8fe0d2');shake=16;snd('boom')}else if(chance(.3))snd('groan')}}
 let lastShot=0;
 function shootAt(x,y){
   const n=performance.now();if(n-lastShot<CONFIG.tapDelay)return true;
