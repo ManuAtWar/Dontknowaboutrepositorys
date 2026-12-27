@@ -224,12 +224,12 @@ function draw(dt){
   if(placing||bombMode||assigning){const a=.35+Math.sin(clock*5)*.2;for(const q of S.cells){const ok=placing?canPlace(q,placing):bombMode?!q.d&&nearDug(q.c,q.r):q.o;if(ok&&q.r*CH<y1&&q.r*CH+CH>y0){g.globalAlpha=a;Rr(g,q.c*CW+3,q.r*CH+3,CW-6,CH-6,'#9fdcc0',4);g.globalAlpha=1;g.strokeStyle='#e4fff0';g.lineWidth=2;g.strokeRect(q.c*CW+3,q.r*CH+3,CW-6,CH-6)}}}
   for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.l-=dt;if(f.l<=0){fx.splice(i,1);continue}f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=f.g*dt;g.globalAlpha=Math.min(1,f.l*2.5);g.fillStyle=f.c;g.fillRect(f.x-f.s/2,f.y-f.s/2,f.s,f.s)}g.globalAlpha=1;
   g.textAlign='center';for(let i=floats.length-1;i>=0;i--){const f=floats[i];f.l-=dt;if(f.l<=0){floats.splice(i,1);continue}f.y-=dt*26;g.globalAlpha=Math.min(1,f.l);g.font=`800 ${15/z}px ${FONT}`;g.lineWidth=4/z;g.strokeStyle='#1a100b';g.strokeText(f.t,f.x,f.y);g.fillStyle=f.c;g.fillText(f.t,f.x,f.y)}g.globalAlpha=1;
-  if(!demo&&!W&&S.tut<3)hint(g);
+  if(tutOn()&&!W)hint(g);
   g.setTransform(DPR,0,0,DPR,0,0);
   if(y1>200&&!demo){g.font=`700 13px ${FONT}`;g.textAlign='left';let last=-1;for(let r=Math.max(0,Math.floor(y0/CH));r<ROWS;r++){const y=sy(r*CH);if(y>VH-90)break;const k=layerOf(r);if(k!==last&&y>150){last=k;g.fillStyle='rgba(20,12,8,.65)';const t=`${LAYERS[k].n}, Ebene ${r+1}`;g.beginPath();g.roundRect(6,y+4,g.measureText(t).width+14,20,5);g.fill();g.fillStyle='#eadfc6';g.fillText(t,13,y+18.5)}}}
 }
 const FONT='"Avenir Next Condensed","Roboto Condensed","Arial Narrow",sans-serif-condensed,system-ui,sans-serif';
-function hint(g){const t=S.tut===0?[4,1]:S.tut===1?[4,2]:null;if(!t)return;const q=cell(...t);if(q.d)return;const x=t[0]*CW,y=t[1]*CH,p=Math.sin(clock*5)*3;g.strokeStyle='#ffd27a';g.lineWidth=3;g.strokeRect(x+4-p/2,y+4-p/2,CW-8+p,CH-8+p);Pg(g,[x+36,y+42+p,x+28,y+30+p,x+44,y+30+p],'#ffd27a');Rr(g,x+33,y+16+p,6,16,'#ffd27a')}
+function hint(g){const t=STEPS[S.tut].w;if(!t)return;const q=cell(...t);if(q.d)return;const x=t[0]*CW,y=t[1]*CH,p=Math.sin(clock*5)*3;g.strokeStyle='#ffd27a';g.lineWidth=3;g.strokeRect(x+4-p/2,y+4-p/2,CW-8+p,CH-8+p);Pg(g,[x+36,y+42+p,x+28,y+30+p,x+44,y+30+p],'#ffd27a');Rr(g,x+33,y+16+p,6,16,'#ffd27a')}
 
 /* Kulisse fürs Titelbild */
 function demoState(){

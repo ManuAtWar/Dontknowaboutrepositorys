@@ -52,7 +52,7 @@ function newGame(slot,ch,diff){
   S={v:1,slot,ch,diff,day:1,h:7,phase:'prep',outbreak:CONFIG.outbreakDay+ri(-CONFIG.outbreakSpread,CONFIG.outbreakSpread),spd:1,energy:0,res:r,bat:8,sus:ch==='soldat'?18:0,dirt:0,bags:0,tool:0,lift:0,charges:0,
     cells:makeWorld(),surf:{door:{l:1,hp:SURF.door.hp}},stock:{mines:0,grenades:0},ppl:[],tech:{},rp:(b.wissen||0)*4,deco:{},loan:0,exps:[],car:0,pets:{},weather:'klar',wind:.5,quiet:0,
     prio:['Versorgung','Verteidigung','Technik','Leben'],rel:{},rivals:[{n:'Nordstern',rel:40,k:'freundlich'},{n:'Die Eisernen',rel:-20,k:'aggressiv'},{n:'Kolonie 7',rel:10,k:'vorsichtig'}],
-    flags:{},log:[],stats:{dug:0,kills:0,lost:0,boss:0,nights:0},cands:null,tut:0,won:0,evac:0,lastEv:{}};
+    flags:{},log:[],stats:{dug:0,kills:0,lost:0,boss:0,nights:0},cands:null,tut:0,goal:0,tips:{},auto:1,won:0,evac:0,lastEv:{}};
   S.energy=maxEnergy();
   S.ppl.push(person({me:1,n:'Du',j:CHARS[ch].j,str:ch==='soldat'?9:ch==='elektro'?3:6,sec:null,look:[1,1,ch,0],shirt:CHARS[ch].c}));
   refresh();demo=false;over=false;W=null;fx=[];floats=[];queue=[];
@@ -61,7 +61,7 @@ function newGame(slot,ch,diff){
 }
 const maxEnergy=()=>CONFIG.energy+(META.boons.kraft||0)*4;
 function save(){if(!S||demo||W||seq||over)return;S.pid=pid;store.set('bz_slot'+S.slot,S)}
-function load(slot){const d=store.get('bz_slot'+slot);if(!d)return false;S=d;pid=d.pid||99;demo=false;over=false;W=null;seq=null;fx=[];floats=[];queue=[];refresh();cam.z=fitZ();cam.x=WW/2;cam.y=20;return true}
+function load(slot){const d=store.get('bz_slot'+slot);if(!d)return false;S=d;pid=d.pid||99;demo=false;over=false;W=null;seq=null;fx=[];floats=[];queue=[];refresh();migrate();cam.z=fitZ();cam.x=WW/2;cam.y=20;return true}
 
 /* ===== Abgeleitete Werte ===== */
 let X={}; // Cache, wird von refresh() gefüllt
@@ -84,7 +84,8 @@ function add(k,n){if(k==='rp'){S.rp+=n;return}if(k==='grenades'||k==='mines'){S.
 function gain(o){for(const k in o)add(k,o[k])}
 const can=c=>Object.keys(c||{}).every(k=>(S.res[k]||0)>=c[k]);
 function pay(c){if(!can(c))return false;for(const k in c)S.res[k]-=c[k];return true}
-const costTxt=c=>Object.keys(c||{}).map(k=>k==='money'?`${c[k]} €`:`${c[k]} ${RES[k]}`).join(', ')||'kostenlos';
+const late=c=>{if(S.phase==='prep'||!c.money)return c;const o={...c,mat:Math.round(c.mat+c.money*.05)};delete o.money;return o}; // nach dem Ausbruch zählt nur noch Material
+const costTxt=c=>Object.keys(c||{}).map(k=>{const t=k==='money'?`${c[k]} €`:`${c[k]} ${RES[k]}`;return(S.res[k]||0)<c[k]?`<s>${t}</s>`:t}).join(', ')||'kostenlos';
 function roomCost(t,l){let f=l===0?1:Math.pow(1.55,l)*.9;if(S.ch==='elektro'&&ROOMS[t].c==='Energie')f*=.65;if(S.ch==='call')f*=1.12;const o={mat:Math.round(ROOMS[t].t*f)};if(S.phase==='prep')o.money=Math.round(ROOMS[t].m*f/5)*5;else o.mat=Math.round(ROOMS[t].t*f*1.5+ROOMS[t].m*f*.06);if(l>=3)o.crystal=l*2-4;return o}
 function surfCost(k){const d=SURF[k],l=d.stock?0:(S.surf[k]?S.surf[k].l:0);let f=Math.pow(1.55,l);if(S.ch==='call')f*=1.12;const o={mat:Math.round(d.t*f)};if(S.phase==='prep')o.money=Math.round(d.m*f/5)*5;else o.mat=Math.round(d.t*f*1.3+d.m*f*.06);if(d.stock&&S.phase!=='prep')o.ammo=6;return o}
 const surfMax=k=>S.surf[k]?Math.round(SURF[k].hp*S.surf[k].l*(has('v5')?1.4:1)*(k==='door'?1+lvlOf('lock')*.08:1)):0;
@@ -134,7 +135,7 @@ const digCost=r=>Math.max(.5,(1+r*.035*LIFTS[S.lift].f));
 function dirtFull(){return S.dirt>=CONFIG.dirtCap+S.lift*8}
 function hit(q,pw,auto){
   if(q.d||!nearDug(q.c,q.r))return false;
-  if(dirtFull()){if(!auto){toast('Zu viel Aushub! Unter „Graben“ wegschaffen.');buzz(30)}return false}
+  if(dirtFull()){if(!auto){P.clear();dirtAsk();buzz(30)}return false}
   if(!auto){if(S.energy<digCost(q.r)){toast('Keine Energie mehr. Morgen früh geht es weiter.');return false}S.energy-=digCost(q.r)}
   q.hp-=pw;const L=LAYERS[layerOf(q.r)],x=cx(q.c),y=q.r*CH+CH/2;
   burst(x,y,auto?3:7,L.c[1],70);if(!auto){shake=Math.max(shake,2);snd('dig',layerOf(q.r));buzz(8)}
@@ -189,6 +190,7 @@ function collapse(){
 
 /* ===== Stundentakt ===== */
 function hourTick(){
+  autoAssign();
   const D=CONFIG.diff[S.diff],R=X.rooms,ppl=home();
   power(1);
   let noise=TOOLS[S.tool].noise,mor=0,calm=0;

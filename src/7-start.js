@@ -1,0 +1,1 @@
+resize();showTitle();requestAnimationFrame(frame);

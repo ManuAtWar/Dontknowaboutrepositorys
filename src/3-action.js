@@ -140,7 +140,7 @@ function win(t,x){S.won=1;META.pts+=25;META.best=Math.max(META.best,S.day);saveM
 function expRisk(loc,ids,car){const L=LOCS[loc];let r=L.risk+Math.min(25,Math.max(0,night())*.45);for(const i of ids){const p=S.ppl.find(p=>p.id===i);r-=p.str*.6+p.lvl*1.4+(p.j==='Kampf'?4:0)}r-=CARS[car].r+(S.flags.sewer?5:0)+(S.res.ammo>=5*ids.length?5:0)-(S.weather==='Sturm'||S.weather==='Schnee'?6:0);return Math.round(clamp(r,3,85))}
 function sendExp(loc,ids,car){
   const C=CARS[car];if(C.fuel&&!pay({fuel:C.fuel}))return toast('Zu wenig Treibstoff.');const am=Math.min(S.res.ammo,5*ids.length);S.res.ammo-=am;
-  const risk=expRisk(loc,ids,car);ids.forEach(i=>{const p=S.ppl.find(p=>p.id===i);p.away=1;p.nx=0});S.exps.push({loc,ids,left:LOCS[loc].h,mid:Math.floor(LOCS[loc].h/2),risk,car,bonus:1});say(`Aufbruch zu: ${LOCS[loc].n}. Risiko ${risk} %.`);refresh();
+  const risk=expRisk(loc,ids,car);ids.forEach(i=>{const p=S.ppl.find(p=>p.id===i);p.away=1;p.nx=0});S.exps.push({loc,ids,left:LOCS[loc].h,mid:Math.floor(LOCS[loc].h/2),risk,car,bonus:1});S.flags.expd=1;say(`Aufbruch zu: ${LOCS[loc].n}. Risiko ${risk} %.`);refresh();
 }
 function expTick(){
   for(const e of[...S.exps]){e.left--;const P=S.ppl.filter(p=>e.ids.includes(p.id));if(!P.length){S.exps=S.exps.filter(x=>x!==e);continue}
@@ -187,6 +187,7 @@ const EV={
   baby(){return{t:'Neues Leben',x:'Mitten in all dem: Jemand im Bunker erwartet ein Kind. Alle reden durcheinander, zum ersten Mal seit Wochen über die Zukunft.',o:[{t:'Feiern',f(){home().forEach(p=>{p.moral=clamp(p.moral+15,0,100)});return'Jemand strickt schon. Aus Kabelisolierung.'}}]}}
 };
 function rollEvent(h){
+  if(tutOn())return;
   if(modal||queue.length)return;const e=k=>{const o=EV[k]();if(o){S.lastEv[k]=S.day;ask(o)}};const fresh=(k,d)=>!(S.day-(S.lastEv[k]||-99)<d);
   if(S.phase==='prep'){
     if(S.sus>=95)return e('raid');if(S.sus>=50&&fresh('police',3))return e('police');if(S.loan&&S.day>=CONFIG.loanDay&&fresh('debt',1))return e('debt');

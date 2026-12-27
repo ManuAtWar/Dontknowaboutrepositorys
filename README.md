@@ -7,4 +7,5 @@ Zombie-Survival-Aufbauspiel fürs Handy. `index.html` im Browser öffnen, fertig
 - `src/3-action.js`: Sound, Ausbruch, Angriffe, Expeditionen, Ereignisse
 - `src/4-render.js`: Grafik (Canvas)
 - `src/5-ui.js`: Menüs, Touch, Spielschleife
+- `src/6-guide.js`: Tutorial, Ziele, Tipps, automatische Aufgaben
 - `./build.sh` baut daraus `index.html` (benötigt Node)
