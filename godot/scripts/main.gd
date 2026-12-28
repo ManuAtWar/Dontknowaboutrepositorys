@@ -1,5 +1,6 @@
 extends Node
 var save_t := 0.0
+var slow_t := 0.0
 func _ready() -> void:
 	get_tree().quit_on_go_back = false; Engine.max_fps = 60
 	var w = preload("res://scripts/world.gd").new(); var b = preload("res://scripts/battle.gd").new(); var u = preload("res://scripts/ui.gd").new(); add_child(w); add_child(b); add_child(u); u.show_title()
@@ -8,6 +9,9 @@ func _process(dt: float) -> void:
 	# Nach echter Zeit speichern: im Tutorial und in der Pause steht die Spieluhr.
 	save_t += dt
 	if save_t > 3 and G.modal == null: save_t = 0; G.save()
+	# Ruckelt es länger, einmalig auf sparsame Grafik umstellen (nicht, wenn selbst eingestellt)
+	slow_t = slow_t + dt if Engine.get_frames_per_second() < 36 and G.clock > 6 and not G.silent else 0.0
+	if slow_t > 4 and not G.META.get("fxset") and not G.META.get("lowfx"): G.META["lowfx"] = true; G.save_meta()
 func step(dt: float) -> void:
 	if G.S.is_empty() or G.over: return
 	if G.demo: G.move_people(dt); return

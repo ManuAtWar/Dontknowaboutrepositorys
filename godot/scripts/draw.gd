@@ -3,5 +3,6 @@ class_name Layer extends Node2D
 var f: Callable
 func _init(fn: Callable, glow := false) -> void:
 	f = fn
-	if glow: material = CanvasItemMaterial.new(); material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	material = CanvasItemMaterial.new(); material.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED # Richtungslicht ignoriert light_mask
+	if glow: material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 func _draw() -> void: f.call(self)

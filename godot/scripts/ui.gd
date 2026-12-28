@@ -284,7 +284,7 @@ func sh_help() -> Array:
 	for x in [["Ablauf", "Jeden Morgen ist deine Energie voll. Damit gräbst, arbeitest und suchst du. Ist sie leer, beende den Tag."], ["Graben", "Feld antippen oder gedrückt halten. Drei leere Felder nebeneinander stürzen ein, wenn du sie nicht bebaust oder abstützt. In der Tiefe liegen Kristalle, Relikte und Tagebuchseiten."], ["Räume", "Raum antippen, um ihn zu verbessern. Gleiche Räume nebeneinander bekommen einen Bonus. Blasen antippen bringt Extra-Vorräte. Rotes Licht heißt: kein Strom."], ["Leute", "Sie suchen sich selbst Arbeit. Zum Umsetzen einfach in einen Raum ziehen."], ["Kampf", "Zombies antippen zum Schießen, gedrückt halten für Dauerfeuer. Ziele auf den Kopf. Unten wechselst du die Waffe, ein zweiter Tipp darauf lädt nach. Schnelle Abschüsse hintereinander geben mehr Schaden."], ["Sterne", "Drei Sterne gibt es, wenn Tür, Zaun und Mauer fast heil bleiben. Nach jeder Nacht wählst du eine von drei Karten."], ["Gewinnen", "Bis Tag 60 überleben, das Heilmittel entwickeln oder mit Funkraum Stufe 5 fünf Notrufe senden."]]: L.append(h3(x[0])); L.append(lab(x[1], 18))
 	return ["Hilfe", L]
 func sh_menu() -> Array:
-	var M = G.META; var L := [grid(2, [btn("mute", "Ton aus" if M.mute else "Ton an", {"c": "" if M.mute else "on"}), btn("music", "Musik aus" if M.get("nomusic") else "Musik an", {"c": "" if M.get("nomusic") else "on"}), btn("vib", "Vibration an" if M.vib else "Vibration aus", {"c": "on" if M.vib else ""}), btn("quit", "Hauptmenü", {"s": "Spiel wird gespeichert"})]), h3("Tagebuch")]
+	var M = G.META; var L := [grid(2, [btn("mute", "Ton aus" if M.mute else "Ton an", {"c": "" if M.mute else "on"}), btn("music", "Musik aus" if M.get("nomusic") else "Musik an", {"c": "" if M.get("nomusic") else "on"}), btn("vib", "Vibration an" if M.vib else "Vibration aus", {"c": "on" if M.vib else ""}), btn("lowfx", "Grafik sparsam" if M.get("lowfx") else "Grafik schön", {"s": "Sparsam läuft auf alten Handys flüssiger", "c": "" if M.get("lowfx") else "on"}), btn("quit", "Hauptmenü", {"s": "Spiel wird gespeichert"})]), h3("Tagebuch")]
 	for l in G.S.log.slice(0, 25): L.append(lab("Tag %d, %d Uhr: %s" % [l.d, l.h, l.t], 17, Color("#ffb08a") if l.b else CR))
 	return ["Einstellungen", L]
 
@@ -426,6 +426,7 @@ func act(a: String) -> void:
 		"trade": var r = S.rivals[int(v)]; if G.pay({"mat": 25}): G.add("food", 15); r.rel = clampi(r.rel + 5, -100, 100); r.day = S.day
 		"gift": var r = S.rivals[int(v)]; if G.pay({"food": 10}): r.rel = clampi(r.rel + 12, -100, 100); r.gd = S.day
 		"mute": G.META.mute = not G.META.mute; G.save_meta()
+		"lowfx": G.META["lowfx"] = not G.META.get("lowfx", false); G.META["fxset"] = true; G.save_meta()
 		"music": G.META["nomusic"] = not G.META.get("nomusic", false); G.save_meta()
 		"vib": G.META.vib = not G.META.vib; G.save_meta()
 		"quit": G.save(); show_title()

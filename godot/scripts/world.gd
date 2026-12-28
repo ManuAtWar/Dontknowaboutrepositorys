@@ -3,12 +3,13 @@ extends Node2D
 var zoom := 0.6; var cam := Vector2(324, 60); var target = null; var shake := 0.0; var dirty := true
 var mode := {}  # {t:Raum} {sup:1} {assign:id} {bomb:1} {mark:1}
 var parts := []; var pops := []; var touches := {}; var pin = null; var drag_p = null; var vel := 0.0
-var L_sky; var L_under; var L_dyn; var L_glow; var L_top; var last_rows := Vector2i(-9, -9); var stars := []; var drops := []; var thoughts := {}; var tht := 4.0
+var post; var L_sky; var L_under; var L_dyn; var L_glow; var L_top; var last_rows := Vector2i(-9, -9); var stars := []; var drops := []; var thoughts := {}; var tht := 4.0
 var view := Vector2(390, 844)
 func _ready() -> void:
 	G.world = self
 	L_sky = Layer.new(d_sky); L_under = Layer.new(d_under); L_dyn = Layer.new(d_dyn); L_glow = Layer.new(d_glow, true); L_top = Layer.new(d_top)
-	for l in [L_sky, L_under, L_dyn, L_glow, L_top]: add_child(l)
+	post = Post.new(); post.put("vig", 0.42); post.put("bloom", 0.5); post.put("low", Vector3(0.97, 0.98, 1.04)); post.put("high", Vector3(1.03, 1.0, 0.95))
+	for l in [L_sky, L_under, L_dyn, L_glow, post, L_top]: add_child(l)
 	var r := RandomNumberGenerator.new(); r.seed = 5
 	for i in 70: stars.append(Vector3(r.randf_range(-80, 730), -r.randf_range(90, 560), r.randf_range(0.8, 2.2)))
 	for i in 80: drops.append(Vector3(r.randf_range(-60, 710), r.randf_range(0, 460), r.randf()))
@@ -37,7 +38,7 @@ func tick(dt: float) -> void:
 	if touches.is_empty() and absf(vel) > 4: cam.y -= vel * dt / zoom; vel *= pow(0.02, dt)
 	if not G.demo: clamp_cam()
 	hold(); shake = maxf(0, shake - dt * 30)
-	position = view / 2 - cam * zoom + Vector2(randf_range(-shake, shake), randf_range(-shake, shake)) * 0.6; scale = Vector2(zoom, zoom)
+	position = view / 2 - cam * zoom + Vector2(randf_range(-shake, shake), randf_range(-shake, shake)) * 0.6; scale = Vector2(zoom, zoom); post.cover(self, view)
 	var i := parts.size() - 1
 	while i >= 0:
 		var f = parts[i]; f.l -= dt; f.v.y += 300 * dt; f.p += f.v * dt
@@ -132,7 +133,7 @@ func surface(ci: CanvasItem, am: Color, A: bool, l: float) -> void:
 	for i in 70: var x := i * 11.7 - 70; ci.draw_colored_polygon(PackedVector2Array([Vector2(x, -1), Vector2(x + 2 + sin(G.clock * 1.5 + i) * 1.4, -8 - (i * 7) % 5), Vector2(x + 4, -1)]), (Color("#6b6538") if A else Color("#86a64e")) * am)
 	if S.weather == "Schnee" or G.season() == "Winter": ci.draw_rect(Rect2(-100, -4, 850, 6), Color("#e6ebe4") * am); ci.draw_colored_polygon(PackedVector2Array([Vector2(196, -122), Vector2(250, -200), Vector2(398, -200), Vector2(452, -122), Vector2(440, -124), Vector2(394, -190), Vector2(254, -190), Vector2(208, -124)]), Color("#e6ebe4") * am)
 	if G.demo:
-		for i in 6: var zs := -1 if i % 2 else 1; D.zombie(ci, ["walk", "run", "tank", "walk", "spit", "scream"][i], Transform2D(0, Vector2(-zs, 1), 0, Vector2(324 + zs * (290 - fposmod(G.clock * (7 + i) + i * 31, 150)), 0)), G.clock * 3 + i, 0, am.lightened(0.15))
+		for i in 6: var zs := -1 if i % 2 else 1; D.zombie(ci, ["walk", "run", "tank", "walk", "spit", "scream"][i], Transform2D(0, Vector2(-zs, 1), 0, Vector2(324 + zs * (290 - fposmod(G.clock * (7 + i) + i * 31, 150)), 0)), G.clock * 3 + i, 0, am.lightened(0.35), true, true, {"v": i, "sd": i * 0.3 - 0.8})
 	if not A or dh <= 0: ci.draw_rect(Rect2(290, -3, 68, 10), Color("#1c110b"))
 	if S.weather == "Regen" or S.weather == "Sturm":
 		for d in drops: var y := -fposmod(d.y - G.clock * 560 * (1 + d.z * 0.3), 460); ci.draw_line(Vector2(d.x, y), Vector2(d.x - (9 if S.weather == "Sturm" else 3), y + 14), Color(0.8, 0.88, 0.9, 0.35), 1)

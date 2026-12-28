@@ -12,7 +12,7 @@ Zombie-Survival-Aufbauspiel fürs Handy. `index.html` im Browser öffnen, fertig
 
 ## Godot-Fassung (`godot/`)
 
-Neubau in Godot 4.5 mit Nahkampf-Ansicht, vier Waffen, frühen Nächten, Karten, Relikten und Musik. `godot/project.godot` im Editor öffnen und starten.
+Neubau in Godot 4.5 mit Nahkampf-Ansicht, fünf Waffen, Axt, Wut, Licht und Wetter, frühen Nächten, Karten, Relikten und Musik. `godot/project.godot` im Editor öffnen und starten.
 
 - `scripts/data.gd`, `data.json`: Werte, Waffen, Karten, Relikte
 - `scripts/game.gd`: Spielregeln und Speichern
@@ -21,3 +21,6 @@ Neubau in Godot 4.5 mit Nahkampf-Ansicht, vier Waffen, frühen Nächten, Karten,
 - `godot --headless --path godot res://tests/bot.tscn -- --runs=1 --skill=0.5`: spielt automatisch ganze Durchläufe
 - `godot --headless --path godot res://tests/save.tscn`: prüft das Speichern
 - `res://tests/shots.tscn -- --out=ORDNER` mit `--fixed-fps 60`: spielt Tutorial und Kampf durch und macht Bilder
+- `godot --headless --path godot res://tests/mech.tscn`: prüft die Kampfregeln einzeln
+- `res://tests/fight.tscn -- --out=ORDNER --mode=night --day=20 --only=boss,walk` mit `--fixed-fps 60`: spielt einen Kampf und macht Bilder
+- `node tools/bake2.js` und danach `python3 tools/shade.py`: zeichnet Zombies, Waffen und Kulissen neu und rechnet Normal-Maps (`scripts/post.gd` ist der Bildeffekt)

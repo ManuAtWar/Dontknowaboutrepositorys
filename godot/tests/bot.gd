@@ -39,8 +39,10 @@ func fight() -> void:
 	if D.WEAPONS[want].ammo > 0 and G.S.res.ammo < 4: want = "pistol"
 	if b.gun != want: b.use(want)
 	if G.S.stock.grenades > 0 and A.size() > 5 and randf() < 0.1: b.gren_mode = true; b.use("gren"); G.S.stock.grenades -= 1; b.boom(Vector2(z.x, b.lane_y(z.l)), 88, 75); return
+	if b.rage >= 100: b.use("rage")
+	if z.x < 165 and b.axe_cd <= 0 and randf() < skill: b.use("axe")
 	if G.S.surf.door.hp < 300 and b.lock_cd <= 0 and G.S.bat >= 10: b.use("lock")
-	var k: float = b.zk(z); var e := (1 - skill) * 45; b.fire(Vector2(z.x + randfn(0, e), b.lane_y(z.l) - (40 if randf() < skill * 0.7 else 24) * k + randfn(0, e))); bt = D.WEAPONS[b.gun].rate + (1 - skill) * 0.3
+	var k: float = b.zk(z); var e := (1 - skill) * 45; b.fire(Vector2(z.x + randfn(0, e), b.lane_y(z.l) - (40 if randf() < skill * 0.7 else 24) * k * (0.35 if z.s.crawl else 1.0) + randfn(0, e))); bt = D.WEAPONS[b.gun].rate + (1 - skill) * 0.3
 func act(a: String, sh := "", ar = null) -> void:
 	if sh != "": G.ui.sheet = sh; G.ui.sarg = ar
 	G.ui.act(a)
