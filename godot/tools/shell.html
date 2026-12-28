@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Bunker Zero</title>
+<meta name="claude:search" content="Zombie-Survival-Spiel fürs Handy im Hochformat: unter dem Haus graben, Bunkerräume bauen, Bewohner versorgen und nachts Zombies abwehren. 2D-Seitenansicht in Erdtönen, erstellt mit Godot, auf Deutsch.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+html,body{margin:0;height:100%;background:#170e0a;overflow:hidden;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+canvas{display:block;outline:0}
+#l{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#f3e9d3;font:600 18px/1.4 system-ui,sans-serif;text-align:center;padding:24px;background:radial-gradient(circle at 50% 70%,#6b2412,#170e0a 65%)}
+#l b{font-size:44px;line-height:1.05}#p{width:min(260px,70vw);height:10px;border-radius:5px;background:#3a2115;overflow:hidden}#p i{display:block;height:100%;width:0;background:#efb45a}
+</style></head><body><canvas id="canvas" tabindex="0"></canvas><div id="l"><b>Bunker Zero</b><span id="t">Wird geladen</span><div id="p"><i></i></div></div>
+<script>
+{// Die Engine liegt gepackt als engine.bin bereit und wird beim Laden entpackt.
+const f=window.fetch.bind(window);
+window.fetch=async(u,o)=>{if(!String(u.url||u).includes('.wasm'))return f(u,o);
+const r=await f('engine.bin');if(!r.ok)return r;const n=new Uint8Array(await r.arrayBuffer());
+const s=n[0]===31&&n[1]===139?new Blob([n]).stream().pipeThrough(new DecompressionStream('gzip')):new Blob([n]).stream();
+return new Response(s,{status:200,headers:{'Content-Type':'application/wasm'}})}}
+</script><script src="$GODOT_URL"></script><script>
+{const l=document.getElementById('l'),t=document.getElementById('t'),b=document.querySelector('#p i'),e=new Engine($GODOT_CONFIG);
+const bad=m=>{t.textContent='Das Spiel konnte nicht starten: '+m;document.getElementById('p').hidden=true};
+if(!Engine.isWebGLAvailable(2))bad('Dieser Browser unterstützt kein WebGL 2.');
+else e.startGame({onProgress:(c,n)=>{if(n>0)b.style.width=Math.min(100,c/n*100)+'%'}}).then(()=>l.remove(),x=>bad(x.message||x))}
+</script></body></html>
