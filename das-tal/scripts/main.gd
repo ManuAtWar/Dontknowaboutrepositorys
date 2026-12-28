@@ -105,6 +105,12 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and playing and not bot:
 		_pause()
 
+## Laufende Klaenge vor dem Beenden stoppen; der Tonmischer braucht einen Moment, um sie freizugeben
+func _exit_tree() -> void:
+	for p: AudioStreamPlayer in snd.values():
+		p.stop()
+	OS.delay_msec(100)
+
 # ---------------------------------------------------------------- Aufbau
 func _make_things() -> void:
 	var rng := RandomNumberGenerator.new()

@@ -95,6 +95,9 @@ func setup(w: World, at: Vector3, start_fuel: float) -> void:
 	add_child(snd)
 	snd.play()
 
+func _exit_tree() -> void:
+	snd.stop()
+
 func burning() -> bool:
 	return fuel > 0
 
