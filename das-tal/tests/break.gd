@@ -23,7 +23,7 @@ func beat(o: Dictionary, n: int, done: Callable, walk := false) -> int:
 			for k in 12: g.tick(0.05)
 			g.move_in = Vector2.ZERO
 		g.do("hauen")
-		for k in 16:
+		for k in 21:
 			var t := Time.get_ticks_usec()
 			g.tick(0.05)
 			worst = maxf(worst, (Time.get_ticks_usec() - t) / 1000.0)
@@ -51,7 +51,9 @@ func _ready() -> void:
 	var tree := find("holz", 0.8)
 	var top := func() -> bool: return b.pieces.any(func(p: Variant) -> bool: return p.obj.id == tree.id and p.own.size() > 300)
 	var n: int = await beat(tree, 40, top)
-	ok("Baum faellt nach %d Schlaegen" % n, n > 1)
+	ok("Baum faellt nach %d Schlaegen" % n, n > 3 and n < 14)
+	ok("Er neigt sich erst, bevor er kippt", not b.pieces.is_empty() and not b.pieces[0].lean.is_empty() and b.pieces[0].node.freeze)
+	g.pos += Vector3(6, 0, 0)
 	var y0: float = b.pieces[0].node.global_position.y if b.pieces else 0.0
 	for i in 420: await get_tree().physics_frame
 	var y1 := -99.0
@@ -63,15 +65,16 @@ func _ready() -> void:
 	ok("Nichts faellt durch den Boden (%.2f)" % low, low > -1.0)
 	ok("Holz zum Aufheben liegt da", g.things.any(func(t: Dictionary) -> bool: return t.has("neu") and t.art == "ast"))
 	# Liegender Stamm haelt auf
-	var log_: Variant = null
-	for p in b.pieces:
-		if p.own.size() >= 40 and (log_ == null or p.own.size() > log_.own.size()): log_ = p
 	var into := 0
 	var held := 0
-	for i in range(0, log_.own.size(), 7):
-		var q: Vector3 = log_.node.global_transform * log_.local * log_.form.at(log_.own[i])
-		var up: float = q.y - g.world.height(q.x, q.z)
-		if up > 0.4 and up < 0.5:
+	var log_: Variant = null
+	for p in b.pieces:
+		if p.own.size() < 40: continue
+		if log_ == null or p.own.size() > log_.own.size(): log_ = p
+		for i: int in p.own:
+			var q: Vector3 = p.node.global_transform * p.local * p.form.at(i)
+			var up: float = q.y - g.world.height(q.x, q.z)
+			if not [0.45, 0.95, 1.45].any(func(y: float) -> bool: return absf(up - y) < 0.04): continue
 			into += 1
 			held += int(b.push(g.world.ground(q + Vector3(0.2, 0, 0)), 0.28).distance_to(g.world.ground(q + Vector3(0.2, 0, 0))) > 0.04)
 	ok("Liegender Stamm haelt auf (%d von %d Stellen)" % [held, into], into > 0 and held > into * 0.8)
@@ -114,6 +117,26 @@ func _ready() -> void:
 	ok("Neues Leben bringt die Tiere zurueck", g.herd[0].mode != "tot")
 	ok("Neues Leben heilt alles", tree.part == null and b.pieces.is_empty() and not g.things.any(func(t: Dictionary) -> bool: return t.has("neu")))
 	ok("Laden stellt den Stumpf wieder her", g.load_game() and tree.part != null and absi(tree.part.own.size() - had) < 5)
+	# Halbe Kerbe ueberlebt Speichern, alte Spielstaende (Kugeln mit 4 Zahlen) laden weiter
+	g.new_game()
+	var oak: Dictionary = b.objects[33]
+	var from: Vector3 = g.world.ground(oak.xf.origin + Vector3(0, 0, 0.75 + oak.block)) + Vector3(0, 1.05, 0)
+	for k in 3: b.strike(b.aim(from, Vector3(0, -0.16, -0.98)), 0.26)
+	var was := str(b._notches(oak))
+	var data: Variant = JSON.parse_string(JSON.stringify(b.dump(), "", true, true))
+	b.reset(); b.restore(data)
+	ok("Halbe Kerbe bleibt nach dem Laden", was != "[]" and was == str(b._notches(oak)) and b.pieces.is_empty())
+	for k in 12:
+		if b.pieces.is_empty(): b.strike(b.aim(from, Vector3(0, -0.16, -0.98)), 0.26)
+	ok("Und der Baum faellt dann", not b.pieces.is_empty())
+	b.reset()
+	var mid: Vector3 = b._trunk(oak.form, 0.7)[0]
+	b.restore({"33": [[mid.x, 0.7, mid.z + 0.1, 0.25], [mid.x, 0.7, mid.z - 0.1, 0.25]]})
+	ok("Alter Spielstand: Stumpf steht", oak.part != null and oak.part.own.size() > 20 and oak.part.own.size() < oak.form.cells.size() * 0.5)
+	for k in 5:
+		var h: Dictionary = b.aim(from, Vector3(0, -0.4, -0.9))
+		if not h.is_empty(): b.strike(h, 0.26)
+	ok("Alter Stumpf laesst sich weiter hacken", oak.part != null)
 	print("Fehler: ", fails)
 	DirAccess.remove_absolute("user://tal.json")
 	get_tree().quit(fails)

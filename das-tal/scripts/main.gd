@@ -76,6 +76,7 @@ func _ready() -> void:
 	world.build(quality)
 	man = Human.new()
 	add_child(man)
+	man.ground_cb = world.height
 	man.step_cb = func() -> void: _play("schritt%d" % (randi() % 4), -13 if vel.length() < 3 else -8)
 	cam = Camera3D.new()
 	cam.far = 4500
@@ -98,6 +99,7 @@ func _ready() -> void:
 	world.breaks.drop_cb = _drop
 	world.breaks.noise_cb = _play
 	world.breaks.hurt_cb = _struck
+	world.breaks.crack_cb = _crack
 	world.breaks.bodies.append(man)
 	world.breaks.bodies.append(leo)
 	world.breaks.bodies.append_array(herd)
@@ -197,7 +199,7 @@ func _make_audio() -> void:
 		add_child(p)
 		p.play()
 		snd[n] = p
-	for n: String in ["schritt0", "schritt1", "schritt2", "schritt3", "nehmen", "stein", "reiben", "trinken", "knurren"]:
+	for n: String in ["schritt0", "schritt1", "schritt2", "schritt3", "nehmen", "stein", "reiben", "trinken", "knurren", "holz0", "holz1", "holz2", "knarren", "bruch", "aufprall", "laub"]:
 		var p := AudioStreamPlayer.new()
 		p.stream = load("res://assets/audio/%s.wav" % n)
 		add_child(p)
@@ -440,7 +442,10 @@ func do(a: String) -> void:
 			_blow = world.breaks.aim(pos + Vector3(0, 1.05, 0), d)
 			target = {}
 			yaw = atan2(d.x, d.z)
-			_begin("hauen", 0.55 if s.keil else 0.7)
+			_begin("hauen", 0.82 if s.keil else 0.95)
+			man.swing_u = 0.0
+			man.swing_at = world.breaks.mark(_blow)
+			man.stuck = s.keil and _blow.get("kind", "") == "holz"
 		"schlagen":
 			if s.keil:
 				hud.info("Dein Faustkeil ist noch scharf.")
@@ -654,6 +659,7 @@ func _move(dt: float) -> void:
 	man.position = pos
 	man.rotation.y = yaw
 	man.speed = vel.length()
+	man.gaze = _gaze()
 	world.mood.run = man.speed
 	man.hand_axe.visible = s.keil and busy != "reiben"
 	man.tired = clampf(1.0 - minf(s.kraft, minf(s.wasser, s.nahrung)) / 0.45, 0, 1)
@@ -663,6 +669,25 @@ func _move(dt: float) -> void:
 		man.pose = ""
 	if sleeping:
 		man.pose = "liegen" if world.night > 0.1 or s.kraft < 0.5 else "sitzen"
+
+## Was den Blick auf sich zieht: Gefahr zuerst, dann Tiere, dann Dinge in Reichweite
+func _gaze() -> Vector3:
+	if leo.visible and leo.position.distance_to(pos) < 32:
+		return leo.position + Vector3(0, 0.6, 0)
+	for p in world.breaks.pieces:
+		if not p.lean.is_empty():
+			return p.node.position
+	var best := Vector3.INF
+	var bd := 20.0
+	for b in herd:
+		if b.position.distance_to(pos) < bd:
+			bd = b.position.distance_to(pos)
+			best = b.position + Vector3(0, 0.7, 0)
+	if best == Vector3.INF and vel.length() < 2.5:
+		var t := _find()
+		if t.has("pos"):
+			best = t.pos
+	return best
 
 func _act(dt: float) -> void:
 	hud.progress = -1
@@ -679,11 +704,22 @@ func _act(dt: float) -> void:
 			_play("reiben", -9)
 		hud.progress = busy_t / busy_len
 	elif busy == "hauen":
-		if old < busy_len * 0.5 and busy_t >= busy_len * 0.5:
+		man.swing_u = busy_t / busy_len
+		if not _blow.is_empty() and busy_t < busy_len * 0.5: # Schritt heran, damit die Hand das Ziel erreicht
+			var far := Vector3(_blow.pos.x - pos.x, 0, _blow.pos.z - pos.z)
+			if far.length() > 0.62:
+				pos = world.ground(world.push_out(pos + far.normalized() * minf(far.length() - 0.62, dt * 1.8), 0.28))
+				man.position = pos
+		if old < busy_len * 0.54 and busy_t >= busy_len * 0.54:
 			s.kraft = maxf(0, s.kraft - 0.003)
 			if not _blow.is_empty():
 				world.breaks.strike(_blow, 0.26 if s.keil else 0.15)
-				_play("stein", -2, {"holz": 0.62, "stein": 1.0, "busch": 1.5}[_blow.kind])
+				match _blow.kind:
+					"holz":
+						_play("holz%d" % (randi() % 3), 0 if s.keil else -5, 1.0 if s.keil else 0.85)
+						_play("laub", -20)
+					"busch": _play("laub", -3)
+					_: _play("stein", -2)
 	elif busy == "schlagen":
 		if int(old / 0.78) != int(busy_t / 0.78):
 			_play("stein", -3)
@@ -722,6 +758,13 @@ func _body(dt: float) -> void:
 		var why := "Der Leopard war schneller." if fear > 0.5 else ("Die Kälte hat dich geholt." if s.waerme <= 0 else ("Der Durst hat dich geholt." if s.wasser <= 0 else ("Der Hunger hat dich geholt." if s.nahrung <= 0 else "Die Wunden waren zu tief.")))
 		_die(why)
 
+## Der Baum gibt nach: Er faellt zur Kerbe hin, also zum Schlagenden
+func _crack(_at: Vector3, _dir: Vector3) -> void:
+	_play("knarren", 2)
+	if not _hint.has("faellt"):
+		_hint.faellt = true
+		hud.say(["Es knarrt. Er fällt zur Kerbe hin. Geh zur Seite!"])
+
 ## Ein fallendes Stueck hat jemanden erwischt
 func _struck(who: Node3D, dmg: float) -> void:
 	if not playing:
@@ -732,6 +775,7 @@ func _struck(who: Node3D, dmg: float) -> void:
 			_play("knurren", 0, 1.3)
 		return
 	s.leben -= dmg
+	man.stagger(pos + Vector3(sin(yaw), 0, cos(yaw)))
 	busy = ""
 	_wake("")
 	world.breaks.shake = maxf(world.breaks.shake, 1.0)
@@ -794,6 +838,7 @@ func _leopard(dt: float) -> void:
 				s.leben -= 0.26 if s.keil else 0.42
 				busy = ""
 				vel = (pos - leo.position).normalized() * 5
+				man.stagger(leo.position)
 				_play("knurren", 2, 1.25)
 				hud.say(["Du schlägst mit dem Stein zu. Er weicht zurück." if s.keil else "Krallen. Dann ist er wieder im Dunkel."])
 				leo.mode = "flucht"

@@ -27,4 +27,6 @@ Ernstes 3D-Survival-Spiel in Godot 4.4 (GDScript). Eine Blutlinie, ein Tal. Bish
 
 **Testen:** `godot --headless res://tests/play.tscn` spielt das Kapitel durch und prüft die Regeln. `tests/break.tscn` prüft die Zerstörung.
 
+Figur: Körper, Haut, Augen und Skelett aus MakeHuman/MPFB (CC0). Fellkleid, Haare und Bart baut `tools/figur_bauen.py` in Blender.
+
 Schriften: Cormorant Garamond und Alegreya Sans (SIL Open Font License, siehe `assets/fonts`).

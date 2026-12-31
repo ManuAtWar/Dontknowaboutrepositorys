@@ -18,6 +18,7 @@ class Form:
 	var cells := PackedInt32Array()
 	var shell := PackedInt32Array()   ## Paare: leere Randzelle, zugehoerige feste Zelle
 	var blobs := []                   ## [Mitte, Radien]
+	var trunk := []                   ## Stammschlaeuche fuer die Kerbe
 	var blob_cell := PackedInt32Array()
 	var blob_mesh: Array[Mesh] = []
 	var leaf: Material
@@ -44,8 +45,12 @@ class Part:
 	var speed := 0.0
 	var cracks := 0
 	var reach := 0.0          ## groesster Abstand eines Wuerfels von node
+	var side := 0.0           ## -1 Stumpf, +1 abgebrochener Teil, 0 steht noch
+	var smooth := PackedByteArray() ## Wuerfel hinter der glatten Bruchstelle
+	var lean := {}            ## kippt gerade ueber den Rest am Stamm
 
 var drop_cb := Callable()    ## (Art, Ort): etwas Brauchbares faellt ab
+var crack_cb := Callable()   ## (Ort, Richtung): Ein Baum beginnt zu kippen
 var hurt_cb := Callable()    ## (Mensch oder Tier, Schaden 0..1)
 var bodies: Array[Node3D] = [] ## wen Bruchstuecke treffen koennen
 var _safe := {}              ## Getroffene sind kurz unverwundbar
@@ -61,6 +66,7 @@ var _cube_mm: MultiMesh
 var _player: AnimatableBody3D
 var _yield := {"holz": 0.0, "stein": 0.0}
 var _todo: Array[Callable] = []
+var _tremble := []           ## [Part, Zeit, Achse]
 var _awake: Array[Part] = []   ## angeschlagene Felsen
 
 func setup(w: World) -> void:
@@ -146,6 +152,8 @@ func add_plant(mesh: ArrayMesh, kind: String, cell: float, tubes: Array, blobs: 
 	f.cell = cell
 	f.blobs = blobs
 	f.leaf = mesh.surface_get_material(1)
+	if kind == "holz":
+		f.trunk = tubes.slice(0, 2)
 	var wood := ArrayMesh.new()
 	wood.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mesh.surface_get_arrays(0))
 	f.mesh = wood
@@ -281,14 +289,6 @@ func aim(from: Vector3, dir: Vector3, reach := 2.1) -> Dictionary:
 				var has: PackedByteArray = c[0].has if c[0] else f.base
 				var bl: Array = c[0].blobs if c[0] else range(f.blobs.size())
 				if _solid(f, has, bl, c[1] * p):
-					if c[0] and f.kind == "holz" and c[0].node is StaticBody3D and not c[2].hits.is_empty():
-						# In der begonnenen Kerbe weiterschlagen, solange man ungefaehr dorthin schaut
-						var h0: Array = c[2].hits[0]
-						var ny: float = (c[2].xf * Vector3(h0[0], h0[1], h0[2])).y - c[2].xf.origin.y
-						if absf(p.y - c[2].xf.origin.y - ny) < 0.6:
-							var notch := _rest([c], from, dir, reach, ny - 0.16, ny + 0.16)
-							if not notch.is_empty():
-								return notch
 					return {"part": c[0], "obj": c[2], "pos": p, "dir": d, "kind": f.kind}
 			s += 0.045
 	return {}
@@ -376,10 +376,322 @@ func strike(hit: Dictionary, power: float) -> void:
 	var part: Part = hit.part
 	if not part:
 		part = _wake(hit.obj)
+	if hit.kind == "holz" and part.side == 0.0 and part.node is StaticBody3D and _chop(part, hit, power):
+		return
 	var r := power * ({"holz": 0.78, "stein": 1.3, "busch": 1.6}[hit.kind] as float)
 	r = maxf(r, part.form.cell * part.local.basis.get_scale().x * 1.3) # grosse Felsen haben grosse Wuerfel
 	_carve(part, hit.pos + (hit.dir as Vector3) * r * 0.35, r, hit.dir)
 	shake = maxf(shake, 0.35)
+
+# ---------------------------------------------------------------- Kerbe und Faellen
+## Mitte und Radius des Stamms in Hoehe y (Meshraum)
+func _trunk(f: Form, y: float) -> Array:
+	var t: Array = f.trunk[0] if y < 0.475 else f.trunk[1]
+	var u := clampf((y - t[0].y) / (t[1].y - t[0].y), 0.0, 1.0)
+	return [(t[0] as Vector3).lerp(t[1], u), lerpf(t[2], t[3], u)]
+
+## Kerbe im Spielstand: [Hoehe, Winkel, Tiefe]; [1] am Ende heisst gefaellt
+func _notches(o: Dictionary) -> Array:
+	return o.hits.filter(func(h: Array) -> bool: return h.size() == 3)
+
+func _apex(f: Form, n: Array) -> Array:
+	var c := _trunk(f, n[0])
+	var out := Vector3(cos(n[1]), 0, sin(n[1]))
+	var a: Vector3 = c[0] + out * (float(c[1]) - float(n[2]))
+	a.y = n[0]
+	return [a, out]
+
+## Wohin die Klinge zielt: in die offene Kerbe, sonst auf die Rinde
+func mark(hit: Dictionary) -> Vector3:
+	if hit.is_empty():
+		return Vector3.ZERO
+	if hit.kind != "holz" or not hit.part or hit.part.side != 0.0:
+		return hit.pos
+	var xf: Transform3D = hit.part.node.transform * hit.part.local
+	for n: Array in _notches(hit.obj):
+		var a := _apex(hit.obj.form, n)
+		var p: Vector3 = xf * (a[0] + a[1] * 0.05)
+		if Vector2(p.x - hit.pos.x, p.z - hit.pos.z).length() < 0.35:
+			return p
+	return hit.pos
+
+func _chop(part: Part, hit: Dictionary, power: float) -> bool:
+	var f := part.form
+	var xf := part.node.transform * part.local
+	var q: Vector3 = xf.affine_inverse() * (hit.pos as Vector3)
+	var c := _trunk(f, q.y)
+	if q.y > f.trunk[1][1].y - 0.1 or Vector2(q.x - c[0].x, q.z - c[0].z).length() > float(c[1]) + f.cell * 1.5:
+		return false # Ast getroffen, nicht den Stamm
+	var sc := part.local.basis.get_scale().x
+	var out: Vector3 = part.local.basis.inverse() * -(hit.dir as Vector3)
+	var ang := atan2(out.z, out.x)
+	var all := _notches(part.obj)
+	var n := []
+	for k: Array in all:
+		if absf(angle_difference(k[1], ang)) < 1.05:
+			n = k
+	if n.is_empty() and all.size() == 3:
+		n = all[0]
+	if n.is_empty():
+		var y: float = all[0][0] if all else clampf(q.y, 0.5 / sc, minf(1.1 / sc, f.trunk[1][1].y - 0.45))
+		n = [y, ang, 0.0]
+		part.obj.hits.append(n)
+		all.append(n)
+	n[2] += power * randf_range(0.21, 0.29) / sc * (1.5 if n[2] == 0.0 else 1.0)
+	var a := _apex(f, n)
+	var at: Vector3 = xf * (a[0] + a[1] * float(n[2]) * 0.7)
+	var away: Vector3 = (part.local.basis * (a[1] as Vector3)).normalized()
+	_chips(at, away, f.inner, 9 if power > 0.2 else 5)
+	_puff(at, 4, 0.30, 0.8, Color(f.inner.r, f.inner.g, f.inner.b, 0.25), preload("res://assets/textures/weich.png"), -0.1, 0.06)
+	_gain(f, power * 0.045, at + away * 0.5)
+	shake = maxf(shake, 0.30)
+	_tremble.append([part, 0.0, Vector3.UP.cross(-away).normalized()])
+	if part.blobs and randf() < 0.75: # Laub rieselt
+		var b: int = part.blobs.pick_random()
+		_puff(xf * (f.blobs[b][0] as Vector3), 5, 0.13, 3.4, Color(0.42, 0.46, 0.17), preload("res://assets/textures/laub.png"), -1.2, 0.7)
+	var sum := 0.0
+	for k: Array in all:
+		sum += k[2]
+	if sum > float(_trunk(f, n[0])[1]) * 1.42:
+		part.obj.hits.append([1])
+		_fell(part, false)
+	else:
+		_build(part)
+	return true
+
+## Trennt den Stamm an der Kerbe; der obere Teil neigt sich zur tiefsten Kerbe und kippt
+func _fell(part: Part, quiet: bool) -> void:
+	var f := part.form
+	var deep: Array = _notches(part.obj).reduce(func(a: Array, b: Array) -> Array: return a if a[2] >= b[2] else b)
+	var y0: float = deep[0]
+	var left := part.has.duplicate()
+	var seeds := PackedInt32Array()
+	var foot := _foot(part.obj)
+	for i in part.own:
+		var y := f.at(i).y
+		if y >= y0:
+			left[i] = 0
+		elif y < foot:
+			seeds.append(i)
+	var stump := _flood(f, left, seeds)
+	left = part.has.duplicate()
+	for i in stump:
+		left[i] = 0
+	var groups: Array[PackedInt32Array] = []
+	for i in part.own:
+		if left[i]:
+			groups.append(_flood(f, left, PackedInt32Array([i])))
+	var xf := part.node.transform * part.local
+	var a := _apex(f, deep)
+	var away: Vector3 = (part.local.basis * (a[1] as Vector3)).normalized()
+	if not quiet:
+		for g in groups:
+			if g.size() < SMALL:
+				_burst(f, xf, g, Vector3.UP * 0.5, 9, xf.basis.get_scale().x)
+				continue
+			var p := _spawn(part, g, xf, Vector3.ZERO, Vector3.ZERO, away, true)
+			p.side = 1.0
+			p.smooth = _beyond(f, y0, 1.0)
+			_build(p)
+			var rb: RigidBody3D = p.node
+			rb.add_collision_exception_with(part.node)
+			rb.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+			rb.freeze = true
+			p.lean = {"t": 0.0, "pivot": xf * (a[0] as Vector3), "axis": Vector3.UP.cross(away).normalized(), "from": rb.transform, "pins": []}
+		if crack_cb.is_valid():
+			crack_cb.call(xf * (a[0] as Vector3), away)
+	part.side = -1.0
+	part.smooth = _beyond(f, y0, -1.0)
+	part.own = stump
+	part.has.fill(0)
+	for i in stump:
+		part.has[i] = 1
+	part.blobs.clear()
+	part.node.rotation = Vector3.ZERO
+	_build(part)
+
+func _beyond(f: Form, y0: float, side: float) -> PackedByteArray:
+	var out := PackedByteArray()
+	out.resize(f.base.size())
+	for i in f.cells:
+		var d := (f.at(i).y - y0) * side
+		if d <= 0.0 and d > -f.cell * 2.5:
+			out[i] = 1
+	return out
+
+const LEAN := 2.0           ## so lange knarrt der Baum, bevor er faellt
+func _lean(dt: float) -> void:
+	for p in pieces:
+		if p.lean.is_empty():
+			continue
+		var l := p.lean
+		var rb: RigidBody3D = p.node
+		l.t += dt
+		if l.t < LEAN:
+			var u: float = l.t / LEAN
+			var ang := 0.13 * u * u * u + 0.004 * sin(l.t * 23.0) * u
+			var turn := Basis(l.axis as Vector3, ang)
+			var fr: Transform3D = l.from
+			rb.transform = Transform3D(turn * fr.basis, l.pivot + turn * (fr.origin - l.pivot))
+		elif l.pins.is_empty():
+			rb.freeze = false
+			rb.angular_velocity = (l.axis as Vector3) * 0.45
+			rb.linear_velocity = rb.angular_velocity.cross(rb.position - l.pivot)
+			for s: float in [-0.12, 0.12]: # das letzte Holz wirkt wie ein Scharnier
+				var pin := PinJoint3D.new()
+				add_child(pin)
+				pin.position = l.pivot + (l.axis as Vector3) * s
+				pin.node_a = pin.get_path_to(p.obj.part.node)
+				pin.node_b = pin.get_path_to(rb)
+				l.pins.append(pin)
+			if noise_cb.is_valid():
+				noise_cb.call("bruch", 0.0, 1.0)
+		else:
+			var tilt := (rb.transform.basis * (l.from as Transform3D).basis.inverse()).y.y
+			if tilt < 0.45 or l.t > LEAN + 6.0:
+				_unpin(p)
+			elif tilt > 0.8: # auch schief gewachsene Baeume fallen zur Kerbe
+				var w := rb.angular_velocity.dot(l.axis)
+				rb.angular_velocity += (l.axis as Vector3) * maxf(0.0, 0.45 + (1.0 - tilt) * 2.5 - w)
+
+func _unpin(p: Part) -> void:
+	for j: Node in p.lean.get("pins", []):
+		j.queue_free()
+	p.lean = {}
+
+## Flache Spaene, die aus der Kerbe fliegen
+func _chips(at: Vector3, away: Vector3, col: Color, n: int) -> void:
+	for k in n:
+		if _cubes.size() >= MAX_CUBES:
+			_cubes.pop_front()
+		var c := col * randf_range(0.85, 1.25)
+		c.a = 1.0
+		_cubes.append({"p": at, "v": away * randf_range(0.8, 2.8) + Vector3(randf_range(-1, 1), randf_range(0.6, 2.4), randf_range(-1, 1)), "r": Vector3(randf(), randf(), randf()) * TAU, "w": Vector3(randf_range(-14, 14), randf_range(-14, 14), randf_range(-14, 14)), "s": randf_range(0.045, 0.10), "t": randf_range(9, 16), "c": c, "k": Vector3(1.0, 0.22, randf_range(0.4, 0.8))})
+
+## Schnittflaechen der Kerben und die faserige Bruchstelle
+func _notch_mesh(p: Part) -> ArrayMesh:
+	var f := p.form
+	var vs := PackedVector3Array()
+	var ns := PackedVector3Array()
+	var cs := PackedColorArray()
+	var all := _notches(p.obj)
+	var y0: float = all[0][0]
+	var tri := func(a: Vector3, b: Vector3, c: Vector3, want: Vector3, shade: float) -> void:
+		var n := (b - a).cross(c - a)
+		if n.length_squared() < 1e-12:
+			return
+		if n.dot(want) > 0:
+			var s := b
+			b = c
+			c = s
+		n = -(b - a).cross(c - a).normalized()
+		for q: Vector3 in [a, b, c]:
+			var t := _trunk(f, q.y)
+			var e := Vector2(q.x - t[0].x, q.z - t[0].z).length() / float(t[1])
+			var ring := 0.94 + 0.06 * sin(e * 34.0) # Jahresringe, dunkler Kern, Rinde am Rand
+			var col := f.inner * (lerpf(0.80, 1.22, smoothstep(0.15, 0.6, e)) * ring * shade)
+			if e > 0.93:
+				col = Color(0.27, 0.19, 0.13)
+			col.a = 1.0
+			vs.append(q)
+			ns.append(n)
+			cs.append(col)
+	var rough := func(q: Vector3, k: float) -> float:
+		return (sin(q.x * 57.0 + k) + sin(q.z * 71.0 - k * 2.0) + sin((q.x + q.z) * 113.0)) / 3.0
+	# Ein Blatt aus Streifen: base + side*u + dir*v, soweit es im Stamm liegt
+	var sheet := func(base: Vector3, side: Vector3, dir: Vector3, back: float, want: Vector3, amp: float, shade: float, skip: Callable) -> void:
+		var rows := []
+		for i in 25:
+			var u := (i / 24.0 - 0.5) * 0.92
+			# Ein- und Austritt am Stamm: Kreis schneiden, der Radius haengt leicht von der Hoehe ab
+			var ends := [0.0, 0.0]
+			var miss := false
+			for e in 2:
+				for pass_ in 3:
+					var t := _trunk(f, base.y + dir.y * float(ends[e]))
+					var rel := base + side * u - (t[0] as Vector3)
+					rel.y = 0.0
+					var h := rel.x * dir.x + rel.z * dir.z
+					var disc: float = h * h - rel.length_squared() + pow(float(t[1]) * 0.985, 2)
+					if disc < 0.0:
+						miss = true
+						break
+					ends[e] = -h + sqrt(disc) * (-1.0 if e == 0 else 1.0)
+			var v0 := maxf(ends[0], 0.0) if back == 0.0 else float(ends[0])
+			var v1 := float(ends[1]) if back == 0.0 else minf(ends[1], 0.0)
+			if miss or v0 >= v1:
+				rows.append([])
+				continue
+			var r := []
+			for k in 9:
+				var q := base + side * u + dir * lerpf(v0, v1, k / 8.0)
+				var edge := 1.0 if k > 0 and k < 8 else 0.25
+				r.append(q + Vector3.UP * rough.call(q, base.x * 9.0) * amp * edge)
+			rows.append(r)
+		for i in 24:
+			if rows[i].is_empty() or rows[i + 1].is_empty():
+				continue
+			for k in 8:
+				var a: Vector3 = rows[i][k]
+				var b: Vector3 = rows[i + 1][k]
+				var c: Vector3 = rows[i + 1][k + 1]
+				var d: Vector3 = rows[i][k + 1]
+				if skip.is_valid() and skip.call((a + c) * 0.5):
+					continue
+				tri.call(a, b, c, want, shade)
+				tri.call(a, c, d, want, shade)
+	var none := Callable()
+	for n: Array in all:
+		var a := _apex(f, n)
+		var out: Vector3 = a[1]
+		var side := Vector3(-out.z, 0, out.x)
+		if p.side <= 0.0:
+			sheet.call(a[0], side, out + Vector3.DOWN * 0.38, 0.0, Vector3.UP, 0.010, 1.0, none)
+		if p.side >= 0.0:
+			sheet.call(a[0], side, out + Vector3.UP * 0.80, 0.0, Vector3.DOWN, 0.012, 0.95, none)
+	if p.side != 0.0:
+		var deep: Array = all.reduce(func(a: Array, b: Array) -> Array: return a if a[2] >= b[2] else b)
+		var a := _apex(f, deep)
+		var out: Vector3 = a[1]
+		var side := Vector3(-out.z, 0, out.x)
+		var others := all.filter(func(n: Array) -> bool: return n != deep).map(func(n: Array) -> Array: return _apex(f, n))
+		var skip := func(q: Vector3) -> bool:
+			return others.any(func(o: Array) -> bool: return (q - o[0]).dot(o[1]) > 0.0)
+		sheet.call(a[0], side, out, -0.9, Vector3.UP * -p.side, 0.030, 1.08, skip)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = p.obj.id
+		for k in 16: # lange Fasern
+			var q: Vector3 = a[0] + side * rng.randf_range(-0.17, 0.17) - out * rng.randf_range(0.01, 0.14)
+			var t := _trunk(f, y0)
+			if Vector2(q.x - t[0].x, q.z - t[0].z).length() > float(t[1]) * 0.9 or skip.call(q):
+				continue
+			var tip := q + Vector3(rng.randf_range(-0.02, 0.02), -p.side * rng.randf_range(0.04, 0.17), rng.randf_range(-0.02, 0.02))
+			for w in 3:
+				var g0 := TAU * w / 3
+				var g1 := TAU * (w + 1) / 3
+				var e0 := Vector3(cos(g0), 0, sin(g0)) * 0.014
+				var e1 := Vector3(cos(g1), 0, sin(g1)) * 0.014
+				tri.call(q + e0, q + e1, tip, e0 + e1, 1.15)
+	if vs.is_empty():
+		return null
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = vs
+	arr[Mesh.ARRAY_NORMAL] = ns
+	arr[Mesh.ARRAY_COLOR] = cs
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m
+
+## Gehoert die Kerbe zu diesem Stueck?
+func _at_notch(p: Part, all: Array) -> bool:
+	if p.side == 0.0:
+		return not p.node is RigidBody3D
+	var y0: float = all[0][0]
+	for i in p.own:
+		if absf(p.form.at(i).y - y0) < p.form.cell * 1.6:
+			return true
+	return false
 
 ## Aus dem Schwarm ein eigenes, zerstoerbares Ding machen
 func _wake(o: Dictionary) -> Part:
@@ -428,7 +740,7 @@ func _carve(part: Part, at: Vector3, r: float, dir: Vector3, quiet := false) -> 
 			keep.append(i)
 	part.own = keep
 	for b: int in part.blobs.duplicate():
-		if not part.has[f.blob_cell[b]] or ((c - f.blobs[b][0]) / f.blobs[b][1]).length() < 0.95:
+		if not part.has[f.blob_cell[b]] or ((c - f.blobs[b][0]) / f.blobs[b][1]).length() < (1.15 if f.kind == "busch" else 0.95):
 			part.blobs.erase(b)
 			if not quiet:
 				_leaves(to_world * (f.blobs[b][0] as Vector3), f)
@@ -475,6 +787,7 @@ func _split(part: Part, dir: Vector3, quiet: bool) -> void:
 		lv = part.node.linear_velocity
 		av = part.node.angular_velocity
 		pieces.erase(part)
+		_unpin(part)
 		part.node.queue_free()
 	else:
 		part.own = fixed
@@ -521,13 +834,15 @@ func _flood(f: Form, left: PackedByteArray, seeds: PackedInt32Array) -> PackedIn
 	# PackedByteArray wird als Referenz uebergeben: left ist beim Aufrufer mit geaendert
 	return out
 
-func _spawn(from: Part, g: PackedInt32Array, xf: Transform3D, lv: Vector3, av: Vector3, dir: Vector3) -> void:
+func _spawn(from: Part, g: PackedInt32Array, xf: Transform3D, lv: Vector3, av: Vector3, dir: Vector3, gentle := false) -> Part:
 	var f := from.form
 	var p := Part.new()
 	p.form = f
 	p.obj = from.obj
 	p.own = g
 	p.cracks = from.cracks
+	p.side = from.side
+	p.smooth = from.smooth
 	p.has.resize(f.base.size())
 	var com := Vector3.ZERO
 	for i in g:
@@ -549,6 +864,8 @@ func _spawn(from: Part, g: PackedInt32Array, xf: Transform3D, lv: Vector3, av: V
 	pm.bounce = 0.05
 	rb.physics_material_override = pm
 	rb.mass = clampf(g.size() * pow(f.cell, 3) * absf(xf.basis.determinant()) * (2400.0 if f.kind == "stein" else 650.0), 0.3, 6000.0)
+	if rb.mass > 40.0:
+		rb.collision_mask = 1 # ein Mensch haelt keinen Stamm auf, siehe _crush und push
 	p.node = rb
 	p.local = Transform3D(xf.basis, xf.origin - com)
 	add_child(rb)
@@ -557,17 +874,19 @@ func _spawn(from: Part, g: PackedInt32Array, xf: Transform3D, lv: Vector3, av: V
 	pieces.append(p)
 	rb.linear_velocity = lv
 	rb.angular_velocity = av
-	if not from.node is RigidBody3D: # kippt vom Schlagenden weg
+	if not gentle and not from.node is RigidBody3D: # kippt vom Schlagenden weg
 		var flat := Vector3(dir.x, 0, dir.z).normalized()
 		rb.linear_velocity += flat * 0.5
 		rb.angular_velocity += Vector3.UP.cross(flat) * (0.55 if g.size() > 200 else 1.6)
 		if g.size() > 200 and noise_cb.is_valid():
-			noise_cb.call("stein", 2.0, 0.42)
+			noise_cb.call("bruch", 0.0, 0.9)
 	rb.body_entered.connect(_impact.bind(p))
 	_solids_near(com, 11.0)
 	while pieces.size() > MAX_PIECES:
 		var old: Part = pieces.pop_front()
+		_unpin(old)
 		old.node.queue_free()
+	return p
 
 ## Harte Landung: grosse Stuecke brechen weiter, Getroffenes nimmt Schaden
 func _impact(other: Node, p: Part) -> void:
@@ -578,12 +897,18 @@ func _impact(other: Node, p: Part) -> void:
 	var big := p.own.size() > 160
 	shake = maxf(shake, clampf(hard * p.own.size() / 9000.0, 0.0, 1.2))
 	if noise_cb.is_valid():
-		noise_cb.call("stein", clampf(-16.0 + hard * 2.0 + p.own.size() * 0.004, -16.0, 3.0), 0.5 if big else 0.8)
+		var loud := clampf(-16.0 + hard * 2.0 + p.own.size() * 0.004, -16.0, 3.0)
+		if big:
+			noise_cb.call("aufprall", loud, 1.0)
+			if p.blobs:
+				noise_cb.call("laub", loud + 2.0, 0.8)
+		else:
+			noise_cb.call("holz%d" % (randi() % 3) if p.form.kind == "holz" else "stein", loud - 4.0, 0.75)
 	_todo.append(func() -> void:
 		if not pieces.has(p):
 			return
 		var xf := p.node.global_transform * p.local
-		if other is StaticBody3D and is_instance_valid(other) and other.has_meta("obj") and big:
+		if other is StaticBody3D and is_instance_valid(other) and other.has_meta("obj") and big and int(other.get_meta("obj")) != int(p.obj.id):
 			var o: Dictionary = objects[other.get_meta("obj")]
 			var best := p.own[0]
 			var bd := INF
@@ -619,8 +944,12 @@ func _build(p: Part) -> void:
 	for i in p.own:
 		mask[i] = 255
 	for k in range(0, f.shell.size(), 2):
-		if p.has[f.shell[k + 1]]:
+		if p.has[f.shell[k + 1]] or (p.smooth and p.smooth[f.shell[k + 1]]):
 			mask[f.shell[k]] = 255
+	if p.smooth:
+		for i in f.cells:
+			if p.smooth[i]:
+				mask[i] = 255
 	var img: Array[Image] = []
 	var sl := f.n.x * f.n.y
 	for z in f.n.z:
@@ -632,6 +961,24 @@ func _build(p: Part) -> void:
 	m.set_shader_parameter("mask", tex)
 	m.set_shader_parameter("origin", f.o)
 	m.set_shader_parameter("size", Vector3(f.n) * f.cell)
+	var all := _notches(p.obj) if f.kind == "holz" else []
+	if all and _at_notch(p, all):
+		var tips := PackedVector3Array()
+		var outs := PackedVector3Array()
+		for n: Array in all:
+			var a := _apex(f, n)
+			tips.append(a[0])
+			outs.append(a[1])
+		tips.resize(3)
+		outs.resize(3)
+		m.set_shader_parameter("kerben", all.size())
+		m.set_shader_parameter("spitze", tips)
+		m.set_shader_parameter("hinaus", outs)
+		m.set_shader_parameter("bruch", all[0][0])
+		m.set_shader_parameter("seite", p.side)
+		var wood := _notch_mesh(p)
+		if wood:
+			_show(p, wood, _w.vcol)
 	_show(p, f.mesh, m)
 	var cut := _cut_mesh(p)
 	if cut:
@@ -662,7 +1009,7 @@ func _cut_mesh(p: Part) -> ArrayMesh:
 	for i in p.own:
 		for k in 6:
 			var j := i + st[k]
-			if has[j]:
+			if has[j] or (p.smooth and p.smooth[j]):
 				continue
 			free.append(i)
 			free.append(k)
@@ -820,7 +1167,8 @@ func _dust(at: Vector3, f: Form) -> void:
 func _leaves(at: Vector3, f: Form) -> void:
 	_puff(at, 26 if f.kind == "holz" else 14, 0.17, 3.2, Color(0.42, 0.46, 0.17), preload("res://assets/textures/laub.png"), -1.7, 0.9 if f.kind == "holz" else 0.35)
 
-func _physics_process(_dt: float) -> void:
+func _physics_process(dt: float) -> void:
+	_lean(dt)
 	for p in pieces: # Tempo vor dem Aufprall merken; Drehung zaehlt mit
 		var rb: RigidBody3D = p.node
 		p.speed = rb.linear_velocity.length() + rb.angular_velocity.length() * 1.2
@@ -833,6 +1181,14 @@ func _physics_process(_dt: float) -> void:
 func tick(dt: float, player: Vector3) -> void:
 	_player.position = player
 	shake = move_toward(shake, 0.0, dt * 2.2)
+	for t: Array in _tremble.duplicate(): # der Stamm federt nach
+		t[1] += dt
+		if not is_instance_valid(t[0].node) or t[0].side != 0.0 or t[1] > 0.7:
+			_tremble.erase(t)
+			if is_instance_valid(t[0].node) and t[0].node is StaticBody3D:
+				t[0].node.rotation = Vector3.ZERO
+		else:
+			t[0].node.basis = Basis(t[2] as Vector3, sin(t[1] * 34.0) * exp(-t[1] * 7.0) * 0.011)
 	var i := _cubes.size() - 1
 	while i >= 0:
 		var c := _cubes[i]
@@ -854,14 +1210,16 @@ func tick(dt: float, player: Vector3) -> void:
 	_cube_mm.visible_instance_count = _cubes.size()
 	for k in _cubes.size():
 		var c := _cubes[k]
-		_cube_mm.set_instance_transform(k, Transform3D(Basis.from_euler(c.r).scaled(Vector3.ONE * c.s * clampf(c.t, 0.01, 1.0)), c.p))
+		_cube_mm.set_instance_transform(k, Transform3D(Basis.from_euler(c.r).scaled_local(c.get("k", Vector3.ONE) * c.s * clampf(c.t, 0.01, 1.0)), c.p))
 		_cube_mm.set_instance_color(k, c.c)
 
 # ---------------------------------------------------------------- Neues Leben, Speichern
 func reset() -> void:
 	for p in pieces:
+		_unpin(p)
 		p.node.queue_free()
 	pieces.clear()
+	_tremble.clear()
 	_awake.clear()
 	_safe.clear()
 	_todo.clear()
@@ -892,5 +1250,12 @@ func restore(d: Dictionary) -> void:
 		var o := objects[int(id)]
 		o.hits = d[id]
 		var p := _wake(o)
-		for h: Array in d[id]:
+		if o.form.kind == "holz" and not _notches(o).is_empty():
+			if [1] in o.hits or [1.0] in o.hits:
+				_fell(p, true)
+			else:
+				_build(p)
+		for h: Array in (d[id] as Array).duplicate():
+			if h.size() != 4:
+				continue
 			_carve(p, p.node.transform * p.local * Vector3(h[0], h[1], h[2]), h[3], Vector3.DOWN, true)
