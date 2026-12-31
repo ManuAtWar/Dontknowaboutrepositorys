@@ -48,6 +48,8 @@ var ended := false
 var far_smoke: Node3D
 var snd := {}
 var _menu_t := 0.0
+var _loot := {}                         ## Meshes fuer abgeschlagene Steine und Aeste
+var _blow := {}                         ## was der laufende Schlag trifft
 var _hint := {}
 
 static func fresh() -> Dictionary:
@@ -93,6 +95,12 @@ func _ready() -> void:
 	add_child(leo)
 	leo.setup(true, world, Vector3(150, 0, -150))
 	leo.visible = false
+	world.breaks.drop_cb = _drop
+	world.breaks.noise_cb = _play
+	world.breaks.hurt_cb = _struck
+	world.breaks.bodies.append(man)
+	world.breaks.bodies.append(leo)
+	world.breaks.bodies.append_array(herd)
 	_make_smoke()
 	world.hour = 6.6
 	pos = world.ground(START)
@@ -129,6 +137,7 @@ func _make_things() -> void:
 		var b := Vector3(cos(a) * r, -0.03, sin(a) * r)
 		MeshTools.tube(st, b, b + Vector3(cos(a) * (0.08 + r), h, sin(a) * (0.08 + r)), 0.009, 0.003, Color(0.93, 0.80, 0.50) * rng.randf_range(0.78, 1.08), 4)
 	var tuft := MeshTools.done(st, world.vcol)
+	_loot = {"stein": [stone, 0.105], "ast": [stick, 1.0]}
 	var bush := world.bush_mesh(true)
 	st = MeshTools.begin()
 	for i in 46:
@@ -170,6 +179,14 @@ func _add_thing(kind: String, mesh: Mesh, p: Vector3, sc: float, rot: float, fru
 		b.visibility_range_end = 220
 		add_child(b)
 	things.append({"art": kind, "pos": n.position, "node": n, "weg": 0.0})
+
+## Abgeschlagenes Holz und Gestein kann man aufheben
+func _drop(kind: String, at: Vector3) -> void:
+	if things.filter(func(t: Dictionary) -> bool: return t.has("neu") and t.weg <= 0).size() > 40:
+		return
+	var p := at + Vector3(randf_range(-0.5, 0.5), 0, randf_range(-0.5, 0.5))
+	_add_thing(kind, _loot[kind][0], p, _loot[kind][1], randf() * TAU, null, null)
+	things[-1].neu = true
 
 func _make_audio() -> void:
 	for n: String in ["wind", "fluss", "voegel", "grillen", "musik"]:
@@ -226,7 +243,7 @@ func save_game() -> void:
 	for f in fires:
 		if f.burning():
 			fs.append([f.position.x, f.position.z, f.fuel])
-	_store(SAVE, {"v": 1, "s": s, "x": pos.x, "z": pos.z, "stunde": world.hour, "tag": world.day, "feuer": fs})
+	_store(SAVE, {"v": 1, "s": s, "x": pos.x, "z": pos.z, "stunde": world.hour, "tag": world.day, "feuer": fs, "bruch": world.breaks.dump()})
 
 func load_game() -> bool:
 	var d: Variant = _load_json(SAVE)
@@ -242,6 +259,8 @@ func load_game() -> bool:
 	world.day = int(d.tag)
 	for f: Array in d.feuer:
 		_add_fire(Vector3(f[0], 0, f[1]), f[2])
+	if d.get("bruch") is Dictionary:
+		world.breaks.restore(d.bruch)
 	_show_smoke()
 	return true
 
@@ -261,9 +280,17 @@ func _reset() -> void:
 	ended = false
 	fear = 0
 	leo.visible = false
+	leo.revive()
 	leo.mode = "weg"
+	for b in herd:
+		if b.mode == "tot":
+			b.revive()
 	leo_wait = 25
 	_hint.clear()
+	world.breaks.reset()
+	for t in things.filter(func(x: Dictionary) -> bool: return x.has("neu")):
+		t.node.queue_free()
+		things.erase(t)
 	for t in things:
 		t.weg = 0.0
 		t.node.visible = true
@@ -294,7 +321,7 @@ func _options(back: Callable) -> void:
 		["Zurück", back]])
 
 func _controls(back: Callable) -> void:
-	hud.open_menu("Steuerung", "W A S D gehen, Maus umsehen, Umschalt rennen, Mausrad Abstand\nE nehmen, trinken, Holz nachlegen     C Beeren essen\nQ Steine schlagen     F Feuer reiben (halten)\nR rasten oder schlafen     Tab Körper spüren", [["Zurück", back]])
+	hud.open_menu("Steuerung", "W A S D gehen, Maus umsehen, Umschalt rennen, Mausrad Abstand\nE nehmen, trinken, Holz nachlegen     C Beeren essen\nLinke Maustaste: zuschlagen, Bäume fällen, Felsen brechen\nQ Steine schlagen     F Feuer reiben (halten)\nR rasten oder schlafen     Tab Körper spüren", [["Zurück", back]])
 
 func _main_menu() -> void:
 	playing = false
@@ -352,6 +379,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			zoom = maxf(1.9, zoom - 0.4)
 		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			zoom = minf(8.0, zoom + 0.4)
+		elif e.button_index == MOUSE_BUTTON_LEFT:
+			do("hauen")
 	elif e.is_action_pressed("ui_cancel"):
 		_pause()
 	elif e is InputEventKey and e.pressed and not e.echo:
@@ -406,6 +435,12 @@ func do(a: String) -> void:
 						hud.info("Mehr davon kannst du nicht tragen.")
 					else:
 						_begin("sammeln", 0.75 if target.art != "beeren" else 1.4)
+		"hauen":
+			var d := Vector3(-sin(look.x) * cos(look.y), -sin(look.y), -cos(look.x) * cos(look.y))
+			_blow = world.breaks.aim(pos + Vector3(0, 1.05, 0), d)
+			target = {}
+			yaw = atan2(d.x, d.z)
+			_begin("hauen", 0.55 if s.keil else 0.7)
 		"schlagen":
 			if s.keil:
 				hud.info("Dein Faustkeil ist noch scharf.")
@@ -560,6 +595,7 @@ func _process(dt: float) -> void:
 		if hud.menu_title.text == "Das Tal":
 			look = Vector2(0.25 + sin(_menu_t * 0.05) * 0.25, 0.10)
 		man.speed = 0
+		world.mood.run = 0.0
 		for b in herd:
 			b.tick(dt * 0.5)
 	_camera(dt)
@@ -618,10 +654,11 @@ func _move(dt: float) -> void:
 	man.position = pos
 	man.rotation.y = yaw
 	man.speed = vel.length()
+	world.mood.run = man.speed
 	man.hand_axe.visible = s.keil and busy != "reiben"
 	man.tired = clampf(1.0 - minf(s.kraft, minf(s.wasser, s.nahrung)) / 0.45, 0, 1)
 	man.cold = clampf(1.0 - s.waerme / 0.4, 0, 1)
-	man.pose = {"trinken": "trinken", "sammeln": "sammeln", "nachlegen": "sammeln", "reiben": "reiben", "schlagen": "schlagen"}.get(busy, "")
+	man.pose = {"trinken": "trinken", "sammeln": "sammeln", "nachlegen": "sammeln", "reiben": "reiben", "schlagen": "schlagen", "hauen": "hauen"}.get(busy, "")
 	if busy == "trinken" and world.height(pos.x, pos.z) < -0.35:
 		man.pose = ""
 	if sleeping:
@@ -641,6 +678,12 @@ func _act(dt: float) -> void:
 		if int(old / 0.42) != int(busy_t / 0.42):
 			_play("reiben", -9)
 		hud.progress = busy_t / busy_len
+	elif busy == "hauen":
+		if old < busy_len * 0.5 and busy_t >= busy_len * 0.5:
+			s.kraft = maxf(0, s.kraft - 0.003)
+			if not _blow.is_empty():
+				world.breaks.strike(_blow, 0.26 if s.keil else 0.15)
+				_play("stein", -2, {"holz": 0.62, "stein": 1.0, "busch": 1.5}[_blow.kind])
 	elif busy == "schlagen":
 		if int(old / 0.78) != int(busy_t / 0.78):
 			_play("stein", -3)
@@ -678,6 +721,25 @@ func _body(dt: float) -> void:
 	if s.leben <= 0:
 		var why := "Der Leopard war schneller." if fear > 0.5 else ("Die Kälte hat dich geholt." if s.waerme <= 0 else ("Der Durst hat dich geholt." if s.wasser <= 0 else ("Der Hunger hat dich geholt." if s.nahrung <= 0 else "Die Wunden waren zu tief.")))
 		_die(why)
+
+## Ein fallendes Stueck hat jemanden erwischt
+func _struck(who: Node3D, dmg: float) -> void:
+	if not playing:
+		return
+	if who is Beast:
+		who.hit(dmg)
+		if who == leo:
+			_play("knurren", 0, 1.3)
+		return
+	s.leben -= dmg
+	busy = ""
+	_wake("")
+	world.breaks.shake = maxf(world.breaks.shake, 1.0)
+	_play("stein", 0, 0.5)
+	if s.leben <= 0:
+		_die("Was du gefällt hast, hat dich begraben.")
+	else:
+		hud.say(["Holz und Stein sind schwerer als du. Geh aus dem Weg."])
 
 func _leopard(dt: float) -> void:
 	leo_wait -= dt
@@ -739,6 +801,13 @@ func _leopard(dt: float) -> void:
 			elif leo.timer < 0:
 				leo.mode = "lauern"
 				leo_wait = 12
+		"tot":
+			fear = move_toward(fear, 0, dt * 0.3)
+			leo.timer -= dt
+			if leo.timer < 0 and d > 60: # ein anderer uebernimmt das Revier
+				leo.revive()
+				leo.mode = "weg"
+				leo_wait = 100
 		"flucht":
 			fear = move_toward(fear, 0.2, dt * 0.2)
 			leo.toward(leo.position + (leo.position - pos) * Vector3(1, 0, 1), 8.0, dt)
@@ -815,4 +884,10 @@ func _camera(dt: float) -> void:
 	cam.position.y = maxf(cam.position.y, maxf(world.height(cam.position.x, cam.position.z) + 0.25, 0.22))
 	if cam.position.distance_to(focus) > 0.3:
 		cam.look_at(focus)
+	var k: float = world.breaks.shake
+	if k > 0.01: # Wucht spueren
+		cam.rotation += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 0.012 * k * k
+	for m in world.leaf_mats: # Laub zwischen Kamera und Mensch ausblenden
+		m.set_shader_parameter("auge", cam.position)
+		m.set_shader_parameter("mensch", focus if playing else cam.position)
 	cam.fov = lerpf(cam.fov, 64.0 if vel.length() > 3.5 else 58.0, 1.0 - exp(-dt * 3))

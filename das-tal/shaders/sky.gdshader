@@ -8,6 +8,7 @@ uniform vec3 cloud_dark : source_color = vec3(0.6);
 uniform vec3 sun_dir = vec3(0.0, 1.0, 0.0);
 uniform vec3 moon_dir = vec3(0.0, 1.0, 0.0);
 uniform float night = 0.0;
+uniform vec3 bounce : source_color = vec3(0.3, 0.24, 0.16); // Licht, das der Boden zurueckwirft
 float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 void sky() {
 	vec3 d = EYEDIR;
@@ -19,11 +20,18 @@ void sky() {
 		vec3 g = d * 170.0;
 		vec3 c = floor(g);
 		float h = hash(c);
-		float st = step(0.9945, h) * smoothstep(0.55, 0.05, length(fract(g) - 0.5));
+		float band = exp(-pow(dot(d, normalize(vec3(0.5, 0.25, -0.8))) * 3.2, 2.0));
+		float st = step(0.9945 - band * 0.004, h) * smoothstep(0.42, 0.05, length(fract(g) - 0.5)) * (0.45 + 0.8 * fract(h * 7919.0));
 		float tw = 0.7 + 0.3 * sin(TIME * (1.0 + h * 3.0) + h * 900.0);
 		col += vec3(0.85, 0.9, 1.0) * st * tw * night * smoothstep(0.02, 0.25, d.y) * 1.3;
-		float band = exp(-pow(dot(d, normalize(vec3(0.5, 0.25, -0.8))) * 3.2, 2.0));
-		col += vec3(0.10, 0.12, 0.19) * band * night * texture(noise, d.xz * 0.9 + d.y).r * 0.9;
+		// Milchstrasse mit dunklen Staubbaendern
+		float core = pow(band, 2.6);
+		vec3 pole = normalize(vec3(0.5, 0.25, -0.8));
+		vec3 t1 = normalize(cross(pole, vec3(0.0, 1.0, 0.0)));
+		vec2 mw = vec2(atan(dot(d, cross(pole, t1)), dot(d, t1)) / TAU * 5.0, dot(d, pole) * 1.3); // laengs und quer zum Band
+		float cloud = texture(noise, mw).r * 0.6 + texture(noise, mw * vec2(3.0, 3.4)).g * 0.4;
+		float lane = smoothstep(0.36, 0.60, texture(noise, mw * vec2(2.0, 1.6) + 0.3).a);
+		col += mix(vec3(0.07, 0.10, 0.20), vec3(0.12, 0.115, 0.17), core) * (band * 0.35 + core * lane) * cloud * night * smoothstep(0.0, 0.25, d.y) * 1.1;
 	}
 	float m = dot(d, moon_dir);
 	col += vec3(0.95, 0.95, 0.88) * smoothstep(0.99965, 0.99978, m) * night * (0.75 + 0.4 * texture(noise, d.xy * 7.0).g);
@@ -39,4 +47,5 @@ void sky() {
 		col = mix(col, mix(cloud_dark, cloud_lit, lit), a);
 	}
 	COLOR = d.y < 0.0 ? mix(hor_col, hor_col * 0.7, clamp(-d.y * 3.0, 0.0, 1.0)) : col;
+	if (AT_CUBEMAP_PASS && d.y < 0.0) { COLOR = mix(hor_col, bounce, clamp(-d.y * 5.0, 0.0, 1.0)); }
 }

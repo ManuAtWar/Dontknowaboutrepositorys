@@ -19,6 +19,8 @@ var _low: Array[Node3D] = []
 var _leg := 0.5
 var _yaw := 0.0
 var _graze := 0.0
+var life := 0.3
+var _fall := 0.0
 static var _cache := {}
 
 func setup(is_cat: bool, w: World, at: Vector3) -> void:
@@ -127,7 +129,27 @@ func toward(target: Vector3, sp: float, dt: float) -> void:
 		_yaw += dt * 3.0
 		goal = home
 
+## Von einem Baum oder Brocken getroffen
+func hit(dmg: float) -> void:
+	life -= dmg
+	mode = "tot" if life <= 0 else "flucht"
+	timer = 120.0 if life <= 0 else 6.0
+
+func revive() -> void:
+	life = 0.3
+	_fall = 0.0
+	mode = "ruhe"
+	goal = home
+	timer = 0.0
+
 func tick(dt: float) -> void:
+	if mode == "tot": # faellt auf die Seite und bleibt liegen
+		_fall = move_toward(_fall, 1.0, dt * 2.5)
+		vel = 0.0
+		rotation = Vector3(0, _yaw, _fall * PI * 0.5)
+		position = world.ground(position) + Vector3.UP * 0.12 * _fall
+		_neck.rotation.x = _fall * 0.5
+		return
 	_t += dt
 	var run := smoothstep(2.0, 6.0, vel)
 	var amt := smoothstep(0.05, 0.8, vel)
@@ -151,6 +173,12 @@ func tick(dt: float) -> void:
 func graze(dt: float, player: Vector3, loud: float) -> void:
 	timer -= dt
 	var d := position.distance_to(player)
+	if mode == "tot":
+		if timer < 0 and d > 80: # ein anderes Tier nimmt den Platz ein
+			position = world.ground(home)
+			revive()
+		tick(dt)
+		return
 	if d < 9.0 + loud * 13.0 and mode != "flucht":
 		mode = "flucht"
 		timer = randf_range(4, 6)

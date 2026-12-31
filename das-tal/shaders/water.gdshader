@@ -23,6 +23,7 @@ void fragment() {
 	float foam = smoothstep(0.16, 0.0, depth + (texture(noise, wp.xz * 0.22 + vec2(0.0, TIME * 0.05)).b - 0.5) * 0.25);
 	ALBEDO = mix(col, sky_col, clamp(0.10 + fres * 0.85, 0.0, 0.92)) + foam * 0.10 * sky_col;
 	ALPHA = clamp(smoothstep(0.0, 0.55, depth) * 0.80 + fres * 0.35 + foam * 0.15, 0.0, 0.97) * smoothstep(-0.02, 0.05, -ground);
+	EMISSION = sky_col * (0.05 + 0.25 * fres); // Himmel spiegelt sich auch ohne Sonne
 	ROUGHNESS = 0.12;
 	SPECULAR = 0.55;
 }

@@ -60,7 +60,7 @@ static func done(st: SurfaceTool, mat: Material, into: ArrayMesh = null) -> Arra
 	m.surface_set_material(m.get_surface_count() - 1, mat)
 	return m
 
-static func rock(seed_: int, col: Color, mat: Material, flat := 0.7) -> ArrayMesh:
+static func rock(seed_: int, col: Color, mat: Material, flat := 0.7, seg := 24, rows := 16) -> ArrayMesh:
 	var n := FastNoiseLite.new()
 	n.seed = seed_
 	n.frequency = 0.55
@@ -69,8 +69,6 @@ static func rock(seed_: int, col: Color, mat: Material, flat := 0.7) -> ArrayMes
 	c.noise_type = FastNoiseLite.TYPE_CELLULAR
 	c.frequency = 0.7
 	var st := begin()
-	var seg := 24
-	var rows := 16
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_
 	var planes: Array[Vector3] = []

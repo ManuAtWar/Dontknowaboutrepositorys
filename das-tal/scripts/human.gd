@@ -13,6 +13,7 @@ var step_cb := Callable()
 var _ph := 0.0
 var _t := 0.0
 var _lie := 0.0
+var _swing := 0.0
 var _hips: Node3D
 var _spine: Node3D
 var _head: Node3D
@@ -151,6 +152,8 @@ func animate(dt: float) -> void:
 		g[6 + i] = sw * lerpf(0.36, 0.75, run) * amt - run * 0.1 + br * 0.012
 		g[8 + i] = -(0.30 + run * 1.15 + maxf(0, -sw) * 0.22 * amt)
 	var k := 13.0
+	if pose != "hauen":
+		_swing = 0.0
 	if pose != "":
 		k = 7.0
 		var w := sin(_t * 13.0)
@@ -159,6 +162,11 @@ func animate(dt: float) -> void:
 			"trinken": g = PackedFloat32Array([0.95, 0.15, -1.75, -0.45, 2.2, 1.95, -0.85, -0.85, -0.9 + sin(_t * 4) * 0.5, -0.9 + sin(_t * 4) * 0.5, 0.35])
 			"reiben": g = PackedFloat32Array([0.62, 0.25, -1.9, -1.9, 2.65, 2.65, -0.62 + w * 0.16, -0.62 - w * 0.16, -0.55, -0.55, 0.42])
 			"schlagen": g = PackedFloat32Array([0.45, 0.35, -1.9, -1.9, 2.65, 2.65, -0.55, -0.75 - maxf(0, sin(_t * 8)) * 0.6, -1.0, -1.0, 0.36])
+			"hauen":
+				k = 22.0
+				_swing += dt
+				var up := _swing < 0.24
+				g = PackedFloat32Array([-0.12 if up else 0.42, 0.05, -0.35, 0.25, 0.35, 0.25, -2.5 if up else -0.7, -0.9 if up else -0.5, -1.0 if up else -0.25, -0.8, 0.12])
 			"sitzen": g = PackedFloat32Array([0.32 + br * 0.015, 0.08, -1.75, -1.75, 2.15, 2.15, -0.62, -0.62, -0.65, -0.65, 0.22])
 			"liegen": g = PackedFloat32Array([0.25 + br * 0.02, 0.15, -0.95, -0.65, 1.4, 1.1, -0.75, -0.45, -1.3, -1.0, 0.12])
 	for i in g.size():

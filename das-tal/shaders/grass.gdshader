@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, world_vertex_coords, shadows_disabled, specular_disabled;
+render_mode cull_disabled, world_vertex_coords, specular_disabled;
 // Ein einziges Grasfeld, das der Kamera folgt: jeder Halm springt kachelweise mit.
 uniform sampler2D hmap : filter_linear, repeat_disable; // r Hoehe, g Dichte, b Trockenheit
 uniform sampler2D noise : repeat_enable, filter_linear;
