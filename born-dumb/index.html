@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Born Dumb</title>
+<meta name="claude:search" content="A funny cartoon browser game. You play a human who knows nothing, poke at things in a flat and on a street, fail, sleep, and choose what to remember. The grey world gains colour, names and readable signs as you learn 25 things. Point-and-click learning adventure with mini-games and a collectible book of failures.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light;--ink:#231942;--sun:#ffcf33;--paper:#fff8e6;--bad:#ff5a3c;--good:#1f9d55}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--sun);color:var(--ink);font:500 16px/1.4 Grandstander,"Comic Sans MS","Trebuchet MS",sans-serif;display:flex;flex-direction:column;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button{font:inherit;font-weight:700;color:var(--ink);background:var(--paper);border:3px solid var(--ink);border-radius:14px;min-height:44px;padding:6px 14px;cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+button:active{transform:translateY(3px);box-shadow:none}
+button:focus-visible,g:focus-visible{outline:4px solid #2a6fdb;outline-offset:2px}
+button.main{background:var(--bad);color:#231942}
+header{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 12px}
+#rank{font-weight:900;font-size:20px;line-height:1.1;flex:1 1 200px}
+#rank small{display:block;font-size:14px;font-weight:500}
+#energy{display:flex;gap:3px}#energy i{width:11px;height:22px;border:2.5px solid var(--ink);border-radius:4px;background:#0000}#energy i.on{background:var(--good)}
+header button{padding:4px 11px}
+@media(max-width:600px){header{gap:6px 8px}header button{flex:1 1 auto}#rank{flex-basis:190px}}
+#stage{flex:1;position:relative;background:#cfc9dc;border-block:4px solid var(--ink);overflow:hidden;min-height:180px}
+#world{position:absolute;inset:0;width:100%;height:100%;display:block}
+#world .ob{cursor:pointer}
+footer{padding:10px 12px 14px;min-height:172px;max-width:900px;width:100%;margin:auto}
+#say{font-size:17px;min-height:48px;margin:0 0 8px;text-wrap:pretty}
+#say b{font-weight:900}
+#acts{display:flex;flex-wrap:wrap;gap:8px}
+#acts button small{display:block;font-weight:500;font-size:13px;line-height:1.1}
+.over{position:absolute;inset:0;z-index:5;display:none;overflow:auto;padding:20px 16px 28px}
+.over.on{display:block}
+.in{max-width:760px;margin:0 auto}
+h1{font-size:clamp(52px,15vw,104px);line-height:.88;font-weight:900;margin:0 0 12px}
+h2{font-size:34px;line-height:1.05;font-weight:900;margin:0 0 8px}
+p{margin:0 0 14px}
+#title{background:linear-gradient(#ffcf33 55%,#ffcf3300);z-index:6;overflow:hidden}
+#title p{font-size:18px;max-width:30em}
+#sheet{position:fixed;background:var(--paper)}
+#night{position:fixed;background:#231942;color:#fff8e6}
+#night svg{display:block;width:100%;height:120px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px;margin:0 0 18px}
+.card{display:block;width:100%;text-align:left;border:3px solid var(--ink);border-radius:14px;padding:10px;background:#fff;color:var(--ink);font-weight:500;font-size:14px;line-height:1.25}
+.card b{display:block;font-size:17px;font-weight:900}
+.card svg{width:100%;height:76px;display:block;margin-bottom:6px}
+#night .card{box-shadow:0 5px 0 var(--c);border-color:var(--c);opacity:.6}
+#night .card[aria-pressed=true]{opacity:1;background:var(--sun)}
+ul{list-style:none;padding:0;margin:0 0 18px}
+li{padding:8px 0;border-bottom:2px solid #23194222}li b{font-weight:900}li.no{opacity:.55}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+#game{position:fixed;background:#3b2c6b;color:#fff8e6;text-align:center}
+#game canvas{display:block;margin:0 auto 12px;width:min(100%,420px);border:4px solid var(--ink);border-radius:18px;background:#cdeaf5}
+#game .row{justify-content:center}#game .row button{min-width:92px;min-height:60px;font-size:20px;touch-action:none}
+@media(max-height:560px){footer{min-height:120px;padding-block:6px}#say{min-height:24px;margin-bottom:4px}}
+</style></head><body>
+<header><div id="rank"></div><div id="energy" role="img"></div>
+<button id="bBrain">Brain</button><button id="bBook">Book</button><button id="bSound" aria-label="Sound on or off">Sound</button></header>
+<main id="stage"><svg id="world" aria-label="Your world"></svg>
+<div id="title" class="over on"><div class="in"><h1>Born<br>Dumb</h1><p>You woke up today. First time ever. You know nothing. Touch things, get hurt, sleep on it.</p><button class="main" id="start">Open eyes</button></div></div></main>
+<footer><p id="say" aria-live="polite"></p><div id="acts"></div></footer>
+<div id="sheet" class="over" role="dialog" aria-modal="true"></div>
+<div id="night" class="over" role="dialog" aria-modal="true"></div>
+<div id="game" class="over" role="dialog" aria-modal="true"></div>
+<script>
+{
+const $=i=>document.getElementById(i),pick=a=>a[Math.random()*a.length|0],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---------- What can be learned ----------
+   id: [name, needs, object that shows it, thought on waking up, hint] */
+const SK={
+hands:['Hands','','bed','The wiggly things are mine. I can make them do stuff!','There are five wiggly things on the end of each arm. Maybe look at them in bed.'],
+self:['Me','','mirror','The person in the shiny wall is me. I owe me an apology.','Someone lives in the shiny rectangle next to the bed.'],
+walk:['Walking','hands','bed','Falling, but you keep missing the floor. Genius.','The floor is far away when you stand up. Practise next to the bed.'],
+gravity:['Gravity','hands','plates','Things go down. Always down. Never once up.','What do the round white things do when you let go?'],
+light:['Light','hands','lamp','Click is day. Click is night. I am basically the sun.','That thing on a stick has a little string.'],
+elec:['Electricity','','socket','The wall has two tiny nostrils full of angry bees.','The wall has tiny nostrils. They look tasty.'],
+hot:['Hot','','stove','Glowing means no.','Something in the kitchen glows nicely. Touch it?'],
+cold:['Cold','','fridge','There is a small winter in the kitchen.','The tall white box hums. What is inside its mouth?'],
+water:['Water','hands','sink','Wet is not a colour. It is a thing that happens to you.','The silver nose in the kitchen drips.'],
+food:['Food','','sink','Some things go in the mouth. Most things do not.','Your belly makes noises. That slippery pink brick near the silver nose smells nice.'],
+speech:['Talking','','tv','Mouth noises have meanings. People have been doing it on purpose!','The box with tiny people makes mouth noises. Copy them.'],
+clothes:['Clothes','self hands','wardrobe','Trousers: one leg per hole. Head holes are separate.','Now that you know what you look like: cover it up.'],
+toilet:['Toilet','water','toilet','It is not a fountain. I have regrets.','There is a white chair with water in it.'],
+fire:['Fire','hot hands','stove','Hot can be a pet, if you turn the knob nicely.','If glowing means hot, maybe the knob decides how hot.'],
+doors:['Doors','walk hands','door','Walls that changed their mind. There is more world!','One piece of wall at the end has a handle.'],
+plants:['Plants','','tree','Alive, but very patient. Some leaves taste like thinking.','Outside stands a tall person with green hair.'],
+animals:['Animals','','pigeon','Not small people in coats. Good listeners, though.','Outside, a tiny grey man walks around nodding.'],
+traffic:['Traffic','walk','road','Cars do not stop because you are the main character.','Outside there is a stripy carpet on a grey river.'],
+manners:['Manners','speech','lady','Hello, please, thank you. Cheat codes for people.','Now that you can talk, try it on somebody outside.'],
+reading:['Reading','speech','sign','The ants on the signs are WORDS. They were always words!','If noises have meanings, maybe the little ants on the board do too.'],
+money:['Money','hands food','busker','You cannot eat it, but it turns into food. Magic.','You know food now. So what are the shiny circles in the hat?'],
+trade:['Buying','money manners','bakery','Circle plus please equals bread.','Shiny circles plus nice words. Try the shop that smells good.'],
+weather:['Weather','water','puddle','The sky has a sink too, and nobody turns it off.','You know water now. So why is there some falling outside?'],
+tea:['Tea','water fire plants','stove','Hot leaf water. Now I have opinions.','Water, fire, leaves. All three at once, at home, in a cup.'],
+job:['A job','reading trade traffic clothes tea','office','I go in a building, I do things, circles come out. Nobody knows anything in there either.','Across the grey river a board says they need someone. Get good at reading, buying, clothes and tea first.']
+};
+const SID=Object.keys(SK),need=s=>SK[s][1].split(' ').filter(Boolean);
+
+/* ---------- Things in the world ----------
+   x, skill that reveals it, dumb name, real name, icon box, drawing, actions
+   action: [id, button text, 'f'ail / 'w'in / 'u'se / special, skill or '', what happens, effect, mini-game] */
+const I='#231942',txt=(t,x,y,s,f=I,a='middle')=>`<text x="${x}" y="${y}" font-size="${s}" fill="${f}" stroke="none" text-anchor="${a}" font-weight="900">${read(t)}</text>`;
+const OB={
+flat:{
+bed:[150,'hands','Soft flat cloud','Bed',[-95,-125,190,130],()=>`<path d="M-88 0V-118M88 0V-60" stroke-width="10"/><rect x="-86" y="-62" width="172" height="44" rx="12" fill="#ffffff"/><path d="M-30-62H74Q88-62 88-48V-18H-40Q-28-40-30-62Z" fill="#ff5a3c"/><path d="M10-62Q0-40 4-18M50-62Q42-40 46-18" fill="none" stroke="#ffb199"/><rect x="-82" y="-82" width="48" height="28" rx="13" fill="#bfe3ff"/>`,[
+ ['hands','Look at the wiggly things','w','hands','Ten of them! You count them: one, two, many. They do what you think.','happy'],
+ ['walk','Stand up','w','walk','You are TALL. The floor is jealous. You stay up!','happy','balance'],
+ ['pillow','Eat the cloud','f','','You chew the pillow. Feathers come out of your nose for a while.','feather'],
+ ['under','Hide under the bed','f','','You hide from nobody. You win. You are also stuck for an hour.','boom'],
+ ['sleep','Go to sleep','z','','','']]],
+mirror:[330,'self','Shiny wall person','Mirror',[-45,-215,90,160],()=>`<ellipse cx="0" cy="-135" rx="40" ry="72" fill="#8a5a33"/><ellipse cx="0" cy="-135" rx="30" ry="61" fill="#bfe3ff"/><path d="M-14-165L8-187M-16-140L18-174" stroke="#ffffff" stroke-width="6"/>`,[
+ ['fight','Fight the stranger','f','self','You headbutt the stranger. The stranger headbutts back at the exact same time. Worthy opponent. Wait...','boom'],
+ ['wave','Wave politely','w','self','The stranger waves too. Same hair. Same drool. Hang on...','happy'],
+ ['kiss','Kiss it','f','','Cold. No conversation. Your lips leave a print that will outlive you.','love']]],
+wardrobe:[480,'clothes','Box of flat people','Wardrobe',[-65,-210,130,212],()=>`<rect x="-60" y="-205" width="120" height="200" rx="8" fill="#2f9c95"/><path d="M0-200V-10" /><path d="M-60-30H60"/><circle cx="-10" cy="-110" r="4" fill="#ffcf33"/><circle cx="10" cy="-110" r="4" fill="#ffcf33"/><path d="M20-205Q34-235 52-205" fill="#ff5a3c"/>`,[
+ ['dress','Put the flat people on','w','clothes','Two legs, two holes. It fits like it was planned!','happy'],
+ ['pantshead','Wear trousers on your head','f','','Warm ears. You walk into the wardrobe. Then into it again.','boom'],
+ ['scare','Scream at the coats','f','','The coats do not answer. They are clearly the calm ones here.','']]],
+lamp:[625,'light','Glowy stick','Lamp',[-45,-190,90,192],()=>`<path d="M0-6V-130" stroke-width="7"/><ellipse cx="0" cy="-5" rx="28" ry="7" fill="#8a5a33"/><path d="M-22-180H22L42-122H-42Z" fill="#ffcf33"/><path d="M24-122V-96"/><circle cx="24" cy="-92" r="5" fill="#ff5a3c"/>`,[
+ ['click','Pull the string','w','light','Click. Dark. Click. Light. You do this four hundred times.','happy'],
+ ['moth','Stare right into it','f','','You now have a green blob in your eyes. You name it Kevin.','boom'],
+ ['hat','Wear the top part','f','','You are the lamp now. Nobody notices, which hurts.','']]],
+socket:[735,'elec','Wall nostrils','Power socket',[-34,-120,68,64],()=>`<rect x="-24" y="-112" width="48" height="48" rx="10" fill="#ffffff"/><circle cx="0" cy="-88" r="16" fill="#d9e2ec"/><circle cx="-6" cy="-88" r="3" fill="${I}"/><circle cx="6" cy="-88" r="3" fill="${I}"/>`,[
+ ['lick','Lick it','f','elec','BZZZZT. You taste blue. Your hair has a new opinion.','zap'],
+ ['talk','Whisper secrets into it','f','','The wall keeps your secrets. The neighbours do not.',''],
+ ['charge','Plug in a phone','u','elec','Angry bees go into the phone. Everyone is happy.','happy']]],
+tv:[880,'speech','Box of tiny people','TV',[-75,-150,150,152],()=>`<path d="M-50 0L-40-30M50 0L40-30" stroke-width="7"/><rect x="-70" y="-132" width="140" height="102" rx="12" fill="#8a5a33"/><rect x="-58" y="-121" width="98" height="80" rx="10" fill="#7fd1e8"/><circle cx="-10" cy="-84" r="17" fill="#ffc9a3"/><path d="M-34-41Q-10-82 14-41Z" fill="#ff5a3c"/><path d="M-16-78Q-10-70-4-78" fill="none"/><circle cx="55" cy="-105" r="6" fill="#ffcf33"/><circle cx="55" cy="-85" r="6" fill="#ffcf33"/><path d="M-10-132L-34-158M-4-132L18-160"/>`,[
+ ['copy','Copy the mouth noises','w','speech','"Good. Eve. Ning." You said words! They were about the weather!','happy','simon'],
+ ['free','Free the tiny people','f','','You bang on the glass. They keep smiling. Brave little ones.','boom'],
+ ['feed','Feed them soup','f','','You have no soup, so you use the plant water. The tiny people flicker.','wet']]],
+stove:[1060,'hot','Glowing table','Stove',[-62,-165,124,167],()=>`<rect x="-56" y="-100" width="112" height="98" rx="8" fill="#ffffff"/><rect x="-40" y="-66" width="80" height="50" rx="6" fill="#4b3f72"/><path d="M-56-82H56"/><circle cx="-36" cy="-91" r="4" fill="#ff5a3c"/><circle cx="-16" cy="-91" r="4" fill="#ff5a3c"/><ellipse cx="-26" cy="-102" rx="22" ry="5" fill="#ff5a3c"/><path d="M8-106H46V-132H8Z" fill="#2f9c95"/><path d="M46-124Q62-124 60-144M18-132Q27-144 36-132" fill="none"/>`,[
+ ['touch','Touch the pretty glow','f','hot','TSSSS. Your hand says a word you have not learned yet.','burn'],
+ ['knob','Turn the knob gently','w','fire','Small fire. Medium fire. Small fire. You are its boss.','happy'],
+ ['tea','Make hot leaf water','w','tea','Water, fire, leaves, patience. It tastes like being somebody.','happy','pour'],
+ ['sit','Sit on it','f','','Warm seat! Warmer seat! NOT A SEAT!','burn'],
+ ['drink','Drink a cup of tea','e','tea','Ahh. You feel two thoughts stronger.','happy']]],
+sink:[1210,'water','Silver nose','Sink',[-58,-150,116,152],()=>`<rect x="-52" y="-88" width="104" height="86" rx="6" fill="#2f9c95"/><rect x="-58" y="-98" width="116" height="14" rx="6" fill="#d9e2ec"/><path d="M0-98V-132Q0-146 14-146T28-132V-124" fill="none" stroke-width="7"/><path d="M28-118Q22-106 28-104T28-118" fill="#4db5ff"/><rect x="-46" y="-112" width="28" height="14" rx="6" fill="#ff9ecb"/>`,[
+ ['tap','Turn the nose','w','water','It runs! It is see-through! You try to hold it. It declines.','wet'],
+ ['soap','Eat the pink brick','f','food','Smells like flowers. Tastes like mistakes. You burp a bubble. So THAT is not food.','bubble'],
+ ['sponge','Eat the yellow sponge','f','food','It is cake, but sad. Your tummy files a complaint. Not food either.','bubble'],
+ ['fish','Look for fish in the hole','f','','Your arm is in the drain. Your arm lives there now. Twenty minutes pass.','wet']]],
+plates:[1345,'gravity','Round white things','Plates',[-50,-190,100,90],()=>`<path d="M-48-120H48M-36-120V-106M36-120V-106" stroke-width="7"/><circle cx="-20" cy="-145" r="23" fill="#ffffff"/><circle cx="-20" cy="-145" r="13" fill="#bfe3ff"/><circle cx="18" cy="-145" r="23" fill="#ffffff"/><circle cx="18" cy="-145" r="13" fill="#ffcf33"/>`,[
+ ['drop','Let one go','w','gravity','You let go and wait. It does not wait. Interesting. You repeat it six times, for science.','boom'],
+ ['throw','Throw one to the moon','f','gravity','It goes up! It comes back! It remembers you!','boom'],
+ ['wheel','Ride one like a wheel','f','','You travel eleven centimetres. Most of it downwards.','boom']]],
+fridge:[1465,'cold','Humming white giant','Fridge',[-52,-205,104,207],()=>`<rect x="-46" y="-200" width="92" height="196" rx="12" fill="#bfe3ff"/><path d="M-46-130H46M-32-176V-150M-32-114V-80" stroke-width="5"/><rect x="2" y="-182" width="22" height="20" rx="3" fill="#ffcf33"/>`,[
+ ['head','Put your head in its mouth','f','cold','Brrrr. Your thoughts go slow. Slower. You did not think that was possible.','cold'],
+ ['live','Move in','f','cold','You close the door from inside. The light goes off. You sit with the cheese and think about your choices.','cold'],
+ ['hug','Hug it','f','','It hums to you. It is the best relationship you have had all day.','love']]],
+toilet:[1610,'toilet','Chair with soup','Toilet',[-45,-130,90,132],()=>`<rect x="-36" y="-122" width="30" height="62" rx="6" fill="#ffffff"/><path d="M-12-60H42Q40-26 14-20L18 0H-22L-20-60Z" fill="#ffffff"/><ellipse cx="16" cy="-62" rx="30" ry="8" fill="#4db5ff"/><path d="M-30-108H-18"/>`,[
+ ['drink','Drink from the fountain','f','toilet','Refreshing. Then the flush tries to drink YOU. Not a fountain.','wet'],
+ ['foot','Wash one foot','f','','Your foot is clean. Your foot is also in there now.','wet'],
+ ['use','Use it properly','u','toilet','You did it. Nobody claps, so you clap.','happy']]],
+door:[1790,'doors','Wall with a handle','Front door',[-58,-215,116,217],()=>`<rect x="-52" y="-208" width="104" height="208" rx="6" fill="#ff5a3c"/><rect x="-36" y="-190" width="72" height="66" rx="5" fill="#ff8a6b"/><rect x="-36" y="-88" width="72" height="66" rx="5" fill="#ff8a6b"/><circle cx="38" cy="-104" r="7" fill="#ffcf33"/><rect x="-28" y="-122" width="56" height="24" rx="4" fill="#fff8e6"/>${txt('PULL',0,-104,17)}`,[
+ ['pull','Hang on the handle','w','doors','It opens! Behind the wall there is MORE. Why did nobody say so?','happy'],
+ ['push','Push. Push harder.','f','','You push for nine minutes. The ants on the sign try to tell you something.','boom'],
+ ['knock','Wait for it to say hello','f','','You wait. The door is shy. You are both very polite about it.',''],
+ ['out','Go outside','go','doors','','']]]
+},
+street:{
+home:[130,'doors','Your wall','Home',[-62,-215,124,217],()=>`<rect x="-52" y="-196" width="104" height="196" rx="6" fill="#ff5a3c"/><circle cx="38" cy="-98" r="7" fill="#ffcf33"/><path d="M-64-200H64" stroke-width="12"/>${txt('HOME',0,-140,24,'#fff8e6')}`,[['in','Go home','go','doors','','']]],
+tree:[300,'plants','Tall person, green hair','Tree',[-75,-262,150,264],()=>`<path d="M-12 0Q-4-60-10-120H14Q6-60 16 0Z" fill="#8a5a33"/><path d="M-62-130Q-82-180-40-200Q-30-256 14-240Q66-244 62-190Q86-150 48-130Q20-108-8-122Q-40-108-62-130Z" fill="#3fa34d"/><path d="M-30-170Q-16-184-4-170M14-200Q28-212 40-198" fill="none"/>`,[
+ ['ask','Ask it for directions','f','plants','It says nothing for an hour. Then a leaf falls. That way, then. You keep the leaf. It is alive, just slow!','leaf'],
+ ['smell','Smell the leaves','w','plants','Green smells like a good idea. You put some in your pocket for later.','leaf'],
+ ['climb','Climb its hair','f','','Up was easy. Nobody had told you about the other direction.','boom']]],
+lady:[450,'manners','Crinkly human','Mrs Plum',[-40,-165,80,167],()=>`<path d="M-26 0V-20M12 0V-20" stroke-width="8"/><path d="M-36-16Q-30-100-4-102T32-16Z" fill="#b25fd0"/><circle cx="-2" cy="-120" r="24" fill="#ffc9a3"/><path d="M-28-122Q-30-154-2-152T26-122Q12-140-2-138T-28-122Z" fill="#ffffff"/><circle cx="-2" cy="-156" r="10" fill="#ffffff"/><circle cx="-10" cy="-118" r="7" fill="#ffffff"/><circle cx="8" cy="-118" r="7" fill="#ffffff"/><path d="M-8-104Q0-98 6-104" fill="none"/><path d="M30-74L44 0" stroke-width="6"/>`,[
+ ['hello','Say "Good evening"','w','manners','"Good evening, dear!" It is ten in the morning. She likes you anyway.','love'],
+ ['bark','Bark at her','f','','She barks back. Louder. You have been out-barked by a professional.','boom'],
+ ['hair','Pat the cloud on her head','f','','The cloud comes off in your hand. Silence. You put it back. Backwards.',''],
+ ['help','Carry her shopping','u','manners','She calls you "a good human". You keep that one forever.','love']]],
+pigeon:[575,'animals','Tiny grey businessman','Pigeon',[-38,-70,76,72],()=>`<path d="M-6 0V-14M8 0V-14" stroke="#ff5a3c" stroke-width="4"/><path d="M-34-20Q-10-4 16-16Q32-30 22-50Q14-66 2-56Q0-38-34-20Z" fill="#8fa3b8"/><path d="M-20-22Q-2-36 10-22" fill="none"/><circle cx="12" cy="-52" r="3" fill="${I}"/><path d="M24-50L36-45L23-42Z" fill="#ffcf33"/>`,[
+ ['meet','Shake its hand','f','animals','It has no hand. It has wings and a temper. Not a businessman at all!','feather'],
+ ['watch','Sit and watch it','w','animals','It nods at everything. It agrees with you. It is an animal, and a friend.','love'],
+ ['fly','Copy the flying','f','','You flap. You run. You flap harder. You meet a bin.','boom']]],
+sign:[715,'reading','Board with ants','Notice board',[-65,-185,130,187],()=>`<path d="M-44 0V-170M44 0V-170" stroke-width="9"/><rect x="-60" y="-176" width="120" height="104" rx="6" fill="#8a5a33"/><rect x="-50" y="-166" width="100" height="84" rx="3" fill="#fff8e6"/>${txt('JOB',0,-136,28,'#ff5a3c')}${txt('ANYONE',0,-112,18)}${txt('REALLY',0,-93,18)}`,[
+ ['spell','Follow the ants','w','reading','B... R... EAD. The ants say BREAD. THE ANTS HAVE BEEN TALKING THIS WHOLE TIME.','happy','read'],
+ ['shoo','Shoo the ants away','f','','They do not move. Very disciplined ants.',''],
+ ['lickb','Taste the ants','f','','Paper. Glue. A hint of Tuesday. No ants.','bubble']]],
+bakery:[890,'trade','House that smells like hugs','Bakery',[-95,-225,190,227],()=>`<rect x="-88" y="-190" width="176" height="190" rx="6" fill="#ffb454"/><rect x="-74" y="-122" width="96" height="74" rx="5" fill="#bfe3ff"/><rect x="34" y="-122" width="42" height="122" rx="4" fill="#8a5a33"/><path d="M-94-150H94L84-122Q70-108 56-122Q42-108 28-122Q14-108 0-122Q-14-108-28-122Q-42-108-56-122Q-70-108-84-122Z" fill="#ff5a3c"/><ellipse cx="-46" cy="-62" rx="22" ry="12" fill="#c77b3b"/><ellipse cx="-4" cy="-62" rx="18" ry="12" fill="#c77b3b"/>${txt('BREAD',0,-164,26)}`,[
+ ['buy','Circle, please, thank you','w','trade','You hand over a circle and say the nice words. Bread appears. This changes everything.','happy'],
+ ['window','Eat through the window','f','','You lick the glass in front of the bread. The bread is unmoved.','boom'],
+ ['steal','Just take one','f','','The baker runs fast for a man made of bread. You give it back. It has a bite in it.','boom'],
+ ['eat','Eat a roll','e','trade','Crunch. You feel two thoughts stronger.','happy']]],
+busker:[1060,'money','Hat of shiny circles','Busker',[-45,-165,100,167],()=>`<path d="M-16 0V-46M8 0V-46" stroke-width="10"/><path d="M-28-44Q-26-104-4-106T20-44Z" fill="#2f9c95"/><circle cx="-4" cy="-124" r="21" fill="#a86b44"/><path d="M-26-130Q-22-156 0-152T18-130Z" fill="#ff5a3c"/><path d="M-10-118Q-4-112 4-118" fill="none"/><path d="M-36-60Q-16-88 0-70T20-62Q4-40-10-52T-36-60Z" fill="#c77b3b"/><path d="M12-68L46-92" stroke-width="6"/><path d="M28 0L34-18H62L68 0Z" fill="#4b3f72"/><circle cx="42" cy="-19" r="6" fill="#ffcf33"/><circle cx="54" cy="-20" r="6" fill="#ffcf33"/>`,[
+ ['dance','Dance for him','w','money','You dance like a dropped salad. People throw circles. He gives you half!','happy'],
+ ['eatcoin','Eat a shiny circle','f','money','Crunchy. Very crunchy. He explains: you swap these FOR food. Oh.','boom'],
+ ['sing','Sing along','f','','A dog leaves. It was not even near you.','']]],
+puddle:[1205,'weather','Angry grey pillow','Rain cloud',[-62,-245,124,250],()=>`<ellipse cx="0" cy="0" rx="52" ry="10" fill="#4db5ff"/><path d="M-48-190Q-60-214-36-222Q-26-246 2-236Q34-246 40-218Q62-208 46-190Z" fill="#8fa3b8"/><path d="M-30-172L-36-150M-6-172L-12-150M18-172L12-150M-22-120L-28-98M4-120L-2-98M28-120L22-98" stroke="#4db5ff" stroke-width="5"/>`,[
+ ['up','Look up with an open mouth','w','weather','Free water. From ABOVE. Who is paying for this?','wet'],
+ ['shout','Tell it to stop','f','','It does not stop. It thunders. You say sorry.','zap'],
+ ['jump','Jump in with both feet','f','','The puddle is deeper than you. Emotionally and otherwise.','wet']]],
+road:[1345,'traffic','Stripy carpet','Crossing',[-60,-190,150,192],()=>`<path d="M-26 0V-176" stroke-width="8"/><rect x="-44" y="-186" width="36" height="72" rx="9" fill="#4b3f72"/><circle cx="-26" cy="-167" r="11" fill="#ff5a3c"/><circle cx="-26" cy="-135" r="11" fill="#3fa34d"/>`,[
+ ['cross','Cross the grey river','w','traffic','Left. Right. Left again. You are ACROSS. You wave at the cars. One waves back, sort of.','happy','cross'],
+ ['lie','Lie down on the carpet','f','','Honk. Honk honk. This carpet is very loud.','boom'],
+ ['zebra','Look for the zebra','f','','They told you it was a zebra crossing. You wait. You brought grass.','leaf']]],
+office:[1860,'job','Box full of ties','Office',[-110,-285,220,287],()=>`<rect x="-100" y="-270" width="200" height="270" rx="6" fill="#5b7fd6"/>${[-82,-34,14].map(x=>[-210,-160,-110].map(y=>`<rect x="${x+2}" y="${y}" width="36" height="34" rx="4" fill="#ffe9a3"/>`).join('')).join('')}<rect x="-26" y="-66" width="52" height="66" rx="4" fill="#4b3f72"/>${txt('WE NEED YOU',0,-230,25,'#fff8e6')}`,[
+ ['apply','Ask for the job','w','job','"Can you read, pay, cross a road and make tea?" You can. "And do you know what we do here?" You do not. "Perfect, neither do we."','happy'],
+ ['revolve','Play in the lobby plant','f','','You are found in the pot. They offer you a visitor badge.','leaf'],
+ ['tie','Pull on a tie','f','','You thought it was a bell rope. The man made a noise, so you were not wrong.','boom']]]
+}};
+/* mistakes made in mini-games */
+const GF={balance:['Meet the floor','You stood up. The floor came to say hi, fast.','bed'],simon:['Say something terrible','You said a word. The tiny people gasped. You do not know which word.','tv'],pour:['Flood the kitchen','Half the tea is in the cup. The other half is in your sock.','stove'],cross:['Argue with a car','Honk beats shouting. You fly a little. It is almost nice.','road'],read:['Read it wrong','You read it as BEARD. You walk in and ask for a fresh one.','sign']};
+const FA={};
+for(const sc in OB)for(const o in OB[sc])for(const a of OB[sc][o][6])if(a[2]==='f')FA[o+'.'+a[0]]=[a[1],a[4],OB[sc][o]];
+for(const g in GF)FA['g.'+g]=[GF[g][0],GF[g][1],OB.flat[GF[g][2]]||OB.street[GF[g][2]]];
+const NF=Object.keys(FA).length;
+const LIM={flat:[40,1860],street:[60,2010]};
+
+/* ---------- State ---------- */
+const KEY='born-dumb-1',fresh=()=>({v:1,day:1,en:7,sc:'flat',x:230,kn:{},fails:{},mem:[],log:[],prac:{},ate:{},won:0,mute:0,begun:0});
+let S=fresh();
+const okS=s=>s&&s.v===1&&OB[s.sc]&&isFinite(s.x)&&Array.isArray(s.mem)&&Array.isArray(s.log);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(okS(s))S=Object.assign(fresh(),s)}catch(e){}
+const knows=s=>!!S.kn[s],nK=()=>SID.filter(knows).length,ready=s=>need(s).every(knows),inMem=s=>S.mem.some(m=>m.s===s);
+const maxE=()=>7+(nK()>=8)+(nK()>=16),slots=()=>3+(nK()>=8)+(nK()>=16);
+const ob=i=>OB[S.sc][i],nameOf=o=>knows(o[1])?o[3]:o[2];
+const read=t=>knows('reading')?t:t.replace(/[A-Z]/g,c=>'ᘐᗝᔕᓬᘈᗱᔑᕮᘉᗕ'[c.charCodeAt(0)%10]);
+const RK=[[0,'Potato'],[3,'Warm potato'],[7,'Large toddler'],[12,'Almost a person'],[17,'Person-shaped'],[21,'Suspiciously able'],[25,'Certified human']];
+
+/* ---------- Sound ---------- */
+let ac;
+function beep(f,d=.12,type='triangle',t0=0,to){if(S.mute)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume().catch(()=>{});const t=ac.currentTime+t0,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
+const sGood=()=>[523,659,784].forEach((f,i)=>beep(f,.16,'triangle',i*.09)),sBad=()=>beep(300,.4,'sawtooth',0,70);
+
+/* ---------- World drawing ---------- */
+/* things you do not understand yet are drawn without colour */
+const dull=s=>s.replace(/#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/g,(m,r,g,b)=>{const l=(parseInt(r,16)*.3+parseInt(g,16)*.59+parseInt(b,16)*.11)/255,c=(a,z)=>Math.round(a+(z-a)*l).toString(16).padStart(2,'0');return '#'+c(38,240)+c(28,236)+c(66,246)});
+const W=$('world');let cam=0,vw=600;const H=420;
+function bg(){
+ if(S.sc==='flat'){const r=`<rect x="-600" width="3200" height="340" fill="#ffd97a"/>${Array.from({length:42},(_,i)=>`<path d="M${i*48-60} 0V340" stroke="#ffcf5c" stroke-width="14"/>`).join('')}
+ <rect x="980" width="560" height="340" fill="#9fdcd3"/><path d="M980 220H1540" stroke="#ffffff" stroke-width="6"/><rect x="1540" width="150" height="340" fill="#bfe3ff"/><path d="M1540 170H1690M1540 255H1690M1590 90V340M1640 90V340" stroke="#ffffff" stroke-width="4"/>
+ <rect x="560" y="40" width="130" height="96" rx="8" fill="#7fd1e8" stroke="#fff8e6" stroke-width="10"/><path d="M625 40V136" stroke="#fff8e6" stroke-width="7"/><path d="M225 70h60v44h-60z" fill="#ff8a6b" stroke="#8a5a33" stroke-width="6"/>
+ <rect x="-600" y="328" width="3200" height="14" fill="#fff8e6"/><rect x="-600" y="340" width="3200" height="90" fill="#c77b3b"/><path d="M-600 368H2600M-600 398H2600" stroke="#a8622b" stroke-width="3"/><ellipse cx="300" cy="384" rx="170" ry="20" fill="#ff5a3c"/><ellipse cx="300" cy="384" rx="140" ry="14" fill="#ff8a6b"/>
+ <path d="M980 0V340M1540 0V340M1690 0V340" stroke="#8a5a33" stroke-width="12"/>`;return knows('light')?r:dull(r)}
+ const sky=`<linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#5cc3f0"/><stop offset="1" stop-color="#d8f3ee"/></linearGradient><rect x="-600" width="3400" height="345" fill="url(#sk)"/><circle cx="640" cy="70" r="34" fill="#ffcf33"/>`;
+ const town=`${Array.from({length:22},(_,i)=>{const h=110+(i*67%90),x=i*118-160;return `<path d="M${x} 340V${340-h}l50-34 50 34V340Z" fill="${['#f2a07b','#f7c86f','#8cc9c0','#d9a5dc'][i%4]}"/><rect x="${x+20}" y="${360-h}" width="20" height="26" fill="#fff3cf"/><rect x="${x+60}" y="${360-h}" width="20" height="26" fill="#fff3cf"/>`}).join('')}`;
+ const road=`<rect x="-600" y="336" width="3400" height="90" fill="#d9c9b4"/><path d="M-600 340H2800" stroke="#b9a58c" stroke-width="8"/>`,river=`<path d="M1440 336H1640L1700 430H1390Z" fill="#5a5470"/>${[0,1,2,3,4].map(i=>`<path d="M${1458+i*38} 342h20l${(i-2)*7+4} 80h-28z" fill="#ffffff"/>`).join('')}`;
+ return (knows('weather')?sky:dull(sky))+(knows('reading')?town:dull(town))+(knows('walk')?road:dull(road))+(knows('traffic')?river:dull(river));
+}
+const drawOb=(o,force)=>{const s=`<g stroke="${I}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${o[5]()}</g>`;return force||knows(o[1])?s:dull(s)};
+const icon=o=>{const b=o[4];return `<svg viewBox="${b.map((v,i)=>v+(i<2?-6:12)).join(' ')}" aria-hidden="true">${drawOb(o,1)}</svg>`};
+function build(){
+ W.innerHTML=`<g font-family="Grandstander,sans-serif">${bg()}${Object.entries(OB[S.sc]).map(([i,o])=>{const b=o[4];return `<g class="ob" data-o="${i}" tabindex="0" role="button" aria-label="${nameOf(o)}" transform="translate(${o[0]} 342)"><rect x="${b[0]-8}" y="${b[1]-8}" width="${b[2]+16}" height="${b[3]+16}" fill="#ffffff" fill-opacity="0"/>${drawOb(o)}</g>`}).join('')}</g><g id="me"></g><g id="fx"></g><g id="mark"><path d="M-11-22H11L0-4Z" fill="#ff5a3c" stroke="${I}" stroke-width="4" stroke-linejoin="round"/></g>`;
+}
+function guy(t,mv){ /* feet at 0,0 */
+ const k=nK(),w=mv?Math.sin(t*11)*24:0,c=knows('clothes'),sk='#ffc9a3',z=P.fx==='zap'&&P.ft>0,hurt=P.ft>0&&P.fx!=='happy'&&P.fx!=='love',sm=P.ft>0&&!hurt||k>12;
+ const ey=k<6?[-3,4]:k<14?[0,2]:[0,0],leg=c?'#5b7fd6':sk,bl=(t%3.7)<.13;
+ const hair=z?'<path d="M-24-128L-34-160L-16-146L-8-172L2-148L16-170L18-146L36-156L24-126Z" fill="#8a5a33"/>':`<path d="M-26-122Q-30-152 0-152T26-122Q16-136 4-134T-26-122Z" fill="#8a5a33"/><path d="M-2-150Q-10-170 6-172" fill="none"/>`;
+ return `<g stroke="${I}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+ <g transform="rotate(${w} -8 -40)"><path d="M-9-40V-4h-8" stroke="${I}" stroke-width="17"/><path d="M-9-40V-4h-6" stroke="${leg}" stroke-width="10"/></g>
+ <g transform="rotate(${-w} 8 -40)"><path d="M9-40V-4h8" stroke="${I}" stroke-width="17"/><path d="M9-40V-4h6" stroke="${leg}" stroke-width="10"/></g>
+ <path d="M-22-38Q-26-94 0-96T22-38Z" fill="${c?'#ff5a3c':sk}"/>${c?'<path d="M-8-62h16" stroke="#ffcf33" stroke-width="8"/>':'<path d="M-23-48H23L20-32H6L0-38L-6-32H-20Z" fill="#ffffff"/><circle cx="4" cy="-62" r="1.5"/>'}
+ <g transform="rotate(${w*.9+(hurt?120:8)} -20 -82)"><path d="M-20-82V-50" stroke-width="15"/><path d="M-20-82V-50" stroke="${c?'#ff5a3c':sk}" stroke-width="8"/></g>
+ <g transform="rotate(${-w*.9-(hurt||P.ft>0?120:8)} 20 -82)"><path d="M20-82V-50" stroke-width="15"/><path d="M20-82V-50" stroke="${P.fx==='burn'&&P.ft>0?'#ff5a3c':c?'#ff5a3c':sk}" stroke-width="8"/></g>
+ <ellipse cx="0" cy="-122" rx="28" ry="27" fill="${P.ft>0&&P.fx==='cold'?'#9fd0ff':sk}"/>${hair}
+ ${bl?'<path d="M-16-122h10M6-122h10"/>':`<circle cx="-10" cy="-123" r="8.5" fill="#ffffff"/><circle cx="11" cy="-123" r="${k<10?10:8.5}" fill="#ffffff"/><circle cx="${-10+ey[0]}" cy="-122" r="3" fill="${I}" stroke="none"/><circle cx="${11+ey[1]}" cy="${k<10?-126:-122}" r="3" fill="${I}" stroke="none"/>`}
+ ${hurt?'<ellipse cx="1" cy="-105" rx="7" ry="6" fill="#8b2635"/>':sm?'<path d="M-9-108Q1-97 11-108" fill="none"/>':`<path d="M-7-106Q2-103 8-107" fill="none"/>${k<6?'<path d="M7-105v7" stroke="#4db5ff"/>':''}`}</g>`;
+}
+
+/* ---------- Loop ---------- */
+const P={tx:null,goal:null,dir:1,fx:'',ft:0,parts:[]},held={};let last=0,busy=false,near=null,T=0;
+const FX={zap:['#ffcf33','#ffffff'],burn:['#ff5a3c','#ffb454'],wet:['#4db5ff','#bfe3ff'],cold:['#bfe3ff','#ffffff'],boom:['#ffcf33','#ff5a3c'],happy:['#3fa34d','#ffcf33'],love:['#ff9ecb','#ff5a3c'],leaf:['#3fa34d','#8cc96a'],feather:['#ffffff','#8fa3b8'],bubble:['#ffffff','#ff9ecb']};
+function react(f){P.fx=f||'';P.ft=f?1.5:0;const c=FX[f];if(c&&!calm)for(let i=0;i<18;i++)P.parts.push({x:S.x,y:290,vx:(Math.random()-.5)*340,vy:-90-Math.random()*240,l:1,c:c[i%2],r:4+Math.random()*6,g:f==='bubble'||f==='love'?-40:520})}
+function size(){const r=W.getBoundingClientRect();vw=H*r.width/Math.max(1,r.height)}
+const ro=new ResizeObserver(size);ro.observe(W);
+function frame(now){
+ const dt=Math.min(.05,(now-last)/1000||0);last=now;T+=dt;
+ if(document.querySelector('#night.on,#sheet.on,#game.on'))return void requestAnimationFrame(frame);
+ let mv=0;
+ if(!busy){
+  const k=(held.ArrowRight||held.d?1:0)-(held.ArrowLeft||held.a?1:0);
+  if(k){P.tx=S.x+k*40;P.goal=null}
+  if(P.tx!=null){const d=P.tx-S.x,sp=(knows('walk')?270:120)*dt;
+   if(Math.abs(d)<=sp){S.x=P.tx;P.tx=null}else{S.x+=Math.sign(d)*sp;P.dir=Math.sign(d);mv=1}
+   let [lo,hi]=LIM[S.sc];if(S.sc==='street'&&!knows('traffic'))hi=Math.min(hi,1400);
+   if(S.x<lo||S.x>hi){S.x=clamp(S.x,lo,hi);P.tx=null;mv=0;if(hi===1400&&S.x===hi&&!P.goal)say('The grey river roars. Big metal fish. You need to learn how to <b>cross</b> it.')}
+   if(P.tx==null){if(P.goal){const g=P.goal;P.goal=null;open(g)}save()}
+   else if(near&&Math.abs(ob(near)[0]-S.x)>130)close();
+  }}
+ if(P.ft>0)P.ft-=dt;
+ const [a,b]=S.sc==='flat'?[-20,1900]:[0,2050];
+ const want=vw>b-a?(a+b-vw)/2:clamp(S.x-vw/2,a,b-vw);cam+=(want-cam)*(calm?1:Math.min(1,dt*6));
+ W.setAttribute('viewBox',`${cam.toFixed(1)} 0 ${vw.toFixed(1)} ${H}`);
+ const m=$('me');if(m){const jit=P.ft>.6&&P.fx==='zap'&&!calm?(Math.random()-.5)*9:0,hop=P.ft>0&&P.fx==='happy'&&!calm?-Math.abs(Math.sin(P.ft*9))*20:0,cr=!knows('walk');
+  m.setAttribute('transform',`translate(${(S.x+jit).toFixed(1)} ${388+hop}) scale(${P.dir} 1)${cr?` translate(-50 ${mv?-Math.abs(Math.sin(T*7))*5-16:-16}) rotate(72)`:''}`);
+  m.innerHTML=guy(T,mv);
+  P.parts=P.parts.filter(p=>(p.l-=dt*.9)>0);
+  $('fx').innerHTML=P.parts.map(p=>{p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(p.r*p.l).toFixed(1)}" fill="${p.c}" stroke="${I}" stroke-width="2"/>`}).join('');
+  const k=near&&ob(near);$('mark').setAttribute('transform',k?`translate(${k[0]} ${342+k[4][1]+(calm?0:Math.sin(T*5)*4)})`:'translate(-9999 0)');}
+ requestAnimationFrame(frame);
+}
+
+/* ---------- Panel ---------- */
+const say=h=>$('say').innerHTML=h;
+function hud(){const k=nK();$('rank').innerHTML=`${[...RK].reverse().find(r=>k>=r[0])[1]}<small>Day ${S.day}, knows ${k} of ${SID.length} things</small>`;
+ $('energy').innerHTML=Array.from({length:Math.max(maxE(),S.en)},(_,i)=>`<i class="${i<S.en?'on':''}"></i>`).join('');$('energy').setAttribute('aria-label',`Energy ${S.en} of ${maxE()}`);
+ $('bBook').textContent=`Book ${Object.keys(S.fails).length}/${NF}`;$('bSound').textContent=S.mute?'Sound off':'Sound on'}
+function close(){near=null;idle()}
+function idle(){$('acts').innerHTML='<button data-a="think">Think hard</button>'+(S.en<=0?'<button class="main" data-a="sleep">Fall asleep here</button>':'')}
+function open(i){near=i;const o=ob(i);say(`<b>${nameOf(o)}.</b> ${knows(o[1])?'You know this one!':pick(['What is it? What does it want?','Hmm. Hmmmm.','It is a thing. That much is clear.','You drool a little while thinking.'])}`);acts()}
+function acts(){const o=ob(near);if(!o)return idle();
+ const note=a=>S.fails[near+'.'+a[0]]?'in the book':a[2]==='w'&&knows(a[3])?'you can do this':inMem(a[3])&&a[2]!=='u'&&a[2]!=='e'?'sleep on it':'';
+ $('acts').innerHTML=o[6].filter(a=>!('ue'.includes(a[2])||a[2]==='go')||knows(a[3])).map(a=>`<button data-a="${a[0]}" class="${a[2]==='z'||a[2]==='go'?'main':''}">${a[1]}${note(a)?`<small>${note(a)}</small>`:''}</button>`).join('')+(S.en<=0&&near!=='bed'?'<button class="main" data-a="sleep">Fall asleep here</button>':'')}
+function think(){const c=SID.filter(s=>!knows(s)&&!inMem(s)&&ready(s)),out=s=>OB.street[SK[s][2]];
+ const c2=c.filter(s=>knows('doors')||!out(s)),l=c2.length?c2:c,here=l.filter(s=>!!OB[S.sc][SK[s][2]]);
+ say(l.length?'<b>You think. It hurts.</b> '+SK[pick(here.length?here:l)][4]:S.mem.length?'<b>Your head is full.</b> Sleep, so it can sink in.':'<b>You know everything here.</b> Now collect every mistake in the book.')}
+function memo(s,kind,t){if(s&&!knows(s)&&ready(s)&&!inMem(s)){S.mem.push({s,k:kind,t});return 1}}
+function fail(id){const n=!S.fails[id];S.fails[id]=S.fails[id]||S.day;S.log.push('f');return n}
+function spend(){S.en=Math.max(0,S.en-1)}
+function done(h,learn){say(h+(learn?' <b>Your brain itches. Sleep on it.</b>':'')+(S.en<=0?' <b>Your eyes close by themselves.</b>':''));hud();acts();save()}
+async function act(id){
+ if(busy)return;
+ if(id==='think')return think();
+ if(id==='sleep')return night();
+ const a=near&&ob(near)[6].find(x=>x[0]===id);if(!a)return;
+ const [,lab,kind,sk,text,fx,game]=a;
+ if(kind==='go'){const out=S.sc==='flat';S.sc=out?'street':'flat';S.x=out?190:1730;P.tx=null;cam=out?0:1500;build();near=null;beep(420,.15,'triangle',0,640);idle();say(out?(knows('clothes')?'<b>Outside!</b> The ceiling is gone.':'<b>Outside!</b> Fresh air in new places. People stare at your underpants.'):'<b>Home.</b> It is where the bed is.');save();return}
+ if(kind==='w'&&!ready(sk)){const m=need(sk).filter(s=>!knows(s))[0];beep(160,.2,'square');return say(`<b>You try. Nothing happens.</b> Something is missing in your head. ${SK[m][4]}`)}
+ if(S.en<=0)return say('<b>Too tired.</b> Your brain has left. Go to sleep.');
+ if(kind==='e'){if(S.ate[id]===S.day)return say('<b>Full.</b> One a day, says your belly.');S.ate[id]=S.day;S.en+=2;react(fx);sGood();return done(text)}
+ if(game&&!knows(sk)){busy=true;const r=await play(game);busy=false;if(r==='quit')return;spend();
+  if(!r){S.prac[game]=(S.prac[game]||0)+1;const n=fail('g.'+game);react('boom');sBad();return done(`${n?'<b>New mistake!</b> ':''}${GF[game][1]} You learned a bit: next time will be easier.`)}}
+ else spend();
+ react(fx);
+ if(kind==='f'){const n=fail(near+'.'+id),l=memo(sk,'f',lab);if(fx==='happy'||fx==='love')beep(330,.3);else sBad();return done(`${n?'<b>New mistake!</b> ':''}${text}`,l)}
+ S.log.push('w');const l=kind==='w'&&memo(sk,'w',lab);sGood();done(text,l)}
+
+/* ---------- Night ---------- */
+let sel;
+function night(){busy=true;P.tx=null;const n=slots();sel=new Set(S.mem.slice(0,n).map(m=>m.s));beep(400,.9,'sine',0,120);
+ const L=S.log,st=L.map((k,i)=>{const x=20+i*(360/Math.max(1,L.length-1||1)),c=k==='f'?'#ff8a3c':'#4fe08a';return `<path d="M${L.length<2?200:x} 118Q${x} 70 200 34" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`}).join('');
+ const f=L.filter(k=>k==='f').length;
+ $('night').innerHTML=`<div class="in"><svg viewBox="0 0 400 120" aria-hidden="true">${st}<path d="M160 34Q154 12 178 12Q186-2 204 6Q226-2 232 16Q250 24 238 42Q230 58 206 52Q186 62 174 50Q160 48 160 34Z" fill="#ff9ecb" stroke="#fff8e6" stroke-width="4"/><path d="M180 22Q194 24 188 36M206 14Q200 28 214 32M222 28Q214 40 224 44" fill="none" stroke="#b2507f" stroke-width="4" stroke-linecap="round"/></svg>
+ <h2>Night ${S.day}</h2><p>${L.length?`Your brain plays the day back: ${L.length-f} went well, ${f} went badly. Both count.`:'You did nothing today. Your brain shows you a potato.'} ${S.mem.length>n?`There is only room for <b>${n}</b> memories. Choose. You can learn the rest again tomorrow.`:S.mem.length?'Everything fits in your head tonight.':'Nothing worth remembering. You dream about soup.'}</p>
+ <div class="grid">${S.mem.map(m=>{const o=OB.flat[SK[m.s][2]]||OB.street[SK[m.s][2]];return `<button class="card" data-m="${m.s}" style="--c:${m.k==='f'?'#ff8a3c':'#4fe08a'}" aria-pressed="${sel.has(m.s)}">${icon(o)}<b>${SK[m.s][0]}</b>${m.k==='f'?'Learned the hard way':'Learned properly'}: ${m.t.toLowerCase()}</button>`}).join('')}</div><button class="main" id="wake">Wake up</button></div>`;
+ $('night').classList.add('on');$('wake').focus({preventScroll:true});$('night').scrollTop=0}
+function morning(){const got=[...sel].filter(s=>!knows(s));got.forEach(s=>S.kn[s]=S.day);S.day++;S.mem=[];S.log=[];S.en=maxE();
+ if(S.sc==='flat')S.x=230;cam=S.sc==='flat'?0:cam;
+ $('night').classList.remove('on');busy=false;near=null;build();hud();idle();react(got.length?'happy':'');
+ say(got.length?got.map(s=>`<b>${SK[s][0]}:</b> ${SK[s][3]}`).join('<br>'):'<b>Good morning.</b> You are exactly as dumb as yesterday.');if(got.length)sGood();
+ if(knows('job')&&!S.won){S.won=1;end()}save()}
+function end(){const f=Object.keys(S.fails).length;sheet(`<h2>You are a certified human</h2><p>It took you ${S.day-1} days and ${f} different mistakes. You read, you pay, you make tea, and every morning you walk into a building without knowing why. Nobody can tell you apart from the others.</p>${f<NF?`<p>There are still ${NF-f} mistakes you have not made.</p>`:'<p>And you made every mistake there is. Legend.</p>'}`,'Keep going')}
+
+/* ---------- Sheets ---------- */
+function sheet(h,b='Close'){busy=true;P.tx=null;$('sheet').innerHTML=`<div class="in">${h}<div class="row"><button class="main" id="shut">${b}</button></div></div>`;$('sheet').classList.add('on');$('sheet').scrollTop=0;$('shut').focus({preventScroll:true})}
+function shut(){$('sheet').classList.remove('on');busy=false}
+const brain=()=>sheet(`<h2>Your brain</h2><p>${nK()} of ${SID.length} things are in there. The rest is air.</p><div class="grid">${SID.map(s=>{const o=OB.flat[SK[s][2]]||OB.street[SK[s][2]];return knows(s)?`<div class="card">${icon(o)}<b>${SK[s][0]}</b>${SK[s][3]}</div>`:`<div class="card" style="background:#e6e0ee"><b>?</b>${ready(s)?'You could learn this now.':`Needs ${need(s).filter(x=>!knows(x)).length} more thing${need(s).filter(x=>!knows(x)).length>1?'s':''} first.`}</div>`}).join('')}</div><div class="row"><button id="wipe">Forget everything and start over</button></div>`);
+const book=()=>sheet(`<h2>Book of mistakes</h2><p>${Object.keys(S.fails).length} of ${NF} made so far. Aim for all of them.</p><ul>${Object.entries(FA).sort((a,b)=>!!S.fails[b[0]]-!!S.fails[a[0]]).map(([k,f])=>S.fails[k]?`<li><b>${f[0]}</b> (day ${S.fails[k]})<br>${f[1]}</li>`:`<li class="no"><b>Not made yet.</b> Something with: ${nameOf(f[2])}</li>`).join('')}</ul>`);
+
+/* ---------- Mini-games: resolve true, false or 'quit' ---------- */
+function play(g){return new Promise(res=>{
+ const el=$('game'),ez=Math.min(4,S.prac[g]||0);let raf=0,over=false,keys=null;
+ const fin=r=>{if(over)return;over=true;cancelAnimationFrame(raf);removeEventListener('keydown',kd);removeEventListener('keyup',ku);setTimeout(()=>{el.classList.remove('on');res(r)},r==='quit'?0:500)};
+ const kd=e=>{if(keys?.[e.key]&&!e.repeat){e.preventDefault();keys[e.key](1)}},ku=e=>{keys?.[e.key]?.(0)};
+ addEventListener('keydown',kd);addEventListener('keyup',ku);
+ const show=(t,p,body)=>{el.innerHTML=`<div class="in"><h2>${t}</h2><p id="gp">${p}</p>${body}<div class="row"><button id="quit" style="min-height:44px;font-size:16px">Not now</button></div></div>`;el.classList.add('on');$('quit').onclick=()=>fin('quit')};
+ const cv=(w,h)=>{const c=$('gc'),d=Math.min(3,devicePixelRatio||1);c.width=w*d;c.height=h*d;c.style.aspectRatio=w+'/'+h;const x=c.getContext('2d');x.scale(d,d);x.lineWidth=4;x.strokeStyle=I;x.lineJoin=x.lineCap='round';return x};
+ const loop=f=>{let l=performance.now();const t=n=>{const dt=Math.min(.05,Math.max(0,(n-l)/1000));l=n;if(over)return;f(dt);raf=requestAnimationFrame(t)};raf=requestAnimationFrame(t)};
+ const hold=(id,f)=>{const b=$(id);b.onpointerdown=e=>{e.preventDefault();f(1)};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>f(0)};
+ const disc=(c,x,y,r,f)=>{c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=f;c.fill();c.stroke()};
+ const box=(c,x,y,w,h,f)=>{c.beginPath();c.rect(x,y,w,h);c.fillStyle=f;c.fill();c.stroke()};
+ if(g==='balance'){
+  show('Stand up','Lean against the wobble. Stay up until the bar is full.','<canvas id="gc"></canvas><div class="row"><button id="gl">Left</button><button id="gr">Right</button></div>');
+  const c=cv(400,280);let a=.06,v=0,L=0,R=0,t=0;const goal=6-ez*.7;keys={ArrowLeft:f=>L=f,ArrowRight:f=>R=f,a:f=>L=f,d:f=>R=f};hold('gl',f=>L=f);hold('gr',f=>R=f);
+  loop(dt=>{t+=dt;v+=(a*(4.4-ez*.5)+Math.sin(t*2.3)*(.9-ez*.12)+(R-L)*4.2)*dt;v*=1-dt*.7;a+=v*dt;
+   c.fillStyle='#ffd97a';c.fillRect(0,0,400,280);c.fillStyle='#c77b3b';c.fillRect(0,244,400,40);
+   box(c,20,16,360,18,'#fff8e6');c.fillStyle='#3fa34d';c.fillRect(22,18,356*Math.min(1,t/goal),14);
+   c.save();c.translate(200,246);c.rotate(a);box(c,-16,-52,12,52,'#ffc9a3');box(c,4,-52,12,52,'#ffc9a3');box(c,-24,-120,48,70,'#ffc9a3');box(c,-24,-66,48,18,'#ffffff');
+   c.beginPath();c.moveTo(-24,-112);c.lineTo(-64,-120-v*18);c.moveTo(24,-112);c.lineTo(64,-120+v*18);c.stroke();disc(c,0,-146,28,'#ffc9a3');c.beginPath();c.arc(0,-148,28,3.3,6.1);c.quadraticCurveTo(4,-164,-28,-152);c.fillStyle='#8a5a33';c.fill();c.stroke();disc(c,-10,-150,8,'#fff');disc(c,11,-150,10,'#fff');c.fillStyle=I;c.fillRect(-12+a*6,-152,4,4);c.fillRect(11+a*6,-153,4,4);c.beginPath();c.arc(0,-132,6,0,7);c.stroke();c.restore();
+   if(Math.abs(a)>1)fin(false);else if(t>=goal)fin(true)})}
+ if(g==='pour'){
+  show('Pour the tea','Hold to pour. It speeds up. Let go inside the green band.','<canvas id="gc"></canvas><div class="row"><button id="gh">Hold to pour</button></div>');
+  const c=cv(400,280);let h=0,fl=0,lv=0,was=0,dn=0;const lo=.7-ez*.04,hi=.84+ez*.02;const f=x=>{h=x;if(x)was=1};keys={' ':f,ArrowDown:f};hold('gh',f);
+  loop(dt=>{fl=h?fl+dt*.42:Math.max(0,fl-dt*1.6);lv+=fl*dt;if(!h&&was&&fl<=0&&!dn){dn=1;fin(lv>=lo&&lv<=hi)}if(lv>1&&!dn){dn=1;fin(false)}
+   c.fillStyle='#9fdcd3';c.fillRect(0,0,400,280);c.fillStyle='#8a5a33';c.fillRect(0,250,400,30);const y=q=>248-q*140;
+   c.fillStyle='#fff8e6';c.fillRect(140,104,120,144);c.fillStyle='#c77b3b';c.fillRect(140,y(Math.min(1,lv)),120,Math.min(1,lv)*140);c.fillStyle='#3fa34d99';c.fillRect(140,y(hi),120,y(lo)-y(hi));
+   c.beginPath();c.moveTo(140,100);c.lineTo(140,248);c.lineTo(260,248);c.lineTo(260,100);c.stroke();c.beginPath();c.arc(262,174,30,-1.4,1.4);c.stroke();
+   if(fl>0){c.save();c.lineWidth=4+fl*14;c.strokeStyle='#c77b3b';c.beginPath();c.moveTo(200,56);c.lineTo(200,y(Math.min(1,lv)));c.stroke();c.restore()}
+   c.save();c.translate(96,44);c.rotate(h?.35:0);c.beginPath();c.ellipse(0,0,50,34,0,0,7);c.fillStyle='#ff5a3c';c.fill();c.stroke();c.beginPath();c.moveTo(44,-8);c.lineTo(98,-18);c.stroke();c.restore()})}
+ if(g==='cross'){
+  show('Cross the grey river','Four lanes. Step when there is a gap. Do not be a bonnet ornament.','<canvas id="gc"></canvas><div class="row"><button id="gb">Back</button><button id="gf">Forward</button></div>');
+  const c=cv(400,300);let r=0;const sp=(.85-ez*.11),cars=[];for(let l=0;l<4;l++)cars.push({l,x:l*130-40,v:(l%2?-1:1)*(130+l*26)*sp,c:['#ff5a3c','#ffcf33','#2f9c95','#b25fd0'][l]});
+  const st=d=>{if(over)return;r=Math.max(0,r+d);beep(300+r*70,.08);if(r>=5)fin(true)};keys={ArrowUp:f=>f&&st(1),ArrowDown:f=>f&&st(-1),w:f=>f&&st(1),s:f=>f&&st(-1),' ':f=>f&&st(1)};$('gf').onclick=()=>st(1);$('gb').onclick=()=>st(-1);
+  loop(dt=>{c.fillStyle='#d9c9b4';c.fillRect(0,0,400,300);c.fillStyle='#5a5470';c.fillRect(0,50,400,200);c.fillStyle='#fff';for(let i=0;i<4;i++)c.fillRect(172,56+i*50,56,24);
+   const py=275-r*50;let hit=0;for(const k of cars){k.x+=k.v*dt;if(k.v>0&&k.x>470)k.x-=540;if(k.v<0&&k.x<-70)k.x+=540;const y=225-k.l*50;box(c,k.x-32,y-15,64,30,k.c);box(c,k.x-12,y-11,24,22,'#bfe3ff');if(r===k.l+1&&Math.abs(k.x-200)<43)hit=1}
+   disc(c,200,py,13,'#ffc9a3');c.beginPath();c.arc(200,py,13,3.3,6.1);c.fillStyle='#8a5a33';c.fill();c.stroke();if(hit&&!over)fin(false)})}
+ if(g==='simon'){
+  const sy=['ba','goo','mip','wub'],seq=Array.from({length:Math.max(3,5-ez)},()=>Math.random()*4|0);let at=0,lock=1;
+  show('Copy the mouth noises','Listen and watch...',`<h2 id="mouth" style="font-size:72px;min-height:80px">...</h2><div class="row">${sy.map((s,i)=>`<button data-s="${i}">${s}</button>`).join('')}</div>`);
+  const snd=i=>beep([262,330,392,494][i],.28,'square');const sh=i=>{const m=$('mouth');if(m)m.textContent=i<0?'...':sy[i]+'!'};
+  seq.forEach((s,i)=>{setTimeout(()=>{if(!over){sh(s);snd(s)}},700+i*800);setTimeout(()=>{if(!over)sh(-1)},700+i*800+560)});
+  setTimeout(()=>{if(over)return;lock=0;$('gp').textContent=`Your turn: ${seq.length} noises.`},700+seq.length*800);
+  const hit=i=>{if(lock||over)return;sh(i);snd(i);if(seq[at]!==i)return fin(false);at++;$('gp').textContent=`${at} of ${seq.length}. Keep going.`;if(at===seq.length)fin(true)};
+  keys={1:f=>f&&hit(0),2:f=>f&&hit(1),3:f=>f&&hit(2),4:f=>f&&hit(3)};el.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>hit(+b.dataset.s))}
+ if(g==='read'){
+  const w='BREAD';let at=0,miss=0;const mx=2+ez,sf=[...w].map((c,i)=>[c,i]).sort(()=>Math.random()-.5);
+  show('Follow the ants',`What is this thing called? Tap the ants in the right order. ${mx} slips allowed.`,`<svg viewBox="0 0 200 90" style="height:110px;width:100%" aria-label="A loaf of bread"><path d="M24 74Q8 24 50 24H150Q192 24 176 74Z" fill="#c77b3b" stroke="#fff8e6" stroke-width="5"/><path d="M62 34L50 58M102 34L90 58M142 34L130 58" stroke="#ffe0a8" stroke-width="7" stroke-linecap="round"/></svg><h2 id="wd" style="font-size:48px;letter-spacing:.1em">_____</h2><div class="row">${sf.map(([c,i])=>`<button data-l="${i}">${c}</button>`).join('')}</div>`);
+  el.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{if(over)return;if(w[at]===b.textContent){at++;b.disabled=true;b.style.opacity=.3;beep(300+at*80,.15);$('wd').textContent=w.slice(0,at).padEnd(5,'_');if(at===5)fin(true)}else{miss++;beep(140,.2,'square');$('gp').textContent=miss>mx?'The ants are disappointed.':`The ants shake their heads. ${mx-miss} slips left.`;if(miss>mx)fin(false)}})}
+})}
+
+/* ---------- Input ---------- */
+const go=i=>{if(busy||S.begun!==1)return;const o=ob(i);beep(240,.06);if(Math.abs(o[0]-S.x)<3)return open(i);if(near)close();P.goal=i;P.tx=clamp(o[0],...LIM[S.sc]);if(i==='office'&&!knows('traffic')){P.goal=null;P.tx=1410}};
+W.addEventListener('click',e=>{if(busy||S.begun!==1)return;const g=e.target.closest('.ob');if(g)return go(g.dataset.o);const r=W.getBoundingClientRect();P.goal=null;P.tx=cam+(e.clientX-r.left)/r.width*vw});
+W.addEventListener('keydown',e=>{const g=e.target.closest?.('.ob');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go(g.dataset.o)}});
+$('acts').addEventListener('click',e=>{const b=e.target.closest('button');if(b)act(b.dataset.a)});
+$('night').addEventListener('click',e=>{if(e.target.closest('#wake'))return morning();const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;if(sel.has(m))sel.delete(m);else{if(sel.size>=slots()){const f=[...sel][0];sel.delete(f);$('night').querySelector(`[data-m=${f}]`).setAttribute('aria-pressed',false)}sel.add(m)}b.setAttribute('aria-pressed',sel.has(m));beep(sel.has(m)?520:260,.1)});
+$('sheet').addEventListener('click',e=>{if(e.target.closest('#shut'))return shut();const w=e.target.closest('#wipe');if(!w)return;if(!w.dataset.sure){w.dataset.sure=1;w.textContent='Really? Tap again to forget everything';return}const m=S.mute;S=Object.assign(fresh(),{mute:m,begun:1});shut();near=null;cam=0;build();hud();idle();hello();save()});
+$('bBrain').onclick=()=>busy||brain();$('bBook').onclick=()=>busy||book();$('bSound').onclick=()=>{S.mute=S.mute?0:1;hud();save();beep(500)};
+addEventListener('keydown',e=>{held[e.key]=1;if(e.key==='Escape'&&$('sheet').classList.contains('on'))shut();if(!busy&&(e.key==='e'||e.key==='E')&&S.begun===1){const n=Object.entries(OB[S.sc]).map(([i,o])=>[Math.abs(o[0]-S.x),i]).sort((a,b)=>a[0]-b[0])[0];if(n[0]<110)go(n[1])}});
+addEventListener('keyup',e=>delete held[e.key]);addEventListener('blur',()=>{for(const k in held)delete held[k]});
+const hello=()=>say('<b>Hello, brain? Nobody home.</b> Tap anything to crawl over and poke it. Tap the floor to move.');
+$('start').onclick=()=>{$('title').classList.remove('on');S.begun=1;sGood();idle();near=null;if(S.day>1||nK()||Object.keys(S.fails).length)say('<b>You again!</b> Where were we?');else hello();save()};
+
+/* ---------- Start ---------- */
+function start(d){if(okS(d))S=Object.assign(fresh(),d);const back=S.begun===1;S.begun=0;if(back)$('start').textContent='Keep learning';
+ size();cam=S.sc==='flat'?-20:S.x-vw/2;build();hud();say('Everything is grey because you do not understand it yet.');requestAnimationFrame(frame)}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>Object.assign({},S,{begun:1}));
+hot?.ready?hot.ready(start):start(hot?.data);
+window.bornDumb={get S(){return S},SK,OB,FA,act,go,play};
+}
+</script></body></html>

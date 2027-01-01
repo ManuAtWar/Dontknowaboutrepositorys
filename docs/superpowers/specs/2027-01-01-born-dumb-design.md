@@ -1,0 +1,17 @@
+# Born Dumb: design
+
+**Why:** a funny browser game of the owner's own, built on one loop: try, fail, sleep, learn, repeat.
+
+**First version:** a flat and a street, 25 things to learn, a book of funny mistakes, a night where you
+choose what to remember, five mini-games, automatic saving. English. Phone and desktop.
+
+**Rules that matter**
+- Mistakes teach. Many things are learned from the wrong action.
+- Nothing is known until you sleep on it. Brain room is limited; anything left out can be learned again.
+- What you do not understand has no colour and a silly name. Signs are unreadable until you can read.
+- Losing a mini-game makes the next try easier, so nobody gets stuck.
+
+**Approaches:** one plain HTML file with drawn SVG (picked: opens anywhere, no build step), a game engine such
+as Godot (heavier, slow to load on phones), or text only (loses the grey-to-colour idea).
+
+**Not in this version:** teaching other dumb humans, supermarket, university, space.
