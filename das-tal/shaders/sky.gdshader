@@ -8,6 +8,7 @@ uniform vec3 cloud_dark : source_color = vec3(0.6);
 uniform vec3 sun_dir = vec3(0.0, 1.0, 0.0);
 uniform vec3 moon_dir = vec3(0.0, 1.0, 0.0);
 uniform float night = 0.0;
+uniform float nordlicht = 0.0;
 uniform vec3 bounce : source_color = vec3(0.3, 0.24, 0.16); // Licht, das der Boden zurueckwirft
 float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 void sky() {
@@ -32,6 +33,19 @@ void sky() {
 		float cloud = texture(noise, mw).r * 0.6 + texture(noise, mw * vec2(3.0, 3.4)).g * 0.4;
 		float lane = smoothstep(0.36, 0.60, texture(noise, mw * vec2(2.0, 1.6) + 0.3).a);
 		col += mix(vec3(0.07, 0.10, 0.20), vec3(0.12, 0.115, 0.17), core) * (band * 0.35 + core * lane) * cloud * night * smoothstep(0.0, 0.25, d.y) * 1.1;
+	}
+	if (nordlicht > 0.0 && night > 0.1 && d.y > 0.02) { // wehende Vorhaenge aus gruenem Licht
+		vec3 au = vec3(0.0);
+		for (int i = 0; i < 9; i++) {
+			float h = 0.55 + float(i) * 0.075;
+			vec2 q = d.xz / (d.y + 0.10) * h;
+			float w = texture(noise, q * 0.035 + vec2(TIME * 0.0011, 0.0)).r - 0.5;
+			float zug = abs(q.y + 1.3 + w * 7.5 + sin(q.x * 0.7 + TIME * 0.05) * 0.35);
+			float strahl = 0.45 + 0.9 * texture(noise, vec2(q.x * 0.22 + w * 2.0 + TIME * 0.004, 0.3)).b;
+			float u = float(i) / 8.0;
+			au += mix(vec3(0.10, 0.95, 0.45), vec3(0.45, 0.20, 0.85), u * u) * exp(-zug * zug * 2.6) * strahl * (1.0 - u * 0.75);
+		}
+		col += au * 0.13 * nordlicht * night * smoothstep(0.02, 0.22, d.y);
 	}
 	float m = dot(d, moon_dir);
 	col += vec3(0.95, 0.95, 0.88) * smoothstep(0.99965, 0.99978, m) * night * (0.75 + 0.4 * texture(noise, d.xy * 7.0).g);

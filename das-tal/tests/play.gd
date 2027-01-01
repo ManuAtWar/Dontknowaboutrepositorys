@@ -105,7 +105,7 @@ func _ready() -> void:
 	g = load("res://scenes/main.tscn").instantiate()
 	g.bot = true
 	add_child(g)
-	g.set_process(false)
+	g.set_process(false); g.surv.luck = true
 	g.new_game()
 	var t0 := Time.get_ticks_msec()
 	ok("Start in Stufe 0", g.s.stufe == 0)
@@ -123,6 +123,14 @@ func _ready() -> void:
 		if g.s.gras < 3: fetch("gras")
 	step(.1); ok("Holz und Gras -> Stufe 4 (%s)" % when(), g.s.stufe == 4)
 	eat(); drink(); go(g.pos + Vector3(-14, 0, 0), 1.0, 20)
+	for i in 6: # Lagerplatz auf trockenem Boden
+		if g.world.height(g.pos.x, g.pos.z) > 0.6: break
+		var dry := Vector3.ZERO
+		for k in 16: # zum naeheren Ufer, nicht durch die Tiefe
+			var q: Vector3 = g.pos + Vector3(cos(TAU * k / 16.0), 0, sin(TAU * k / 16.0)) * (6.0 + i * 3.0)
+			if g.world.height(q.x, q.z) > maxf(0.6, g.world.height(dry.x, dry.z) if dry != Vector3.ZERO else 0.6): dry = q
+		if dry != Vector3.ZERO: go(dry, 1.0, 15)
+	print("Boden vor der Nacht: %.2f m, Fluss %.1f m" % [g.world.height(g.pos.x, g.pos.z), g.world.river_dist(g.pos.x, g.pos.z)])
 	print("Zustand vor der Nacht (%s): " % when(), g.s)
 	while g.world.hour < 18.2 and g.playing: step(1)
 	g.hold = false; g.do("feuer"); step(.2)

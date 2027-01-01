@@ -7,6 +7,7 @@ var title_font: FontFile = preload("res://assets/fonts/titel.woff2")
 var text_font: FontFile = preload("res://assets/fonts/text.woff2")
 var game: Node
 var needs: Control
+var _grund := StyleBoxFlat.new()
 var story: Label
 var goal: Label
 var prompt: Label
@@ -23,6 +24,9 @@ var _st := 0.0
 var _nt := 0.0
 var progress := -1.0
 var show_all := 0.0
+var hit := 0.0
+var _ban := ""
+var _bt := 0.0
 var _icons := {"wasser": 0.0, "nahrung": 0.0, "waerme": 0.0, "kraft": 0.0}
 
 func _label(size: int, font: Font, preset: int, off: Rect2, align := HORIZONTAL_ALIGNMENT_CENTER) -> Label:
@@ -61,7 +65,11 @@ func setup(g: Node) -> void:
 	needs = Control.new()
 	_full(needs)
 	needs.draw.connect(_draw_needs)
-	goal = _label(23, text_font, Control.PRESET_TOP_LEFT, Rect2(44, 36, 560, 90), HORIZONTAL_ALIGNMENT_LEFT)
+	_grund.bg_color = Color(0.05, 0.035, 0.03, 0.42)
+	_grund.set_corner_radius_all(10)
+	_grund.shadow_color = Color(0.05, 0.035, 0.03, 0.18)
+	_grund.shadow_size = 10
+	goal = _label(23, text_font, Control.PRESET_TOP_LEFT, Rect2(44, 36, 780, 300), HORIZONTAL_ALIGNMENT_LEFT)
 	note = _label(22, text_font, Control.PRESET_TOP_RIGHT, Rect2(-484, 36, 440, 90), HORIZONTAL_ALIGNMENT_RIGHT)
 	acts = _label(21, text_font, Control.PRESET_BOTTOM_RIGHT, Rect2(-504, -170, 460, 130), HORIZONTAL_ALIGNMENT_RIGHT)
 	acts.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
@@ -133,10 +141,18 @@ func open_menu(title: String, sub: String, items: Array) -> void:
 		box.add_child(b)
 		if not first:
 			first = b
-	first.grab_focus()
+	if first:
+		first.grab_focus()
 
 func close_menu() -> void:
 	menu.visible = false
+
+func banner(t: String) -> void:
+	_ban = t
+	_bt = 4.2
+
+func quiet() -> bool:
+	return _queue.is_empty() and story.text == ""
 
 func say(lines: Array) -> void:
 	for l: String in lines:
@@ -173,15 +189,23 @@ func update(dt: float, s: Dictionary, playing: bool) -> void:
 		var want := 1.0 if float(s[k]) < 0.55 or show_all > 0 else 0.0
 		_icons[k] = lerpf(_icons[k], want, 1.0 - exp(-dt * 4))
 		_icons[k + "_v"] = s[k]
+	hit = maxf(0, hit - dt * 1.6)
+	_bt -= dt
 	var hurt: float = 1.0 - float(s.leben)
 	var worst := minf(minf(s.wasser, s.nahrung), minf(s.waerme, s.kraft))
 	var c := Color(0, 0, 0, 0.30).lerp(Color(0.02, 0.015, 0.02, 0.88), smoothstep(0.3, 0.0, worst))
-	c = c.lerp(Color(0.30, 0.02, 0.01, 0.80), clampf(hurt * 0.95, 0, 1))
+	c = c.lerp(Color(0.30, 0.02, 0.01, 0.80), clampf(hurt * 0.7 + hit * 0.6, 0, 1))
 	(vign.material as ShaderMaterial).set_shader_parameter("col", c)
 	needs.queue_redraw()
 
 func _draw_needs() -> void:
 	var h := needs.size.y
+	if goal.text != "": # weicher dunkler Grund, damit die Aufgabe auch vor hellem Himmel lesbar ist
+		var gr := text_font.get_multiline_string_size(goal.text, HORIZONTAL_ALIGNMENT_LEFT, goal.size.x, 23, -1, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE)
+		var gs := Vector2(gr.x + 40.0, goal.get_line_count() * goal.get_line_height() + 24.0)
+		needs.draw_style_box(_grund, Rect2(Vector2(24, 24), gs))
+	_draw_marks()
+	_draw_more(h)
 	var x := 78.0
 	for k: String in ["wasser", "nahrung", "waerme", "kraft"]:
 		var a: float = _icons[k]
@@ -202,6 +226,84 @@ func _draw_needs() -> void:
 		var c := Vector2(needs.size.x / 2, h - 150)
 		needs.draw_arc(c, 24, 0, TAU, 48, Color(0, 0, 0, 0.45), 7, true)
 		needs.draw_arc(c, 24, -PI / 2, -PI / 2 + TAU * clampf(progress, 0.001, 1), 48, Color(1.0, 0.72, 0.36), 5, true)
+
+## Wegweiser: sichtbar als Ring mit Name und Weite, sonst als Pfeil am Rand
+func _draw_marks() -> void:
+	var cam: Camera3D = game.cam
+	var size_ := needs.size
+	for m: Array in game.marks:
+		var at: Vector3 = m[0]
+		var l := cam.global_transform.affine_inverse() * at
+		var p := Vector2.INF
+		if l.z < -0.1:
+			p = cam.unproject_position(at) / needs.get_viewport_rect().size * size_
+		var inside := p.is_finite() and Rect2(Vector2(50, 70), size_ - Vector2(100, 250)).has_point(p)
+		if m[1] == "": # Kleinkram gleich vor dir
+			if inside:
+				needs.draw_circle(p, 2.6, Color(INK, 0.75 * clampf((8.0 - float(m[2])) / 2.0, 0.0, 1.0)), true, -1, true)
+			continue
+		var gold := Color(1.0, 0.80, 0.42, 0.95) if m[1] == "Etwas glänzt" else Color(INK, 0.9)
+		var t := "%s  %d m" % [m[1], int(m[2])]
+		if inside:
+			needs.draw_circle(p, 8, Color(0, 0, 0, 0.35), true, -1, true)
+			needs.draw_arc(p, 7, 0, TAU, 28, gold, 2, true)
+			_mark_text(p + Vector2(0, -16), t, gold)
+		else:
+			var side := 1.0 if l.x >= 0 else -1.0
+			var q := Vector2(size_.x / 2 + side * (size_.x / 2 - 44), size_.y * 0.52)
+			if m[1] == "Ast":
+				q.y += 58
+			needs.draw_colored_polygon(PackedVector2Array([q + Vector2(side * 16, 0), q + Vector2(-side * 4, -10), q + Vector2(-side * 4, 10)]), gold)
+			var halb := minf(text_font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x / 2.0 + 6.0, 170.0)
+			_mark_text(Vector2(clampf(q.x, halb + 26.0, size_.x - halb - 26.0), q.y - 20.0), t, gold)
+
+func _mark_text(p: Vector2, t: String, c: Color) -> void:
+	needs.draw_string_outline(text_font, p - Vector2(170, 0), t, HORIZONTAL_ALIGNMENT_CENTER, 340, 18, 6, Color(0, 0, 0, 0.6))
+	needs.draw_string(text_font, p - Vector2(170, 0), t, HORIZONTAL_ALIGNMENT_CENTER, 340, 18, c)
+
+## Leben und Ausdauer, Waffen, Tageszeit, Fadenkreuz, grosse Meldungen, Leben der Gegner
+func _draw_more(h: float) -> void:
+	var v: Survival = game.surv
+	var s: Dictionary = game.s
+	var w := needs.size.x
+	for q: Array in [[float(s.leben), Color(0.86, 0.26, 0.18), 46.0, 9.0], [v.stam, Color(0.93, 0.80, 0.50), 33.0, 5.0]]:
+		if q[1].g > 0.5 and v.stam > 0.99:
+			continue
+		needs.draw_rect(Rect2(w / 2 - 170, h - q[2], 340, q[3]), Color(0, 0, 0, 0.45))
+		needs.draw_rect(Rect2(w / 2 - 170, h - q[2], 340 * clampf(q[0], 0, 1), q[3]), q[1])
+	# Waffen
+	var bx := w / 2 - 172.0
+	var names := ["Klinge" if "klinge" in s.funde else ("Keil" if s.keil else "Hand"), "Axt", "Speer", "Fackel", "Bogen"]
+	var have := [true, s.axt, s.speer > 0, s.fackel > 0 or s.glut > 0, s.bogen]
+	for i in 5:
+		if not have[i]:
+			continue
+		var on: bool = s.waffe == Survival.WAFFEN[i]
+		var t := "%d  %s%s" % [i + 1, names[i], " ×%d" % s.speer if i == 2 else (" ×%d" % s.pfeil if i == 4 else "")]
+		needs.draw_string_outline(text_font, Vector2(bx + i * 88, h - 60), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 6, Color(0, 0, 0, 0.55))
+		needs.draw_string(text_font, Vector2(bx + i * 88, h - 60), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1.0, 0.72, 0.36) if on else Color(INK, 0.85))
+	# Tageszeit als Bogen
+	var c := Vector2(w / 2, 58)
+	var u := fposmod(game.world.hour - 6.0, 24.0) / 12.0
+	needs.draw_arc(c, 30, PI, TAU, 32, Color(INK, 0.30), 2, true)
+	var a := PI + PI * fmod(u, 1.0)
+	needs.draw_circle(c + Vector2(cos(a), sin(a)) * 30, 6, Color(1.0, 0.80, 0.42) if u < 1.0 else (Color(1.0, 0.32, 0.25) if v.siege == "blut" else Color(0.72, 0.80, 0.95)), true, -1, true)
+	needs.draw_string(text_font, c + Vector2(-60, 0), "Tag %d" % game.world.day, HORIZONTAL_ALIGNMENT_CENTER, 120, 16, Color(INK, 0.75))
+	if v.aiming:
+		var m := needs.size / 2
+		var sk := v.lvl("bogen" if s.waffe == "bogen" else "wurf")
+		var full := v.charge >= 1.0
+		needs.draw_arc(m, 26.0 - 13.0 * v.charge - sk * 1.8, 0, TAU, 40, Color(1.0, 0.78, 0.45, 0.95) if full else Color(INK, 0.7), 2.0 if full else 1.3, true)
+		needs.draw_circle(m, 1.8, INK)
+	for f in v.foes():
+		if f is Beast and (f as Beast).life < (f as Beast).full - 0.01 and not game.cam.is_position_behind(f.position):
+			var p: Vector2 = game.cam.unproject_position(f.position + Vector3(0, 1.15, 0)) / needs.get_viewport_rect().size * needs.size
+			needs.draw_rect(Rect2(p.x - 27, p.y, 54, 4), Color(0, 0, 0, 0.5))
+			needs.draw_rect(Rect2(p.x - 27, p.y, 54 * clampf((f as Beast).life / (f as Beast).full, 0, 1), 4), Color(0.86, 0.3, 0.2))
+	if _bt > 0:
+		var al := clampf(_bt, 0, 1) * clampf((4.2 - _bt) * 3.0, 0, 1)
+		needs.draw_string_outline(title_font, Vector2(0, h * 0.27), _ban, HORIZONTAL_ALIGNMENT_CENTER, w, 58, 10, Color(0, 0, 0, 0.4 * al))
+		needs.draw_string(title_font, Vector2(0, h * 0.27), _ban, HORIZONTAL_ALIGNMENT_CENTER, w, 58, Color(1.0, 0.80, 0.52, al))
 
 func _icon(k: String, c: Vector2, col: Color) -> void:
 	var p := PackedVector2Array()

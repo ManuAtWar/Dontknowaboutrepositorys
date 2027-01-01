@@ -263,7 +263,7 @@ func _solid(f: Form, has: PackedByteArray, blobs: Array, p: Vector3) -> bool:
 	return false
 
 ## Sucht vom Koerper aus in Blickrichtung das erste feste Stueck
-func aim(from: Vector3, dir: Vector3, reach := 2.1) -> Dictionary:
+func aim(from: Vector3, dir: Vector3, reach := 2.1, sharp := false) -> Dictionary:
 	var cand := []
 	for o: Dictionary in _near(from, 9.0):
 		if o.part:
@@ -281,7 +281,7 @@ func aim(from: Vector3, dir: Vector3, reach := 2.1) -> Dictionary:
 			if not rest.is_empty():
 				return rest
 		var d := (dir + right * off.x + Vector3.UP * off.y).normalized()
-		var s := 0.15
+		var s := 0.0 if sharp else 0.15
 		while s < reach:
 			var p := from + d * s
 			for c: Array in cand:
@@ -291,6 +291,8 @@ func aim(from: Vector3, dir: Vector3, reach := 2.1) -> Dictionary:
 				if _solid(f, has, bl, c[1] * p):
 					return {"part": c[0], "obj": c[2], "pos": p, "dir": d, "kind": f.kind}
 			s += 0.045
+		if sharp: # Geschosse treffen nur genau
+			return {}
 	return {}
 
 ## Schiebt Mensch und Tier aus angeschlagenen Felsen heraus, Wuerfel fuer Wuerfel
@@ -338,20 +340,30 @@ func _crush() -> void:
 		for b in bodies:
 			if not b.visible or now < int(_safe.get(b, 0)) or not _beside(a, b.position, 0.4):
 				continue
-			var tall: bool = b is Human
-			for n in 27:
-				@warning_ignore("integer_division")
-				var ring := n / 3
-				var d := Vector3.ZERO if ring == 0 else Vector3(cos(TAU * ring / 8), 0, sin(TAU * ring / 8)) * 0.36
-				var q: Vector3 = b.position + d + Vector3.UP * ([0.4, 1.0, 1.65] if tall else [0.3, 0.6, 0.95])[n % 3]
-				var i := a.form.index(inv * q)
-				if i < 0 or not a.has[i]:
-					continue
-				var v := (rb.linear_velocity + rb.angular_velocity.cross(q - rb.position)).length()
-				if v > 2.5:
-					_safe[b] = now + 1200
-					hurt_cb.call(b, clampf((v - 1.5) * 0.09 * clampf(rb.mass / 200.0, 0.25, 2.0), 0.04, 0.7))
-				break
+			var i := _touch(a, inv, b)
+			if i < 0:
+				continue
+			var q: Vector3 = rb.transform * a.local * a.form.at(i)
+			var v := (rb.linear_velocity + rb.angular_velocity.cross(q - rb.position)).length()
+			if v > 2.5:
+				_safe[b] = now + 1200
+				hurt_cb.call(b, clampf((v - 1.5) * 0.09 * clampf(rb.mass / 200.0, 0.25, 2.0), 0.04, 0.7))
+
+## Erster Wuerfel des Stuecks, der im Koerper steckt. Das Netz ist so dicht, dass auch duennes Holz nicht durchfaellt.
+func _touch(a: Part, inv: Transform3D, b: Node3D) -> int:
+	var low := 0.4 if b is Human else 0.3
+	var high := 1.65 if b is Human else 0.95
+	var rows := ceili((high - low) / 0.13)
+	for k in 25:
+		var d := Vector3.ZERO
+		if k > 0: # innerer Ring 8, aeusserer Ring 16 Punkte
+			var ang := TAU * k / 8.0 if k <= 8 else TAU * k / 16.0
+			d = Vector3(cos(ang), 0, sin(ang)) * (0.18 if k <= 8 else 0.36)
+		for y in rows + 1:
+			var i := a.form.index(inv * (b.position + d + Vector3.UP * lerpf(low, high, float(y) / rows)))
+			if i >= 0 and a.has[i]:
+				return i
+	return -1
 
 ## Naechstes Holz eines angeschlagenen, noch stehenden Baums vor dem Schlagenden
 func _rest(cand: Array, from: Vector3, dir: Vector3, reach: float, low := 0.35, high := 1.5) -> Dictionary:
@@ -374,6 +386,8 @@ func _rest(cand: Array, from: Vector3, dir: Vector3, reach: float, low := 0.35, 
 
 func strike(hit: Dictionary, power: float) -> void:
 	var part: Part = hit.part
+	if part and (not is_instance_valid(part.node) or part.node.is_queued_for_deletion()):
+		return # das Stueck ist zerfallen, waehrend der Schlag noch in der Luft war
 	if not part:
 		part = _wake(hit.obj)
 	if hit.kind == "holz" and part.side == 0.0 and part.node is StaticBody3D and _chop(part, hit, power):
@@ -959,6 +973,7 @@ func _build(p: Part) -> void:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/broken.gdshader")
 	m.set_shader_parameter("mask", tex)
+	_w.oberflaeche(m, 2 if f.kind == "stein" else 1)
 	m.set_shader_parameter("origin", f.o)
 	m.set_shader_parameter("size", Vector3(f.n) * f.cell)
 	var all := _notches(p.obj) if f.kind == "holz" else []
@@ -978,11 +993,11 @@ func _build(p: Part) -> void:
 		m.set_shader_parameter("seite", p.side)
 		var wood := _notch_mesh(p)
 		if wood:
-			_show(p, wood, _w.vcol)
+			_show(p, wood, _w.holz)
 	_show(p, f.mesh, m)
 	var cut := _cut_mesh(p)
 	if cut:
-		_show(p, cut, _w.vcol)
+		_show(p, cut, _w.fels if f.kind == "stein" else _w.holz)
 	for b: int in p.blobs:
 		_show(p, f.blob_mesh[b], null)
 	_shapes(p)

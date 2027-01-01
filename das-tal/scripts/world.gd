@@ -11,6 +11,10 @@ const DAY_SECONDS := 840.0   ## Dauer eines ganzen Tages
 const FORD_Z := 26.0             ## flache Stelle im Fluss
 const KOPJE := Vector2(46, -58)  ## Felsgruppe mit Ueberhang, ein guter Lagerplatz
 
+static var epoche := 1            ## 1 Erste Menschen, 2 Eiszeit, 3 Erste Bauern; steht vor dem Aufbau fest
+static var wunsch := 0            ## fuer den naechsten Aufbau, 0 = nach Spielstand
+static var auto := ""             ## was nach dem Aufbau von selbst geschieht: laden, neu
+var eis := false                  ## Fluss traegt
 var hour := 6.4
 var day := 1
 var sun_h := 0.0
@@ -29,13 +33,23 @@ var grass: MultiMeshInstance3D
 var hmap: ImageTexture
 var noise_tex: Texture2D = preload("res://assets/textures/rauschen.png")
 var vcol: StandardMaterial3D
+var rinde: ShaderMaterial
+var fels: ShaderMaterial
+var holz: ShaderMaterial
 var web := OS.has_feature("web") or RenderingServer.get_current_rendering_method() == "gl_compatibility"
 var _n1 := FastNoiseLite.new()
 var _n2 := FastNoiseLite.new()
 var _nr := FastNoiseLite.new()
 var _h := PackedFloat32Array()
 var mood: Node3D
+var rain := 0.0     ## 0..1, setzt survival.gd
+var flash := 0.0    ## Blitz
+var red := 0.0      ## Blutmond
+var ground_mat: ShaderMaterial
+var _wet := 0.0
 var breaks: Node3D
+var kahl: Array = []  ## Aecker und Hausboeden, dort waechst kein Gras: [x, z, halbe Breite, halbe Tiefe, Drehung]
+var hoehle: Node3D   ## alles mit x > 2000 liegt in der Hoehle
 
 func _init() -> void:
 	_n1.seed = 11; _n1.frequency = 0.011; _n1.fractal_octaves = 3
@@ -48,6 +62,9 @@ func build(quality: int) -> void:
 	vcol.vertex_color_is_srgb = true
 	vcol.roughness = 0.95
 	vcol.metallic_specular = 0.2
+	rinde = _surface(1)
+	fels = _surface(2)
+	holz = _surface(3)
 	_make_terrain()
 	_make_sky()
 	_make_water()
@@ -61,7 +78,21 @@ func build(quality: int) -> void:
 	add_child(mood)
 	mood.setup(self)
 	set_quality(quality)
+	eis = epoche == 2
 	update_light()
+
+func _surface(art: int) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/natur.gdshader")
+	oberflaeche(m, art)
+	return m
+
+func oberflaeche(m: ShaderMaterial, art: int) -> void:
+	m.set_shader_parameter("rinde", preload("res://assets/textures/rinde.png"))
+	m.set_shader_parameter("stein", preload("res://assets/textures/stein.png"))
+	m.set_shader_parameter("art", art)
+	if epoche == 2 and m.shader.resource_path.ends_with("natur.gdshader"):
+		m.set_shader_parameter("schnee", 1.0)
 
 # ---------------------------------------------------------------- Gelaende
 static func river_x(z: float) -> float:
@@ -90,7 +121,17 @@ func _raw(x: float, z: float) -> float:
 	h += 640.0 * pow(maxf(0.0, 1.0 - m / 1150.0), 1.75) * (1.0 + 0.12 * _nr.get_noise_2d(x * 0.5, z * 0.5))
 	return h
 
+## Grund ohne Eis
+func tief(x: float, z: float) -> float:
+	var e := eis
+	eis = false
+	var y := height(x, z)
+	eis = e
+	return y
+
 func height(x: float, z: float) -> float:
+	if x > 2000.0 and hoehle:
+		return hoehle.boden(x, z)
 	var fx := (x + HALF) / 2.0
 	var fz := (z + HALF) / 2.0
 	if fx < 0 or fz < 0 or fx >= N - 1 or fz >= N - 1:
@@ -99,9 +140,12 @@ func height(x: float, z: float) -> float:
 	var j := int(fz)
 	var u := fx - i
 	var v := fz - j
-	return lerpf(lerpf(_h[j * N + i], _h[j * N + i + 1], u), lerpf(_h[(j + 1) * N + i], _h[(j + 1) * N + i + 1], u), v)
+	var y := lerpf(lerpf(_h[j * N + i], _h[j * N + i + 1], u), lerpf(_h[(j + 1) * N + i], _h[(j + 1) * N + i + 1], u), v)
+	return maxf(y, 0.01) if eis else y
 
 func normal(x: float, z: float) -> Vector3:
+	if x > 2000.0:
+		return Vector3(height(x - 0.5, z) - height(x + 0.5, z), 1.6, height(x, z - 0.5) - height(x, z + 0.5)).normalized()
 	return Vector3(height(x - 1, z) - height(x + 1, z), 2.0, height(x, z - 1) - height(x, z + 1)).normalized()
 
 func ground(p: Vector3) -> Vector3:
@@ -134,6 +178,12 @@ func _make_terrain() -> void:
 	hmap = ImageTexture.create_from_image(img)
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/terrain.gdshader")
+	ground_mat = mat
+	if epoche == 3:
+		mat.set_shader_parameter("grass_col", Color(0.43, 0.45, 0.19))
+		mat.set_shader_parameter("green_col", Color(0.28, 0.37, 0.13))
+		mat.set_shader_parameter("earth_col", Color(0.37, 0.26, 0.16))
+	mat.set_shader_parameter("schnee", 1.0 if epoche == 2 else 0.0)
 	mat.set_shader_parameter("noise", noise_tex)
 	mat.set_shader_parameter("pebble", _cells(FastNoiseLite.RETURN_DISTANCE, 5))
 	mat.set_shader_parameter("crack", _cells(FastNoiseLite.RETURN_DISTANCE2_SUB, 6))
@@ -192,6 +242,8 @@ func _make_water() -> void:
 	water_mat.shader = preload("res://shaders/water.gdshader")
 	water_mat.set_shader_parameter("noise", noise_tex)
 	water_mat.set_shader_parameter("hmap", hmap)
+	water_mat.set_shader_parameter("eis", 1.0 if epoche == 2 else 0.0)
+	water_mat.set_shader_parameter("einfach", web)
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(200, 1100)
 	var mi := MeshInstance3D.new()
@@ -206,6 +258,7 @@ func _leaf_mat(tex: Texture2D, flex: float) -> ShaderMaterial:
 	m.shader = preload("res://shaders/leaves.gdshader")
 	m.set_shader_parameter("tex", tex)
 	m.set_shader_parameter("flex", flex)
+	m.set_shader_parameter("schnee", 1.0 if epoche == 2 else 0.0)
 	leaf_mats.append(m)
 	return m
 
@@ -249,7 +302,13 @@ func unblock(p: Vector2, r: float) -> void:
 	for l: Array in blockers.values():
 		l.erase(Vector3(p.x, p.y, r))
 
+## Darf man hier ueberhaupt hin?
+func inside(p: Vector3, rand := PLAY) -> bool:
+	return p.x > 2000.0 or maxf(absf(p.x), absf(p.z)) < rand
+
 func push_out(p: Vector3, r: float) -> Vector3:
+	if p.x > 2000.0 and hoehle:
+		return hoehle.push(p, r)
 	for b: Vector3 in blockers.get(Vector2i(int(floor(p.x / 16)), int(floor(p.z / 16))), []):
 		var d := Vector2(p.x - b.x, p.z - b.y)
 		var l := d.length()
@@ -267,28 +326,124 @@ func _acacia(seed_: int, bark: Material, leaf: Material) -> ArrayMesh:
 	var blobs := []
 	var fork := Vector3(rng.randf_range(-0.5, 0.5), rng.randf_range(1.5, 2.3), rng.randf_range(-0.5, 0.5))
 	var tubes := [[Vector3(0, -0.4, 0), Vector3(fork.x * 0.4, 0.5, fork.z * 0.3), 0.40, 0.25], [Vector3(fork.x * 0.4, 0.45, fork.z * 0.3), fork, 0.25, 0.20]]
-	MeshTools.tube(st, Vector3(0, -0.5, 0), Vector3(fork.x * 0.4, 0.5, fork.z * 0.3), 0.40, 0.25, bc * 0.8, 9)
-	MeshTools.tube(st, Vector3(fork.x * 0.4, 0.45, fork.z * 0.3), fork, 0.25, 0.20, bc * 0.8, 9, bc)
+	MeshTools.branch(st, [Vector3(0, -0.5, 0), Vector3(fork.x * 0.4, 0.5, fork.z * 0.3), fork, fork + Vector3(0, 0.12, 0)], [0.36, 0.25, 0.215, 0.10], bc, 18, seed_, 0.34)
 	var cnt := rng.randi_range(4, 5)
 	for i in cnt:
 		var a := TAU * i / cnt + rng.randf_range(-0.4, 0.4)
 		var out := Vector3(cos(a), 0, sin(a))
 		var mid := fork + out * rng.randf_range(0.9, 1.4) + Vector3.UP * rng.randf_range(1.3, 1.9)
-		MeshTools.tube(st, fork - Vector3(0, 0.08, 0), mid, 0.16, 0.10, bc, 7)
+		var knee := fork.lerp(mid, 0.5) + out * 0.07
+		MeshTools.branch(st, [fork - Vector3(0, 0.14, 0) - out * 0.03, knee, mid], [0.165, 0.13, 0.10], bc, 11, seed_ + i)
 		tubes.append([fork, mid, 0.16, 0.10])
 		for k in 2:
 			var a2 := a + (k - 0.5) * rng.randf_range(0.7, 1.1)
 			var tip := mid + Vector3(cos(a2), 0, sin(a2)) * rng.randf_range(1.0, 1.9) + Vector3.UP * rng.randf_range(0.8, 1.3)
-			MeshTools.tube(st, mid - Vector3(0, 0.04, 0), tip, 0.09, 0.03, bc, 5)
+			MeshTools.branch(st, [mid - (mid - knee).normalized() * 0.06, mid.lerp(tip, 0.5) + Vector3(0, -0.05, 0), tip], [0.094, 0.06, 0.03], bc, 8, seed_ + i * 7 + k)
+			for j in 4: # feine Zweige tragen das Laub
+				var from := mid.lerp(tip, rng.randf_range(0.5, 0.95))
+				var w := rng.randf() * TAU
+				var to := from + Vector3(cos(w), 0, sin(w)) * rng.randf_range(0.6, 1.2) + Vector3.UP * rng.randf_range(0.35, 0.75)
+				MeshTools.branch(st, [from, from.lerp(to, 0.5) + Vector3(0, -0.06, 0), to], [0.028, 0.018, 0.007], bc, 5, j)
 			tubes.append([mid, tip, 0.09, 0.03])
 			blobs.append([Vector3(tip.x, 5.0 + rng.randf_range(-0.25, 0.3), tip.z), Vector3(rng.randf_range(1.35, 1.9), 0.42, rng.randf_range(1.35, 1.9))])
 	blobs.append([Vector3(fork.x, 5.35, fork.z), Vector3(2.1, 0.45, 2.1)])
 	var m := MeshTools.done(st, bark)
 	st = MeshTools.begin()
-	MeshTools.leaf_cloud(st, blobs, 30, 0.62, Color(0.19, 0.21, 0.08), Color(0.47, 0.47, 0.17), rng, 0.8)
+	MeshTools.leaf_cloud(st, blobs, 38, 0.62, Color(0.19, 0.21, 0.08), Color(0.47, 0.47, 0.17), rng, 0.8)
 	m = st.commit(m)
 	m.surface_set_material(1, leaf)
-	breaks.add_plant(m, "holz", 0.09, tubes, blobs, 30)
+	breaks.add_plant(m, "holz", 0.09, tubes, blobs, 38)
+	return m
+
+## Tanne: gerader Stamm, Kraenze aus haengenden Zweigen, unten breit und oben schmal
+func _tanne(seed_: int, bark: Material, leaf: Material) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_
+	var st := MeshTools.begin()
+	var bc := Color(0.27, 0.20, 0.155)
+	var top := rng.randf_range(7.4, 9.2)
+	var lean := Vector3(rng.randf_range(-0.12, 0.12), 0, rng.randf_range(-0.12, 0.12))
+	var stem := func(y: float) -> Vector3: return Vector3(lean.x * y / top, y, lean.z * y / top)
+	MeshTools.branch(st, [Vector3(0, -0.4, 0), stem.call(1.6), stem.call(top * 0.6), stem.call(top)], [0.27, 0.20, 0.11, 0.015], bc, 14, seed_, 0.22)
+	var tubes := [[Vector3(0, -0.4, 0), stem.call(1.6), 0.28, 0.20], [stem.call(1.6), stem.call(top * 0.62), 0.20, 0.10], [stem.call(top * 0.62), stem.call(top), 0.10, 0.02]]
+	var blobs := []
+	var y := rng.randf_range(0.75, 1.2)
+	var arms := []
+	while y < top - 0.25:
+		var u := (y - 0.7) / (top - 0.7)
+		var n := 6 if u < 0.55 else (5 if u < 0.85 else 4)
+		var r := lerpf(2.05, 0.28, pow(u, 0.85))
+		var a0 := rng.randf() * TAU
+		for i in n:
+			var a := a0 + TAU * (i + rng.randf_range(-0.22, 0.22)) / n
+			var out := Vector3(cos(a), 0, sin(a))
+			var l := r * rng.randf_range(0.82, 1.12)
+			var from: Vector3 = stem.call(y + rng.randf_range(-0.10, 0.10))
+			var tip := from + out * l + Vector3.UP * l * lerpf(-0.42, 0.25, u)
+			MeshTools.branch(st, [from, from.lerp(tip, 0.55) + Vector3(0, l * 0.05, 0), from.lerp(tip, 0.92)], [0.032 * (1.15 - u), 0.02 * (1.15 - u), 0.005], bc * 0.9, 5, i)
+			tubes.append([from, from.lerp(tip, 0.8), 0.03, 0.012])
+			blobs.append([from.lerp(tip, 0.6), Vector3(l * 0.5, 0.25, l * 0.5)])
+			arms.append([from, tip, out, l])
+		y += lerpf(0.52, 0.27, u)
+	var m := MeshTools.done(st, bark)
+	st = MeshTools.begin()
+	st.set_smooth_group(0)
+	for q: Array in arms: # je Zweig drei Karten: eine liegend, zwei schraeg nach unten
+		var d := ((q[1] as Vector3) - (q[0] as Vector3)).normalized()
+		var side := d.cross(Vector3.UP).normalized()
+		var nrm := side.cross(d).normalized()
+		var l: float = q[3]
+		for k in 3:
+			var x := side.rotated(d, [0.0, 0.75, -0.75][k])
+			var wd: float = l * [0.52, 0.40, 0.40][k]
+			var p0 := (q[0] as Vector3) - d * 0.05 - nrm * 0.02 * k
+			var p1: Vector3 = (q[1] as Vector3) + d * l * 0.10 - nrm * l * [0.0, 0.05, 0.05][k]
+			var c := Color(0.20, 0.27, 0.17).lerp(Color(0.33, 0.41, 0.27), rng.randf()) * (0.82 if k else 1.0)
+			c.a = 0.7
+			var pts := [p0 - x * wd, p0 + x * wd, p1 + x * wd, p1 - x * wd]
+			var uv := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
+			for j: int in [0, 1, 2, 0, 2, 3]:
+				st.set_color(c)
+				st.set_uv(uv[j])
+				st.set_normal((nrm * (1.0 if k == 0 else 0.45) + (q[2] as Vector3) * 0.45).normalized())
+				st.add_vertex(pts[j])
+	m = st.commit(m)
+	m.surface_set_material(1, leaf)
+	breaks.add_plant(m, "holz", 0.09, tubes, blobs, 3)
+	return m
+
+## Eiche: kurzer starker Stamm, breite runde Krone in mehreren Kissen
+func _eiche(seed_: int, bark: Material, leaf: Material) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_
+	var st := MeshTools.begin()
+	var bc := Color(0.29, 0.235, 0.18)
+	var fork := Vector3(rng.randf_range(-0.25, 0.25), rng.randf_range(1.9, 2.5), rng.randf_range(-0.25, 0.25))
+	var half := Vector3(fork.x * 0.3, fork.y * 0.5, fork.z * 0.3)
+	MeshTools.branch(st, [Vector3(0, -0.5, 0), half, fork, fork + Vector3(0, 0.5, 0)], [0.38, 0.27, 0.235, 0.13], bc, 18, seed_, 0.42)
+	var tubes := [[Vector3(0, -0.4, 0), half, 0.42, 0.27], [half, fork, 0.27, 0.22]]
+	var blobs := [[fork + Vector3(0, 3.3, 0), Vector3(1.55, 1.10, 1.55)]]
+	MeshTools.branch(st, [fork, fork + Vector3(0.12, 1.3, -0.08), fork + Vector3(-0.05, 2.9, 0.1)], [0.15, 0.10, 0.03], bc, 9, seed_ + 90)
+	tubes.append([fork, fork + Vector3(0, 2.8, 0), 0.14, 0.04])
+	var cnt := rng.randi_range(5, 6)
+	for i in cnt:
+		var a := TAU * i / cnt + rng.randf_range(-0.3, 0.3)
+		var out := Vector3(cos(a), 0, sin(a))
+		var low := rng.randf_range(0.0, 1.0)
+		var mid := fork + out * rng.randf_range(0.9, 1.3) + Vector3.UP * lerpf(0.5, 1.3, low)
+		var tip := mid + out.rotated(Vector3.UP, rng.randf_range(-0.5, 0.5)) * rng.randf_range(0.7, 1.2) + Vector3.UP * lerpf(0.4, 1.2, low)
+		MeshTools.branch(st, [fork - Vector3(0, 0.16, 0), fork.lerp(mid, 0.5) + out * 0.08, mid, tip], [0.15, 0.12, 0.085, 0.022], bc, 9, seed_ + i)
+		tubes.append([fork, mid, 0.14, 0.085])
+		tubes.append([mid, tip, 0.08, 0.025])
+		blobs.append([tip + Vector3(0, 0.15, 0), Vector3(rng.randf_range(1.15, 1.45), rng.randf_range(0.75, 0.95), rng.randf_range(1.15, 1.45))])
+		if i % 2 == 0:
+			blobs.append([mid + out * 0.35 + Vector3(0, 1.25, 0), Vector3(1.15, 0.85, 1.15)])
+	var m := MeshTools.done(st, bark)
+	st = MeshTools.begin()
+	MeshTools.leaf_cloud(st, blobs, 46, 0.50, Color(0.20, 0.27, 0.10), Color(0.42, 0.52, 0.19), rng, 0.25)
+	m = st.commit(m)
+	m.surface_set_material(1, leaf)
+	breaks.add_plant(m, "holz", 0.09, tubes, blobs, 46)
 	return m
 
 func _bush(seed_: int, bark: Material, leaf: Material, c0: Color, c1: Color) -> ArrayMesh:
@@ -297,25 +452,33 @@ func _bush(seed_: int, bark: Material, leaf: Material, c0: Color, c1: Color) -> 
 	var st := MeshTools.begin()
 	var blobs := []
 	var tubes := []
-	for i in 5:
-		var a := TAU * i / 5 + rng.randf()
+	for i in 6:
+		var a := TAU * i / 6 + rng.randf()
 		var t := Vector3(cos(a) * 0.55, rng.randf_range(0.55, 0.95), sin(a) * 0.55)
-		MeshTools.tube(st, Vector3.ZERO, t, 0.035, 0.012, Color(0.3, 0.22, 0.15), 5)
+		MeshTools.branch(st, [Vector3(cos(a) * 0.03, -0.08, sin(a) * 0.03), t * 0.5 + Vector3(0, 0.07, 0), t], [0.034, 0.024, 0.012], Color(0.3, 0.22, 0.15), 6, i)
+		for j in 3:
+			var from := t * rng.randf_range(0.45, 0.9)
+			var to := from + Vector3(rng.randf_range(-0.35, 0.35), rng.randf_range(0.12, 0.35), rng.randf_range(-0.35, 0.35))
+			MeshTools.branch(st, [from, to], [0.012, 0.004], Color(0.3, 0.22, 0.15), 4, j)
 		tubes.append([Vector3(0, 0.0, 0), t, 0.035, 0.012])
 		blobs.append([t, Vector3(0.46, 0.38, 0.46)])
 	var m := MeshTools.done(st, bark)
 	st = MeshTools.begin()
-	MeshTools.leaf_cloud(st, blobs, 17, 0.27, c0, c1, rng, 0.2)
+	MeshTools.leaf_cloud(st, blobs, 30, 0.25, c0, c1, rng, 0.2)
 	m = st.commit(m)
 	m.surface_set_material(1, leaf)
-	breaks.add_plant(m, "busch", 0.07, tubes, blobs, 17)
+	breaks.add_plant(m, "busch", 0.07, tubes, blobs, 30)
 	return m
 
 func bush_mesh(berry: bool) -> ArrayMesh:
-	var leaf := _leaf_mat(preload("res://assets/textures/laub.png"), 0.03)
+	var leaf := _leaf_mat(preload("res://assets/textures/zweig_busch.png"), 0.03)
 	if berry:
-		return _bush(77, vcol, leaf, Color(0.12, 0.20, 0.07), Color(0.36, 0.47, 0.16))
-	return _bush(5, vcol, leaf, Color(0.24, 0.23, 0.10), Color(0.52, 0.47, 0.22))
+		return _bush(77, rinde, leaf, Color(0.12, 0.20, 0.07), Color(0.36, 0.47, 0.16))
+	if epoche == 2:
+		return _bush(5, rinde, leaf, Color(0.17, 0.13, 0.09), Color(0.36, 0.28, 0.19))
+	if epoche == 3:
+		return _bush(5, rinde, leaf, Color(0.16, 0.22, 0.08), Color(0.40, 0.49, 0.18))
+	return _bush(5, rinde, leaf, Color(0.24, 0.23, 0.10), Color(0.52, 0.47, 0.22))
 
 func _spot(rng: RandomNumberGenerator, lim: float) -> Vector2:
 	return Vector2(rng.randf_range(-lim, lim), rng.randf_range(-lim, lim))
@@ -323,15 +486,24 @@ func _spot(rng: RandomNumberGenerator, lim: float) -> Vector2:
 func _make_trees() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4
-	var leaf := _leaf_mat(preload("res://assets/textures/akazie.png"), 0.07)
+	var kalt := epoche == 2
+	var leaf := _leaf_mat(load("res://assets/textures/zweig_tanne.png"), 0.035) if kalt else _leaf_mat(preload("res://assets/textures/zweig_akazie.png"), 0.07)
+	var gruen := epoche == 3
+	if gruen:
+		leaf = _leaf_mat(preload("res://assets/textures/zweig_busch.png"), 0.05)
 	for v in 4:
-		var mesh := _acacia(20 + v, vcol, leaf)
+		var mesh: ArrayMesh
+		if gruen: # Laubwald, dazwischen ein paar Tannen
+			mesh = _eiche(80 + v, rinde, leaf) if v < 3 else _tanne(62, rinde, _leaf_mat(load("res://assets/textures/zweig_tanne.png"), 0.035))
+		else:
+			mesh = _tanne(60 + v, rinde, leaf) if kalt else _acacia(20 + v, rinde, leaf)
 		var xf: Array[Transform3D] = []
 		if v == 0: # unter diesem Baum beginnt die Geschichte
-			xf.append(Transform3D(Basis().scaled(Vector3.ONE * 1.25), ground(Vector3(-52, 0, 62))))
-			block(Vector2(-52, 62), 0.6)
+			var erster := Vector2(-60, 69) if kalt else Vector2(-52, 62)
+			xf.append(Transform3D(Basis().scaled(Vector3.ONE * 1.25), ground(Vector3(erster.x, 0, erster.y))))
+			block(erster, 0.6)
 		var tries := 0
-		while xf.size() < 42 and tries < 900:
+		while xf.size() < (75 if kalt else ((66 if v < 3 else 26) if gruen else 42)) and tries < (900 if epoche == 1 else 2400):
 			tries += 1
 			var p := _spot(rng, 250)
 			var rd := river_dist(p.x, p.y)
@@ -339,7 +511,9 @@ func _make_trees() -> void:
 				continue
 			if _n1.get_noise_2d(p.x * 1.7, p.y * 1.7 + 500) < rng.randf_range(-0.25, 0.35):
 				continue
-			var s := rng.randf_range(0.75, 1.45)
+			if epoche > 1 and (push_out(Vector3(p.x, 0, p.y), 1.2) - Vector3(p.x, 0, p.y)).length() > 0.01:
+				continue
+			var s := rng.randf_range(0.55, 1.35) if kalt else rng.randf_range(0.75, 1.45)
 			xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.9, 1.15), s)), ground(Vector3(p.x, 0, p.y))))
 			block(p, 0.42 * s)
 		var mi := scatter(mesh, xf)
@@ -348,7 +522,7 @@ func _make_trees() -> void:
 	var bx: Array[Transform3D] = []
 	while bx.size() < 260:
 		var p := _spot(rng, 250)
-		if river_dist(p.x, p.y) < 5 or p.distance_to(KOPJE) < 9 or normal(p.x, p.y).y < 0.8:
+		if river_dist(p.x, p.y) < 5 or p.distance_to(KOPJE) < 9 or normal(p.x, p.y).y < 0.8 or kalt and p.distance_to(Vector2(-49, 59)) < 9:
 			continue
 		var s := rng.randf_range(0.7, 1.7)
 		bx.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * 0.9, s)), ground(Vector3(p.x, 0, p.y))))
@@ -383,19 +557,19 @@ func _make_rocks() -> void:
 	for i in 3:
 		var t: Array[Transform3D] = []
 		t.assign(big[i])
-		var rm := MeshTools.rock(31 + i, col, vcol)
+		var rm := MeshTools.rock(31 + i, col, fels)
 		breaks.add_rock(rm, col)
 		breaks.register(rm, scatter(rm, t).multimesh, t, func(x: Transform3D) -> float: return _blocker_at(Vector2(x.origin.x, x.origin.z)))
 	# Kleine lose Steine, damit der Boden nicht leer wirkt
 	for v in 2:
 		var small: Array[Transform3D] = []
-		while small.size() < 4500:
+		while small.size() < (500 if epoche == 2 else 4500):
 			var p := _spot(rng, 235)
 			if _n2.get_noise_2d(p.x, p.y + 90) < rng.randf_range(-0.1, 0.4) or river_dist(p.x, p.y) < -1:
 				continue
 			var s := rng.randf_range(0.02, 0.07) * (2.0 if rng.randf() < 0.08 else 1.0)
 			small.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * 0.7, s)), ground(Vector3(p.x, 0, p.y))))
-		scatter_near(MeshTools.rock(41 + v, Color(0.46, 0.39, 0.33), vcol, 0.7, 7, 5), small, false, 30)
+		scatter_near(MeshTools.rock(41 + v, Color(0.46, 0.39, 0.33), fels, 0.7, 8, 6), small, false, 30)
 
 func _blocker_at(p: Vector2) -> float:
 	for b: Vector3 in blockers.get(Vector2i(int(floor(p.x / 16)), int(floor(p.y / 16))), []):
@@ -422,6 +596,8 @@ func _make_reeds() -> void:
 			var q := [[p0 - w * (1 - u0), u0], [p0 + w * (1 - u0), u0], [p1 + w * (1.02 - u1), u1], [p1 - w * (1.02 - u1), u1]]
 			for k: int in [0, 1, 2, 0, 2, 3]:
 				var c := Color(0.17, 0.23, 0.08).lerp(Color(0.60, 0.60, 0.28), q[k][1])
+				if epoche == 2: # erfrorenes Schilf
+					c = Color(0.30, 0.25, 0.17).lerp(Color(0.68, 0.66, 0.62), q[k][1])
 				c.a = float(q[k][1]) ** 2
 				st.set_color(c); st.set_normal(Vector3(0, 1, 0.2).normalized()); st.set_uv(Vector2(0.5, 0.5)); st.add_vertex(q[k][0])
 	var m := st.commit()
@@ -429,7 +605,7 @@ func _make_reeds() -> void:
 	im.fill(Color.WHITE)
 	m.surface_set_material(0, _leaf_mat(ImageTexture.create_from_image(im), 0.16))
 	var xf: Array[Transform3D] = []
-	while xf.size() < 950:
+	while xf.size() < (420 if epoche == 2 else 950):
 		var z := rng.randf_range(-250, 250)
 		if _n2.get_noise_2d(z * 0.8, 40) < -0.05:
 			continue
@@ -445,28 +621,46 @@ func _make_grass(count: int, tile: float) -> void:
 	rng.seed = 3
 	var st := MeshTools.begin()
 	st.set_smooth_group(0)
-	for b in 5:
+	for b in 7:
 		var a := rng.randf() * TAU
 		var o := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.03, 0.17)
 		var h := rng.randf_range(0.42, 0.88)
 		var lean := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.05, 0.30)
-		var w := Vector3(-sin(a + 0.6), 0, cos(a + 0.6)) * 0.020
+		var w := Vector3(-sin(a + 0.6), 0, cos(a + 0.6))
 		var pts := []
 		for t in 3:
 			var u := t / 2.0
 			var c := o + Vector3(0, h * u, 0) + lean * u * u
-			var ww := w * (1.0 - u * 0.95)
-			pts.append([c - ww, c + ww, u])
-		for t in 2:
-			var q := [[pts[t][0], pts[t][2]], [pts[t][1], pts[t][2]], [pts[t + 1][1], pts[t + 1][2]], [pts[t + 1][0], pts[t + 1][2]]]
-			for k: int in [0, 1, 2, 0, 2, 3]:
-				st.set_uv(Vector2(0, q[k][1])); st.set_normal(Vector3.UP); st.add_vertex(q[k][0])
+			pts.append([c, 0.0062 * (1.0 - u * 0.5), u])
+		var add := func(p: Array, side: float) -> void: # die Breite setzt der Shader, damit ferne Halme nicht flimmern
+			st.set_uv(Vector2(side * float(p[1]), p[2])); st.set_normal(w); st.add_vertex(p[0])
+		for k: Array in [[0, -1], [0, 1], [1, 1], [0, -1], [1, 1], [1, -1]]:
+			add.call(pts[k[0]], k[1])
+		var ear := b < 2 # zwei Halme tragen eine Aehre
+		if ear:
+			for k: Array in [[1, -1], [1, 1], [2, 0.45], [1, -1], [2, 0.45], [2, -0.45]]:
+				add.call(pts[k[0]], k[1])
+			var top: Vector3 = pts[2][0]
+			var d := (top - (pts[1][0] as Vector3)).normalized()
+			var e := [[top - d * 0.02, 0.0, 1.05], [top + d * 0.03, 0.0052, 1.2], [top + d * 0.03, -0.0052, 1.2], [top + d * 0.11, 0.0, 1.3]]
+			for k: int in [0, 1, 2, 2, 1, 3]:
+				add.call(e[k], 1.0)
+		else:
+			for k: Array in [[1, -1], [1, 1], [2, 0]]:
+				add.call(pts[k[0]], k[1])
 	st.index()
 	grass_mat = ShaderMaterial.new()
 	grass_mat.shader = preload("res://shaders/grass.gdshader")
 	grass_mat.set_shader_parameter("hmap", hmap)
 	grass_mat.set_shader_parameter("noise", noise_tex)
 	grass_mat.set_shader_parameter("tile", tile)
+	grass_mat.set_shader_parameter("schnee", 1.0 if epoche == 2 else 0.0)
+	if epoche == 3: # nach der Eiszeit ist das Tal gruen
+		grass_mat.set_shader_parameter("dry_tip", Color(0.66, 0.67, 0.33))
+		grass_mat.set_shader_parameter("dry_root", Color(0.27, 0.28, 0.11))
+		grass_mat.set_shader_parameter("green_tip", Color(0.47, 0.57, 0.20))
+		grass_mat.set_shader_parameter("green_root", Color(0.16, 0.24, 0.07))
+	kahl_zeigen()
 	var m := st.commit()
 	m.surface_set_material(0, grass_mat)
 	var xf: Array[Transform3D] = []
@@ -475,11 +669,25 @@ func _make_grass(count: int, tile: float) -> void:
 	grass = scatter(m, xf, false)
 	grass.custom_aabb = AABB(Vector3(-400, -20, -400), Vector3(800, 200, 800))
 
+## Gras von Aeckern und aus Haeusern nehmen
+func kahl_zeigen() -> void:
+	var a := PackedVector4Array()
+	var d := PackedFloat32Array()
+	for q: Array in kahl.slice(0, 16):
+		a.append(Vector4(q[0], q[1], q[2], q[3]))
+		d.append(q[4])
+	a.resize(16)
+	d.resize(16)
+	grass_mat.set_shader_parameter("kahl", a)
+	grass_mat.set_shader_parameter("kahl_dreh", d)
+	grass_mat.set_shader_parameter("kahl_zahl", mini(kahl.size(), 16))
+
 # ---------------------------------------------------------------- Himmel, Licht, Qualitaet
 func _make_sky() -> void:
 	sky_mat = ShaderMaterial.new()
 	sky_mat.shader = preload("res://shaders/sky.gdshader")
 	sky_mat.set_shader_parameter("noise", noise_tex)
+	sky_mat.set_shader_parameter("nordlicht", 1.0 if epoche == 2 else 0.0)
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
 	sky.radiance_size = Sky.RADIANCE_SIZE_256
@@ -516,11 +724,14 @@ func _make_sky() -> void:
 	add_child(sun)
 	moon = DirectionalLight3D.new()
 	moon.light_color = Color(0.55, 0.68, 1.0)
+	moon.light_specular = 0.16 # sonst blendet der Glitzerpfad auf dem Wasser
 	moon.shadow_blur = 1.6
 	moon.shadow_normal_bias = 1.6
 	add_child(moon)
 
 func set_quality(q: int) -> void:
+	Human.pelz_lagen = [7, 11, 15][q]
+	water_mat.set_shader_parameter("schritte", [0, 18, 30][q])
 	_make_grass([7000, 24000, 62000][q], [34.0, 52.0, 76.0][q])
 	sun.directional_shadow_max_distance = [45.0, 80.0, 130.0][q]
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if q == 0 else (DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if q == 1 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS)
@@ -563,7 +774,7 @@ const KEYS := [
 
 func update_light() -> void:
 	var a := (hour - 6.0) / 24.0 * TAU
-	var dir := Vector3(cos(a), sin(a) * 0.92, 0.42).normalized()   # Richtung zur Sonne
+	var dir := Vector3(cos(a), sin(a) * ([0.92, 0.50, 0.80][epoche - 1] as float), [0.42, 0.70, 0.52][epoche - 1]).normalized()   # Richtung zur Sonne
 	sun_h = dir.y
 	night = smoothstep(0.02, -0.20, sun_h)
 	var i := 0
@@ -573,8 +784,9 @@ func update_light() -> void:
 	var k1: Array = KEYS[i + 1]
 	var t := clampf((sun_h - float(k0[0])) / (float(k1[0]) - float(k0[0])), 0, 1)
 	var c := func(n: int) -> Color: return (k0[n] as Color).lerp(k1[n], t)
-	var hor: Color = c.call(2)
-	sky_mat.set_shader_parameter("top_col", c.call(1))
+	var grey := Color(0.42, 0.45, 0.49).lerp(Color(0.02, 0.03, 0.05), night) * lerpf(0.55, 1.0, smoothstep(0.0, 0.3, sun_h))
+	var hor: Color = (c.call(2) as Color).lerp(grey, rain * 0.75).lerp(Color(0.20, 0.035, 0.03), red * night * 0.75) + Color(0.5, 0.55, 0.7) * flash
+	sky_mat.set_shader_parameter("top_col", (c.call(1) as Color).lerp(grey * 0.8, rain * 0.8).lerp(Color(0.05, 0.008, 0.012), red * night * 0.7) + Color(0.4, 0.45, 0.6) * flash)
 	sky_mat.set_shader_parameter("hor_col", hor)
 	sky_mat.set_shader_parameter("glow_col", c.call(5))
 	var sc: Color = c.call(3)
@@ -587,10 +799,11 @@ func update_light() -> void:
 	if dir.y > -0.12:
 		sun.look_at_from_position(Vector3.ZERO, -dir)
 	sun.light_color = sc
-	sun.light_energy = lerpf(k0[6], k1[6], t)
+	sun.light_energy = lerpf(k0[6], k1[6], t) * (1.0 - 0.72 * rain)
 	sun.visible = sun.light_energy > 0.01
 	moon.look_at_from_position(Vector3.ZERO, -md)
-	moon.light_energy = 0.46 * night
+	moon.light_energy = 0.46 * night * (1.0 - 0.5 * rain) + flash * 1.6
+	moon.light_color = Color(0.62, 0.72, 1.0).lerp(Color(1.0, 0.30, 0.22), red)
 	moon.visible = night > 0.05
 	# Mondschatten erst, wenn die Sonne ganz weg ist, dann weich einblenden
 	moon.shadow_opacity = smoothstep(-0.11, -0.22, sun_h) * 0.85
@@ -604,8 +817,31 @@ func update_light() -> void:
 	env.fog_light_color = hor.lerp(c.call(1), 0.25)
 	env.fog_light_energy = 1.0
 	water_mat.set_shader_parameter("sky_col", hor.lerp(c.call(1), 0.45) * lerpf(1.0, 1.7, night))
+	water_mat.set_shader_parameter("hor_col", hor)
+	water_mat.set_shader_parameter("top_col", (c.call(1) as Color).lerp(grey * 0.8, rain * 0.8))
+	water_mat.set_shader_parameter("nacht", night)
+	water_mat.set_shader_parameter("regen", rain)
+	if epoche == 2: # Winterlicht: tief stehende Sonne, blaue Schatten, dichter Dunst im Schneesturm
+		var tag := 1.0 - night
+		env.tonemap_exposure = lerpf(1.5, 1.16, tag)
+		env.fog_density = 0.0017 + 0.020 * rain * rain
+		env.fog_light_color = env.fog_light_color.lerp(Color(0.62, 0.70, 0.80), 0.35 * tag)
+		env.fog_sky_affect = rain * 0.85
+		env.ambient_light_color = env.ambient_light_color.lerp(Color(0.52, 0.66, 0.92), 0.45)
+		sky_mat.set_shader_parameter("bounce", Color(0.62, 0.68, 0.78) * clampf(sun.light_energy, 0.05, 0.8))
+		sky_mat.set_shader_parameter("nordlicht", (1.0 - rain) * (0.55 + 0.45 * sin(day * 2.4)))
+		ground_mat.set_shader_parameter("glanz", (1.5 * tag + 0.12) * (1.0 - rain))
+	ground_mat.set_shader_parameter("dunst", env.fog_light_color)
+	ground_mat.set_shader_parameter("dunst_dichte", env.fog_density)
+	var licht := sun if sun.visible else moon
+	ground_mat.set_shader_parameter("dunst_sonne", licht.light_color * licht.light_energy)
+	ground_mat.set_shader_parameter("sonne", licht.global_basis.z)
+	if hoehle:
+		hoehle.light(env)
 
 func advance(dt: float, focus: Vector3, player: Vector3) -> void:
+	_wet = 0.0 if epoche == 2 else move_toward(_wet, rain, dt * (0.05 if rain > _wet else 0.012))
+	ground_mat.set_shader_parameter("nass", _wet)
 	hour += dt * 24.0 / DAY_SECONDS
 	if hour >= 24.0:
 		hour -= 24.0
@@ -613,5 +849,7 @@ func advance(dt: float, focus: Vector3, player: Vector3) -> void:
 	update_light()
 	grass_mat.set_shader_parameter("center", focus)
 	grass_mat.set_shader_parameter("player", player)
+	var im := 1.0 if player.y < -0.05 and player.x < 1000.0 else 0.0
+	water_mat.set_shader_parameter("mensch", Vector4(player.x, player.z, clampf(mood.run / 3.0, 0.0, 1.0), im))
 	mood.tick(dt, focus, player)
 	breaks.tick(minf(dt, 0.05), player)

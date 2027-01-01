@@ -86,7 +86,19 @@ func _ready() -> void:
 		var before: float = g.s.leben if who == g.man else who.life
 		b._safe.clear()
 		var part: Variant = log_
-		part.node.global_position = who.position + Vector3(0, 5.0, 0)
+		# Waagrecht legen: sonst setzt manchmal ein Ende zuerst auf, und der Stamm kippt am Ziel vorbei
+		var tip := Vector3.ZERO
+		for i: int in part.own:
+			var q: Vector3 = part.node.global_transform.basis * (part.local * part.form.at(i) - part.node.center_of_mass)
+			if q.length() > tip.length(): tip = q
+		part.node.global_basis = Basis(Quaternion(tip.normalized(), Vector3(tip.x, 0, tip.z).normalized())) * part.node.global_basis
+		# Der tiefste Wuerfel kommt genau ueber das Ziel. Sonst setzt manchmal ein Ast daneben auf und haelt den Stamm hoch
+		var near := Vector3.INF
+		for i: int in part.own:
+			var q: Vector3 = part.node.global_transform * part.local * part.form.at(i)
+			if q.y < near.y: near = q
+		part.node.global_position += who.position + Vector3(0, 5.0, 0) - near
+		part.node.angular_velocity = Vector3.ZERO
 		part.node.linear_velocity = Vector3(0, -3, 0)
 		part.node.sleeping = false
 		for i in 120: await get_tree().physics_frame
@@ -137,6 +149,14 @@ func _ready() -> void:
 		var h: Dictionary = b.aim(from, Vector3(0, -0.4, -0.9))
 		if not h.is_empty(): b.strike(h, 0.26)
 	ok("Alter Stumpf laesst sich weiter hacken", oak.part != null)
+	# Das Ziel zerfaellt, waehrend der Schlag noch in der Luft ist
+	var weg := find("stein")
+	var stueck = g.world.breaks._wake(weg)
+	var zahl: int = weg.hits.size()
+	stueck.node.free()
+	g.world.breaks.strike({"part": stueck, "obj": weg, "pos": weg.xf.origin, "dir": Vector3.FORWARD, "kind": "stein"}, 0.2)
+	ok("Schlag auf ein verschwundenes Stueck geht ins Leere", weg.hits.size() == zahl)
+	weg.part = null
 	print("Fehler: ", fails)
 	DirAccess.remove_absolute("user://tal.json")
 	get_tree().quit(fails)

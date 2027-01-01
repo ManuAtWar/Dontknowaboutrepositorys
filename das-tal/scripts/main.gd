@@ -2,21 +2,22 @@ extends Node3D
 ## Spielablauf: Eingabe, Koerper, Sammeln, Feuer, Leopard, Geschichte, Speichern.
 
 const SAVE := "user://tal.json"
+const VORHER := "user://tal_vorher.json"   ## Leben vor dem Zeitsprung
 const SETTINGS := "user://einstellungen.json"
 const QN := ["niedrig", "mittel", "hoch"]
 const START := Vector3(-49, 0, 59)
-const NAMES := {"stein": ["Stein", "Steine"], "ast": ["Ast", "Äste"], "gras": ["Trockengras", "Trockengras"], "beeren": ["Handvoll Beeren", "Handvoll Beeren"]}
-const LIMIT := {"stein": 4, "ast": 12, "gras": 6, "beeren": 5}
+const NAMES := {"stein": ["Stein", "Steine"], "ast": ["Ast", "Äste"], "gras": ["Trockengras", "Trockengras"], "beeren": ["Handvoll Beeren", "Handvoll Beeren"], "dunkel": ["Handvoll dunkler Beeren", "Handvoll dunkler Beeren"], "kraut": ["Heilkraut", "Heilkraut"], "korn": ["Wildes Korn", "Korn"], "speer": ["Speer", "Speere"], "pfeil": ["Pfeil", "Pfeile"]}
 const GOALS := [
 	"Folge dem Hang hinab zum Fluss und trink.",
 	"Such Sträucher mit roten Beeren und iss.",
 	"Heb zwei Steine auf und schlag sie aneinander.",
-	"Bevor es dunkel wird: Sammle 4 Äste und 2 Büschel Trockengras.",
+	"Bevor es dunkel wird: Sammle 4 Äste und 2 Büschel Trockengras.\nTrockengras: hohe Büschel mit hellen Federn.",
 	"Such dir einen Platz und reib ein Feuer.",
 	"Bleib am Feuer, bis es hell wird. Leg Holz nach.",
 	"Das Tal gehört dir. Überlebe, so lange du kannst."]
 
 var world: World
+var surv: Survival
 var hud: Hud
 var man: Human
 var cam: Camera3D
@@ -49,15 +50,25 @@ var far_smoke: Node3D
 var snd := {}
 var _menu_t := 0.0
 var _loot := {}                         ## Meshes fuer abgeschlagene Steine und Aeste
+var _bau := false                       ## der Schlag geht in Zaun oder Wand
 var _blow := {}                         ## was der laufende Schlag trifft
 var _hint := {}
 
 static func fresh() -> Dictionary:
-	return {"wasser": 0.42, "nahrung": 0.60, "waerme": 0.85, "kraft": 0.90, "leben": 1.0, "stufe": 0, "stein": 0, "ast": 0, "gras": 0, "beeren": 0, "keil": false, "getrunken": false, "gegessen": false, "feuer_gemacht": 0, "naechte": 0}
+	var d := {"wasser": 0.42, "nahrung": 0.60, "waerme": 0.85, "kraft": 0.90, "leben": 1.0, "stufe": 0, "stein": 0, "ast": 0, "gras": 0, "beeren": 0, "keil": false, "getrunken": false, "gegessen": false, "feuer_gemacht": 0, "naechte": 0}
+	d.merge(Survival.fresh())
+	return d
 
 func _ready() -> void:
-	randomize()
-	for a: Array in [["vor", KEY_W, KEY_UP], ["zurueck", KEY_S, KEY_DOWN], ["links", KEY_A, KEY_LEFT], ["rechts", KEY_D, KEY_RIGHT], ["rennen", KEY_SHIFT], ["nehmen", KEY_E], ["feuer", KEY_F], ["schlagen", KEY_Q], ["rasten", KEY_R], ["essen", KEY_C], ["koerper", KEY_TAB]]:
+	if not bot: # Tests legen ihren Zufall selbst fest
+		randomize()
+	if not bot: # welche Epoche gebaut wird, sagt der Spielstand oder der Zeitsprung
+		var d: Variant = _load_json(SAVE)
+		World.epoche = World.wunsch if World.wunsch > 0 else (int(d.s.get("epoche", 1)) if d is Dictionary and d.get("s") is Dictionary else 1)
+	World.wunsch = 0
+	for a: Array in [["vor", KEY_W, KEY_UP], ["zurueck", KEY_S, KEY_DOWN], ["links", KEY_A, KEY_LEFT], ["rechts", KEY_D, KEY_RIGHT], ["rennen", KEY_SHIFT], ["nehmen", KEY_E], ["feuer", KEY_F], ["schlagen", KEY_Q], ["rasten", KEY_R], ["essen", KEY_C], ["koerper", KEY_TAB], ["springen", KEY_SPACE], ["schleichen", KEY_CTRL], ["waffe1", KEY_1], ["waffe2", KEY_2], ["waffe3", KEY_3], ["waffe4", KEY_4], ["waffe5", KEY_5], ["heilen", KEY_V], ["trinken", KEY_G], ["befehl", KEY_X], ["floete", KEY_B]]:
+		if InputMap.has_action(a[0]): # nach einem Zeitsprung schon da
+			continue
 		InputMap.add_action(a[0])
 		for k: int in a.slice(1):
 			var e := InputEventKey.new()
@@ -77,7 +88,9 @@ func _ready() -> void:
 	man = Human.new()
 	add_child(man)
 	man.ground_cb = world.height
-	man.step_cb = func() -> void: _play("schritt%d" % (randi() % 4), -13 if vel.length() < 3 else -8)
+	man.step_cb = func() -> void:
+		if surv and surv.eis: surv.eis.schritt()
+		else: _play("schritt%d" % (randi() % 4), -13 if vel.length() < 3 else -8)
 	cam = Camera3D.new()
 	cam.far = 4500
 	cam.near = 0.08
@@ -96,6 +109,9 @@ func _ready() -> void:
 	add_child(leo)
 	leo.setup(true, world, Vector3(150, 0, -150))
 	leo.visible = false
+	surv = Survival.new()
+	add_child(surv)
+	surv.setup(self)
 	world.breaks.drop_cb = _drop
 	world.breaks.noise_cb = _play
 	world.breaks.hurt_cb = _struck
@@ -103,6 +119,7 @@ func _ready() -> void:
 	world.breaks.bodies.append(man)
 	world.breaks.bodies.append(leo)
 	world.breaks.bodies.append_array(herd)
+	world.breaks.bodies.append_array(surv.wild.trupp)
 	_make_smoke()
 	world.hour = 6.6
 	pos = world.ground(START)
@@ -110,6 +127,17 @@ func _ready() -> void:
 	man.position = pos
 	man.rotation.y = yaw
 	_main_menu()
+	var auto := World.auto
+	World.auto = ""
+	match auto:
+		"laden":
+			_weiter()
+		"neu":
+			new_game()
+		"sprung":
+			if load_game():
+				_start(false)
+				surv.ep.ankunft()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and playing and not bot:
@@ -125,27 +153,50 @@ func _exit_tree() -> void:
 func _make_things() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 21
-	var stone := MeshTools.rock(61, Color(0.42, 0.42, 0.43), world.vcol, 0.65)
+	var stone := MeshTools.rock(61, Color(0.42, 0.42, 0.43), world.fels, 0.65)
 	var st := MeshTools.begin()
-	MeshTools.tube(st, Vector3(-0.42, 0.03, 0), Vector3(0.05, 0.05, 0.05), 0.030, 0.026, Color(0.36, 0.27, 0.19), 7)
-	MeshTools.tube(st, Vector3(0.04, 0.05, 0.05), Vector3(0.45, 0.04, -0.03), 0.026, 0.014, Color(0.33, 0.24, 0.17), 7)
-	MeshTools.tube(st, Vector3(0.05, 0.05, 0.05), Vector3(0.24, 0.10, 0.22), 0.015, 0.007, Color(0.33, 0.24, 0.17), 6)
-	var stick := MeshTools.done(st, world.vcol)
+	var sc := Color(0.38, 0.29, 0.21)
+	MeshTools.branch(st, [Vector3(-0.44, 0.03, 0), Vector3(-0.2, 0.045, -0.02), Vector3(0.05, 0.05, 0.05), Vector3(0.25, 0.035, 0.03), Vector3(0.47, 0.05, -0.04)], [0.027, 0.029, 0.025, 0.017, 0.008], sc, 8, 1)
+	MeshTools.branch(st, [Vector3(0.03, 0.05, 0.04), Vector3(0.14, 0.07, 0.14), Vector3(0.25, 0.11, 0.21)], [0.016, 0.012, 0.005], sc, 6, 2)
+	MeshTools.branch(st, [Vector3(-0.2, 0.05, -0.02), Vector3(-0.15, 0.085, -0.08)], [0.012, 0.007], sc, 5, 3)
+	MeshTools.branch(st, [Vector3(0.24, 0.04, 0.03), Vector3(0.36, 0.07, 0.10)], [0.009, 0.003], sc, 5, 4)
+	MeshTools.ball(st, Vector3(-0.44, 0.03, 0), Vector3(0.006, 0.027, 0.027), Color(0.62, 0.50, 0.34), 8, 4)
+	var stick := MeshTools.done(st, world.rinde)
 	st = MeshTools.begin()
-	for i in 46:
+	for i in 46: # hohes Bueschel mit hellen Federn, ragt aus dem Steppengras heraus
 		var a := rng.randf() * TAU
 		var r := rng.randf() * 0.13
 		var h := rng.randf_range(0.30, 0.62)
 		var b := Vector3(cos(a) * r, -0.03, sin(a) * r)
-		MeshTools.tube(st, b, b + Vector3(cos(a) * (0.08 + r), h, sin(a) * (0.08 + r)), 0.009, 0.003, Color(0.93, 0.80, 0.50) * rng.randf_range(0.78, 1.08), 4)
-	var tuft := MeshTools.done(st, world.vcol)
+		var plume := i % 3 == 0
+		if plume:
+			h += 0.62
+		var tip := b + Vector3(cos(a) * (0.08 + r), h, sin(a) * (0.08 + r)) * Vector3(1.4, 1, 1.4)
+		MeshTools.tube(st, b, tip, 0.010, 0.004, Color(0.95, 0.82, 0.50) * (0.80 + 0.28 * fposmod(i * 0.618, 1.0)), 4)
+		if plume:
+			for q in 5:
+				MeshTools.ball(st, tip + Vector3(cos(a), 0, sin(a)) * q * q * 0.0035 + Vector3(0, q * 0.045 - 0.04, 0), Vector3(0.026, 0.040, 0.026) * (1.0 - absf(q - 1.6) * 0.20), Color(1.0, 0.95, 0.80), 6, 4)
+	var straw: StandardMaterial3D = world.vcol.duplicate()
+	straw.backlight_enabled = true # die Sonne scheint durch die Federn
+	straw.backlight = Color(0.75, 0.62, 0.38)
+	straw.emission_enabled = true
+	straw.emission = Color(0.13, 0.10, 0.045)
+	var tuft := MeshTools.done(st, straw)
 	_loot = {"stein": [stone, 0.105], "ast": [stick, 1.0]}
 	var bush := world.bush_mesh(true)
 	st = MeshTools.begin()
-	for i in 46:
+	for i in 42: # Trauben aus kleinen Beeren, manche noch nicht reif
 		var d := Vector3(rng.randfn(), rng.randfn() * 0.7 + 0.3, rng.randfn()).normalized()
-		MeshTools.ball(st, Vector3(0, 0.74, 0) + d * Vector3(0.86, 0.50, 0.86) * rng.randf_range(0.9, 1.05), Vector3.ONE * 0.034, Color(0.66, 0.06, 0.05), 7, 5)
-	var berries := MeshTools.done(st, world.vcol)
+		var o := Vector3(0, 0.74, 0) + d * Vector3(0.86, 0.50, 0.86) * rng.randf_range(0.88, 1.02)
+		for k in 5:
+			var q := o + Vector3(rng.randf_range(-0.026, 0.026), -0.018 * k, rng.randf_range(-0.026, 0.026))
+			var ripe := Color(0.60, 0.05, 0.05).lerp(Color(0.40, 0.02, 0.07), rng.randf()) if rng.randf() < 0.85 else Color(0.70, 0.38, 0.12)
+			MeshTools.ball(st, q, Vector3.ONE * rng.randf_range(0.014, 0.019), ripe, 7, 5)
+	var gloss: StandardMaterial3D = world.vcol.duplicate()
+	gloss.roughness = 0.28
+	gloss.metallic_specular = 0.5
+	var berries := MeshTools.done(st, gloss)
+	var berries_ := [berries]
 	# Beeren wachsen in Flussnaehe, damit der Weg dorthin sich lohnt
 	var put := func(kind: String, mesh: Mesh, n: int, lo: float, hi: float, sc: float) -> void:
 		var c := 0
@@ -159,12 +210,57 @@ func _make_things() -> void:
 				if c < near_start and rng.randf() < 0.02:
 					c += 1
 				continue
-			_add_thing(kind, mesh, p, sc * rng.randf_range(0.85, 1.2), rng.randf() * TAU, berries if kind == "beeren" else null, bush)
+			_add_thing(kind, mesh, p, sc * rng.randf_range(0.85, 1.2), rng.randf() * TAU, berries_[0] if kind in ["beeren", "dunkel"] else null, bush)
 			c += 1
 	put.call("stein", stone, 90, -1.5, 60.0, 0.105)
 	put.call("ast", stick, 170, 4.0, 150.0, 1.0)
-	put.call("gras", tuft, 110, 12.0, 150.0, 1.0)
-	put.call("beeren", null, 46, 4.0, 48.0, 1.15)
+	_make_tufts(tuft)
+	put.call("beeren", null, 22 if World.epoche == 2 else 46, 4.0, 48.0, 1.15)
+	put.call("kraut", Bauten.herb(world), 60, 3.0, 90.0, 1.0)
+	if World.epoche == 3:
+		put.call("korn", _wildkorn(), 70, 5.0, 70.0, 1.0)
+	berries_[0] = Bauten.dark_berries(world)
+	put.call("dunkel", null, 0 if World.epoche == 2 else 30, 8.0, 90.0, 1.1)
+
+## Wildes Getreide: helle Halme mit schweren Aehren, hoeher als das Gras
+func _wildkorn() -> Mesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 31
+	var st := MeshTools.begin()
+	for i in 24:
+		var a := rng.randf() * TAU
+		var b := Vector3(cos(a), 0, sin(a)) * rng.randf() * 0.16
+		var tip := b * 1.9 + Vector3(rng.randfn() * 0.03, rng.randf_range(0.80, 1.05), rng.randfn() * 0.03)
+		var c := Color(0.88, 0.70, 0.32) * rng.randf_range(0.8, 1.1)
+		MeshTools.tube(st, b - Vector3(0, 0.05, 0), tip, 0.006, 0.0035, c, 4)
+		var d := (tip - b).normalized()
+		for q in 5:
+			MeshTools.ball(st, tip + d * q * 0.022, Vector3(0.012, 0.016, 0.012), Color(0.95, 0.74, 0.34) * (0.9 + 0.1 * (q % 2)), 6, 4)
+		for q in 4:
+			MeshTools.tube(st, tip + d * 0.08, tip + d * 0.19 + Vector3(rng.randfn(), 0, rng.randfn()) * 0.022, 0.0016, 0.0006, Color(1.0, 0.86, 0.50), 3)
+	return MeshTools.done(st, world.vcol)
+
+## Trockengras waechst in Nestern auf trockenem Boden, die ersten gleich beim Start
+func _make_tufts(tuft: Mesh) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var nests := 0
+	for i in 4000:
+		if nests >= 52:
+			break
+		var c := Vector3(rng.randf_range(-190, 190), 0, rng.randf_range(-190, 190))
+		if nests < 5:
+			c = START + Vector3(rng.randf_range(4, 38), 0, rng.randf_range(-30, 14))
+		var rd := world.river_dist(c.x, c.z)
+		if rd < 10.0 or rd > 150.0 or world.normal(c.x, c.z).y < 0.88:
+			continue
+		nests += 1
+		for k in rng.randi_range(3, 5):
+			var a := rng.randf() * TAU
+			var p := c + Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.3, 2.2)
+			if world.push_out(p, 0.5) == p:
+				_add_thing("gras", tuft, p, rng.randf_range(0.9, 1.25), rng.randf() * TAU, null, null)
+				things[-1].node.visibility_range_end = 150
 
 func _add_thing(kind: String, mesh: Mesh, p: Vector3, sc: float, rot: float, fruit: Mesh, bush: Mesh) -> void:
 	var n := MeshInstance3D.new()
@@ -199,13 +295,23 @@ func _make_audio() -> void:
 		add_child(p)
 		p.play()
 		snd[n] = p
-	for n: String in ["schritt0", "schritt1", "schritt2", "schritt3", "nehmen", "stein", "reiben", "trinken", "knurren", "holz0", "holz1", "holz2", "knarren", "bruch", "aufprall", "laub"]:
+	var r := AudioStreamPlayer.new()
+	r.stream = load("res://assets/audio/regen.wav")
+	(r.stream as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
+	(r.stream as AudioStreamWAV).loop_end = 44100 * 8
+	r.volume_db = -60
+	add_child(r)
+	r.play()
+	snd.regen = r
+	for n: String in ["schritt0", "schritt1", "schritt2", "schritt3", "nehmen", "stein", "reiben", "trinken", "knurren", "holz0", "holz1", "holz2", "knarren", "bruch", "aufprall", "laub", "sehne", "spannen", "einschlag", "donner", "hyaene0", "hyaene1", "jaulen", "treffer", "wurf", "bauen", "baer_bruell", "baer_brumm", "fleder", "floete", "malen", "wolf0", "wolf1", "schnee0", "schnee1", "schnee2", "mammut1"] + (["bellen", "schaf0", "schaf1", "schwein", "sichel", "mahlen"] if World.epoche == 3 else []):
 		var p := AudioStreamPlayer.new()
 		p.stream = load("res://assets/audio/%s.wav" % n)
 		add_child(p)
 		snd[n] = p
 
 func _play(n: String, db := 0.0, pitch := 1.0) -> void:
+	if World.epoche >= 2: # statt Lachen Geheul
+		n = {"hyaene0": "wolf0", "hyaene1": "wolf1"}.get(n, n)
 	var p: AudioStreamPlayer = snd[n]
 	p.volume_db = db
 	p.pitch_scale = pitch * randf_range(0.93, 1.07)
@@ -214,7 +320,17 @@ func _play(n: String, db := 0.0, pitch := 1.0) -> void:
 func _mix(dt: float) -> void:
 	var rd := maxf(0, world.river_dist(pos.x, pos.z))
 	var day := 1.0 - world.night
-	var v := {"wind": 0.30 + 0.1 * world.night, "fluss": 0.55 * exp(-rd / 16.0), "voegel": 0.22 * day, "grillen": 0.16 * world.night, "musik": 0.34 if not playing else 0.17 * (1.0 - fear)}
+	var v := {"wind": 0.30 + 0.1 * world.night, "fluss": 0.55 * exp(-rd / 16.0), "voegel": 0.22 * day, "grillen": 0.16 * world.night * (1.0 - surv.rain), "regen": 0.5 * surv.rain, "musik": 0.34 if not playing else 0.17 * (1.0 - fear)}
+	if World.epoche == 2: # unter dem Eis gluckst der Fluss nur noch, kein Vogel, keine Grille
+		v.wind = 0.34 + 0.12 * world.night + 0.5 * surv.rain
+		v.fluss = 0.09 * exp(-rd / 7.0)
+		v.voegel = 0.0
+		v.grillen = 0.0
+		v.regen = 0.0
+	if surv.bauern and surv.bauern.sturm > 0.0:
+		v.wind = 1.1
+	if surv.hoehle.drin:
+		v = {"wind": 0.10, "fluss": 0.0, "voegel": 0.0, "grillen": 0.0, "regen": 0.0, "musik": 0.05 * (1.0 - fear)}
 	for n: String in v:
 		var p: AudioStreamPlayer = snd[n]
 		p.volume_db = linear_to_db(maxf(0.0005, lerpf(db_to_linear(p.volume_db), v[n], 1.0 - exp(-dt * 1.2))))
@@ -245,16 +361,26 @@ func save_game() -> void:
 	for f in fires:
 		if f.burning():
 			fs.append([f.position.x, f.position.z, f.fuel])
-	_store(SAVE, {"v": 1, "s": s, "x": pos.x, "z": pos.z, "stunde": world.hour, "tag": world.day, "feuer": fs, "bruch": world.breaks.dump()})
+	_store(SAVE, {"v": 1, "s": s, "x": pos.x, "z": pos.z, "stunde": world.hour, "tag": world.day, "feuer": fs, "bruch": world.breaks.dump(), "werk": surv.dump()})
 
 func load_game() -> bool:
 	var d: Variant = _load_json(SAVE)
 	if not (d is Dictionary and d.has("s") and d.s is Dictionary):
 		return false
+	var ep := int(d.s.get("epoche", 1))
+	if ep != World.epoche:
+		if bot:
+			return false
+		_umbauen(ep, "laden")
+		return true
 	_reset()
 	for k: String in s:
 		if d.s.has(k):
-			s[k] = bool(d.s[k]) if s[k] is bool else (int(d.s[k]) if s[k] is int else float(d.s[k]))
+			match typeof(s[k]):
+				TYPE_BOOL: s[k] = bool(d.s[k])
+				TYPE_INT: s[k] = int(d.s[k])
+				TYPE_FLOAT: s[k] = float(d.s[k])
+				_: s[k] = d.s[k]
 	s.leben = maxf(s.leben, 0.5)
 	pos = world.ground(Vector3(d.x, 0, d.z))
 	world.hour = d.stunde
@@ -263,7 +389,13 @@ func load_game() -> bool:
 		_add_fire(Vector3(f[0], 0, f[1]), f[2])
 	if d.get("bruch") is Dictionary:
 		world.breaks.restore(d.bruch)
+	if d.get("werk") is Dictionary:
+		surv.restore(d.werk)
 	_show_smoke()
+	surv.hoehle.schalten()
+	surv.hoehle.zeige_bilder()
+	if surv.ep:
+		surv.ep.aufstellen()
 	return true
 
 func _reset() -> void:
@@ -271,6 +403,8 @@ func _reset() -> void:
 		f.queue_free()
 	fires.clear()
 	s = fresh()
+	if surv.ep:
+		surv.ep.anfang(s)
 	pos = world.ground(START)
 	vel = Vector3.ZERO
 	yaw = 1.77
@@ -290,6 +424,7 @@ func _reset() -> void:
 	leo_wait = 25
 	_hint.clear()
 	world.breaks.reset()
+	surv.reset()
 	for t in things.filter(func(x: Dictionary) -> bool: return x.has("neu")):
 		t.node.queue_free()
 		things.erase(t)
@@ -298,9 +433,12 @@ func _reset() -> void:
 		t.node.visible = true
 	hud.hush()
 	_show_smoke()
+	surv.hoehle.schalten()
+	if surv.ep:
+		surv.ep.aufstellen()
 
 func _show_smoke() -> void:
-	far_smoke.visible = int(s.stufe) >= 6
+	far_smoke.visible = int(s.stufe) >= 6 and World.epoche == 1
 	far_smoke.process_mode = Node.PROCESS_MODE_INHERIT if far_smoke.visible else Node.PROCESS_MODE_DISABLED
 
 func _quality_text() -> String:
@@ -323,35 +461,99 @@ func _options(back: Callable) -> void:
 		["Zurück", back]])
 
 func _controls(back: Callable) -> void:
-	hud.open_menu("Steuerung", "W A S D gehen, Maus umsehen, Umschalt rennen, Mausrad Abstand\nE nehmen, trinken, Holz nachlegen     C Beeren essen\nLinke Maustaste: zuschlagen, Bäume fällen, Felsen brechen\nQ Steine schlagen     F Feuer reiben (halten)\nR rasten oder schlafen     Tab Körper spüren", [["Zurück", back]])
+	hud.open_menu("Steuerung", "W A S D gehen, Umschalt rennen, Strg schleichen, Leertaste ausweichen\nE nehmen, trinken, zerlegen, braten     C essen     G Wasserschlauch     V verbinden\nLinke Maustaste schlagen     Rechte Maustaste decken oder zielen\nBeim Zielen links halten: ausholen oder spannen, loslassen: fliegt\n1 Hand   2 Axt   3 Speer   4 Fackel   5 Bogen     Tab Sachen, Ausprobieren, Können\nQ Steine schlagen     F Feuer reiben (halten)     R schlafen     X Bruder     B Flöte", [["Zurück", back]])
 
 func _main_menu() -> void:
 	playing = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var it := []
 	if FileAccess.file_exists(SAVE):
-		it.append(["Weiterleben", func() -> void:
-			if load_game(): _start(false)
-			else: new_game()])
-	it.append(["Neues Leben beginnen", new_game])
+		it.append(["Weiterleben", _weiter])
+	it.append(["Neues Leben beginnen", func() -> void:
+		if World.epoche == 1: new_game()
+		else: _umbauen(1, "neu")])
+	if FileAccess.file_exists(VORHER):
+		it.append(["Zurück ins vorige Leben", _tauschen])
+	else:
+		it.append(["In der Eiszeit beginnen", func() -> void: zeitsprung([], true, 2)])
+	if World.epoche != 3:
+		it.append(["Bei den ersten Bauern beginnen", func() -> void: zeitsprung([], true, 3)])
 	it.append(["Steuerung", _controls.bind(_main_menu)])
 	it.append(["Einstellungen", _options.bind(_main_menu)])
 	if not OS.has_feature("web"):
 		it.append(["Beenden", func() -> void: get_tree().quit()])
-	hud.open_menu("Das Tal", "Eine Blutlinie. Ein Tal. Zwei Millionen Jahre.\nKapitel 1: Allein", it)
+	hud.open_menu("Das Tal", "Eine Blutlinie. Ein Tal. Zwei Millionen Jahre.\n" + ["Epoche 1: Die ersten Menschen", "Epoche 2: Die Eiszeit", "Epoche 3: Die ersten Bauern"][World.epoche - 1], it)
+
+func _weiter() -> void:
+	if load_game(): _start(false)
+	else: new_game()
+
+## Eine andere Epoche: das ganze Tal wird neu gebaut
+var _baut := false
+func _umbauen(ep: int, wie: String) -> void:
+	_baut = true
+	playing = false
+	World.wunsch = ep
+	World.auto = wie
+	hud.hush()
+	hud.black.color.a = 1.0
+	hud.open_menu(("30.000 Jahre später" if ep == 3 else "40.000 Jahre später") if wie == "sprung" else "Das Tal", ("Das Eis wird dünn. Das letzte Mammut geht nach Norden.\nBäume kommen zurück. Und mit ihnen dein Blut." if ep == 3 else "Schnee fällt. Wälder kommen und gehen. Der Fluss gefriert.\nNiemand weiß mehr deinen Namen. Aber dein Blut ist noch da.") if wie == "sprung" else "Die Zeit dreht sich …", [])
+	for i in 4:
+		await get_tree().process_frame
+	get_tree().reload_current_scene()
+
+## Spielstand der Nachfahren: Huette, Bilder und bis zu drei Gaben bleiben
+func erbe(dna: Array, fremd := false, ep := 2) -> Dictionary:
+	if ep == 3:
+		var bilder: Array = (s.alt.get("bilder", []) as Array).duplicate() if not fremd else []
+		for b: String in (s.bilder if not fremd else []):
+			if b not in bilder:
+				bilder.append(b)
+		return {"v": 1, "s": surv.Bauern.erbe({"bilder": bilder if bilder else surv.Eis.AHNEN.duplicate(), "wo": []}, dna), "x": START.x, "z": START.z, "stunde": 8.0, "tag": 1, "feuer": [], "werk": {}}
+	var h := surv.builds.filter(func(b: Dictionary) -> bool: return b.art == "huette")
+	var alt := {"bilder": s.bilder.duplicate() if s.bilder.size() > 0 and not fremd else surv.Eis.AHNEN.duplicate(), "wo": [h[0].pos.x, h[0].pos.z, h[0].rot] if h and not fremd else []}
+	var at := START
+	for q: Vector3 in [START, Vector3(60, 0, 100), Vector3(-110, 0, 20)]: # nicht direkt an der Ruine aufwachen
+		at = q
+		if not h or fremd or q.distance_to(h[0].pos) > 45.0:
+			break
+	return {"v": 1, "s": surv.Eis.erbe(alt, dna), "x": at.x, "z": at.z, "stunde": 8.0, "tag": 1, "feuer": [], "werk": {}}
+
+func zeitsprung(dna: Array, fremd := false, ep := 2) -> void:
+	var neu := erbe(dna, fremd, ep)
+	if FileAccess.file_exists(SAVE) and FileAccess.file_exists(VORHER): # auch das aeltere Leben geht nicht verloren
+		_store("user://tal_archiv_%d.json" % int(Time.get_unix_time_from_system()), _load_json(VORHER))
+	if FileAccess.file_exists(SAVE): # das alte Leben bleibt aufgehoben
+		_store(VORHER, _load_json(SAVE))
+	_store(SAVE, neu)
+	_umbauen(ep, "sprung")
+
+func _tauschen() -> void:
+	var a: Variant = _load_json(VORHER)
+	var b: Variant = _load_json(SAVE)
+	if not a is Dictionary:
+		return
+	_store(SAVE, a)
+	if b is Dictionary:
+		_store(VORHER, b)
+	_weiter()
 
 func new_game() -> void:
 	_reset()
 	_start(true)
 
 func _start(intro: bool) -> void:
+	if _baut:
+		return
 	hud.close_menu()
 	playing = true
 	if not bot:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	hud.black.color.a = 1.0
 	hud.show_all = 6.0
-	if intro:
+	if intro and surv.ep:
+		surv.ep.ankunft()
+	elif intro:
 		hud.say(["Du wachst auf. Die anderen sind fort.", "Kein Rauch, keine Stimmen. Nur Wind im Gras.", "Dein Mund ist trocken."])
 
 func _pause() -> void:
@@ -373,6 +575,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.is_action_pressed("ui_cancel") and hud.menu_title.text == "Rast":
 			_resume()
 		return
+	if surv.input(e):
+		return
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		look.x = wrapf(look.x - e.relative.x * 0.0026 * sens, -PI, PI)
 		look.y = clampf(look.y + e.relative.y * 0.0022 * sens, -0.35, 1.15)
@@ -384,9 +588,14 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.button_index == MOUSE_BUTTON_LEFT:
 			do("hauen")
 	elif e.is_action_pressed("ui_cancel"):
-		_pause()
+		if surv.panel.visible:
+			surv.panel.close()
+		elif surv.ghost:
+			surv.stop_build()
+		else:
+			_pause()
 	elif e is InputEventKey and e.pressed and not e.echo:
-		for a: String in ["nehmen", "feuer", "schlagen", "rasten", "essen", "koerper"]:
+		for a: String in ["nehmen", "feuer", "schlagen", "rasten", "essen", "koerper", "springen", "waffe1", "waffe2", "waffe3", "waffe4", "waffe5", "heilen", "trinken", "befehl", "floete"]:
 			if e.is_action(a):
 				do(a)
 
@@ -399,10 +608,14 @@ func near_fire(r: float, lit := true) -> Campfire:
 	return best
 
 func at_water() -> bool:
+	if surv.hoehle.drin:
+		return surv.hoehle.wasser(pos)
 	return world.river_dist(pos.x, pos.z) < 6 and world.height(pos.x + sin(yaw) * 0.9, pos.z + cos(yaw) * 0.9) < -0.02
 
 func _find() -> Dictionary:
-	var best := {}
+	var best := surv.find()
+	if not best.is_empty():
+		return best
 	var bd := 1.9
 	for t in things:
 		if t.weg > 0:
@@ -424,28 +637,38 @@ func do(a: String) -> void:
 	if sleeping:
 		_wake("")
 		return
+	if surv.do(a):
+		return
 	match a:
 		"nehmen":
 			target = _find()
-			if target.is_empty():
+			if target.is_empty() or surv.begin(target):
 				return
 			match target.art:
 				"wasser": _begin("trinken", 1.7)
-				"holz": _begin("nachlegen", 0.8)
+				"holz": _now("nachlegen")
 				_:
-					if s[target.art] >= LIMIT[target.art]:
+					if s[target.art] >= surv.limit(target.art):
 						hud.info("Mehr davon kannst du nicht tragen.")
 					else:
-						_begin("sammeln", 0.75 if target.art != "beeren" else 1.4)
+						_now("sammeln")
 		"hauen":
 			var d := Vector3(-sin(look.x) * cos(look.y), -sin(look.y), -cos(look.x) * cos(look.y))
-			_blow = world.breaks.aim(pos + Vector3(0, 1.05, 0), d)
+			surv.foe = surv.front(d, surv.reach() + 0.5)
+			surv.fisch = world.mood.fisch_nahe(pos, d, 2.9) if s.waffe == "speer" and not surv.foe and world.height(pos.x, pos.z) < 0.25 else -1
+			_bau = not surv.foe and surv.fisch < 0 and surv.bauern and not surv.bauern.stueck.ziel(pos, d, 1.5).is_empty()
+			_blow = {} if surv.foe or surv.fisch >= 0 or _bau else world.breaks.aim(pos + Vector3(0, 1.05, 0), d)
 			target = {}
 			yaw = atan2(d.x, d.z)
-			_begin("hauen", 0.82 if s.keil else 0.95)
+			if surv.foe:
+				yaw = atan2(surv.foe.position.x - pos.x, surv.foe.position.z - pos.z)
+			_begin("hauen", 0.62 if s.waffe == "speer" else (0.82 if s.keil or s.waffe == "axt" else 0.95))
 			man.swing_u = 0.0
-			man.swing_at = world.breaks.mark(_blow)
-			man.stuck = s.keil and _blow.get("kind", "") == "holz"
+			man.swing_at = surv.foe.position + Vector3(0, 0.6 if surv.foe is Beast else 1.2, 0) if surv.foe else world.breaks.mark(_blow)
+			if surv.fisch >= 0:
+				man.swing_at = world.mood.fisch_ort(surv.fisch)
+				yaw = atan2(man.swing_at.x - pos.x, man.swing_at.z - pos.z)
+			man.stuck = (s.keil or s.waffe == "axt") and _blow.get("kind", "") == "holz"
 		"schlagen":
 			if s.keil:
 				hud.info("Dein Faustkeil ist noch scharf.")
@@ -461,17 +684,9 @@ func do(a: String) -> void:
 			elif world.height(pos.x, pos.z) < 0.35:
 				hud.info("Der Boden ist zu nass.")
 			else:
-				_begin("reiben", maxf(4.5, 9.0 - s.feuer_gemacht * 1.5))
+				_begin("reiben", 2.2 if "feuerstein" in s.funde else maxf(4.5, 9.0 - s.feuer_gemacht * 1.5))
 		"essen":
-			if s.beeren < 1:
-				hud.info("Du hast nichts zu essen.")
-			else:
-				s.beeren -= 1
-				s.nahrung = minf(1, s.nahrung + 0.2)
-				s.wasser = minf(1, s.wasser + 0.03)
-				_play("nehmen", -6, 0.8)
-				hud.show_all = 3
-				s.gegessen = true
+			pass
 		"rasten":
 			if world.height(pos.x, pos.z) < 0.1:
 				hud.info("Im Wasser kannst du nicht rasten.")
@@ -501,6 +716,26 @@ func _begin(what: String, len_: float) -> void:
 	if what == "trinken":
 		_play("trinken", -4)
 
+## Kleinkram geht sofort ins Inventar, ohne Buecken und ohne stehen zu bleiben
+func _now(what: String) -> void:
+	busy = what
+	_finish()
+
+## Das Ding huscht kurz zur Hand, damit man sieht, was man genommen hat
+func _fly(n: Node3D) -> void:
+	if bot or not n is MeshInstance3D:
+		return
+	var c := MeshInstance3D.new()
+	c.mesh = (n as MeshInstance3D).mesh
+	add_child(c)
+	c.global_transform = n.global_transform
+	var from := c.global_transform
+	var t := create_tween()
+	t.tween_method(func(u: float) -> void:
+		c.global_position = from.origin.lerp(pos + Vector3(0, 0.95, 0), u * u) + Vector3(0, sin(u * PI) * 0.12, 0)
+		c.scale = from.basis.get_scale() * lerpf(1.0, 0.25, u), 0.0, 1.0, 0.20)
+	t.tween_callback(c.queue_free)
+
 func _finish() -> void:
 	var w := busy
 	busy = ""
@@ -509,9 +744,16 @@ func _finish() -> void:
 			s.wasser = minf(1, s.wasser + 0.34)
 			hud.show_all = 3
 			s.getrunken = true
+			if s.schlauch and s.schluck < 3:
+				s.schluck = 3
+				hud.info("Der Schlauch ist wieder voll.")
 		"sammeln":
 			s[target.art] += 1
-			target.weg = 1.0 if target.art != "beeren" else World.DAY_SECONDS
+			target.weg = 1.0 if target.art not in ["beeren", "dunkel", "kraut", "gras", "korn"] else World.DAY_SECONDS
+			_fly(target.node)
+			surv.learn("sammeln", 0.34)
+			if target.art == "korn":
+				surv.count("korn")
 			target.node.visible = false
 			_play("nehmen", -4)
 			hud.info("%s (%d)" % [NAMES[target.art][0], s[target.art]])
@@ -530,10 +772,21 @@ func _finish() -> void:
 					_play("nehmen", -4, 0.7)
 		"schlagen":
 			s.stein -= 2
-			s.keil = true
-			_play("stein", 0, 0.8)
-			hud.info("Faustkeil: Er schreckt Raubtiere länger ab.")
+			if surv.botch("steine"):
+				s.stein += 1
+				s.leben = maxf(0.1, s.leben - 0.03)
+				hud.hit = 0.6
+				_play("bruch", -8, 1.6)
+				hud.say([["Du triffst deinen Daumen. Der Stein lacht dich aus.", "Er zerbricht, aber falsch. Such noch einen Stein."].pick_random()])
+			else:
+				s.keil = true
+				_play("stein", 0, 0.8)
+				hud.info("Faustkeil: scharf genug für Holz und Fell.")
 		"reiben":
+			if "feuerstein" not in s.funde and surv.botch("feuer"):
+				s.gras -= 1
+				hud.say([["Es qualmt. Du pustest zu fest. Aus.", "Rauch in den Augen, sonst nichts. Noch einmal."].pick_random()])
+				return
 			s.ast -= 4
 			s.gras -= 2
 			s.feuer_gemacht += 1
@@ -543,6 +796,7 @@ func _finish() -> void:
 					f.queue_free()
 			_add_fire(pos + Vector3(sin(yaw), 0, cos(yaw)) * 0.95, 170)
 			save_game()
+		_: surv.finish(w)
 
 func _add_fire(at: Vector3, fuel: float) -> void:
 	var f := Campfire.new()
@@ -577,15 +831,15 @@ func _die(why: String) -> void:
 	busy = ""
 	var it := []
 	if FileAccess.file_exists(SAVE):
-		it.append(["Vom letzten Feuer an weiterleben", func() -> void:
-			if load_game(): _start(false)
-			else: new_game()])
-	it.append(["Neu beginnen", new_game])
+		it.append(["Vom letzten Feuer an weiterleben", _weiter])
+	it.append(["Neu beginnen", new_game if World.epoche == 1 else func() -> void: _umbauen(1, "neu")])
 	it.append(["Hauptmenü", func() -> void: _reset(); _main_menu()])
 	hud.open_menu("Das Tal wird still.", why, it)
 
 # ---------------------------------------------------------------- Ablauf
 func _process(dt: float) -> void:
+	if _baut:
+		return
 	dt = minf(dt, 0.1)
 	hud.black.color.a = move_toward(hud.black.color.a, 0.0, dt * 0.45)
 	if playing:
@@ -593,6 +847,10 @@ func _process(dt: float) -> void:
 			move_in = Input.get_vector("links", "rechts", "vor", "zurueck")
 			run_in = Input.is_action_pressed("rennen")
 			hold = Input.is_action_pressed("feuer")
+			surv.sneak = Input.is_action_pressed("schleichen")
+			var rmb := Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not surv.ghost
+			surv.aiming = rmb and (s.waffe == "speer" and (s.speer > 0 or surv._go >= 0) or s.waffe == "bogen" and s.pfeil > 0)
+			surv.guard = rmb and s.waffe not in ["speer", "bogen"] and busy == ""
 		tick(dt)
 	else:
 		_menu_t += dt
@@ -624,13 +882,17 @@ func tick(dt: float) -> void:
 	_move(dt)
 	_act(dt)
 	for b in herd:
-		b.graze(dt, pos, smoothstep(1.5, 5.0, vel.length()))
+		b.graze(dt, pos, surv.loud(smoothstep(1.5, 5.0, vel.length())))
 	for t in things:
-		if t.weg > 0 and t.art == "beeren":
+		if t.weg > 0 and t.art in ["beeren", "dunkel", "kraut", "gras", "korn"]:
 			t.weg -= dt * sub
 			t.node.visible = t.weg <= 0
+	surv.tick(dt)
+	if not playing:
+		return
 	_story()
 	_labels()
+	_mark(dt)
 
 func _move(dt: float) -> void:
 	var want := Vector3.ZERO
@@ -641,30 +903,32 @@ func _move(dt: float) -> void:
 	var h := world.height(pos.x, pos.z)
 	var wade := smoothstep(0.0, -1.0, h)
 	var weak := clampf(minf(minf(s.wasser, s.nahrung), minf(s.kraft, s.leben)) / 0.2, 0.55, 1)
-	var sp := (5.4 if run_in and s.kraft > 0.06 else 2.1) * (1 - wade * 0.6) * weak
+	var sp := (5.4 if run_in and s.kraft > 0.06 and surv.can_run() else 1.75) * surv.speed() * (1 - wade * 0.6) * weak
 	vel = vel.lerp(want * sp, 1.0 - exp(-dt * 8.0))
 	if vel.length() < 0.03:
 		vel = Vector3.ZERO
-	var p := world.push_out(pos + vel * dt, 0.28)
+	var p := world.push_out(pos + (vel + surv.move(dt)) * dt, 0.28)
 	# Tiefes Wasser, steile Waende und der Rand des Tals halten auf; an ihnen entlang gleiten
 	for q: Vector3 in [p, Vector3(p.x, 0, pos.z), Vector3(pos.x, 0, p.z)]:
 		var nh := world.height(q.x, q.z)
 		var climb := (nh - h) / maxf(0.001, Vector2(q.x - pos.x, q.z - pos.z).length())
-		if (nh > -1.05 or nh > h) and (climb < 1.0) and maxf(absf(q.x), absf(q.z)) < World.PLAY:
+		if (nh > -1.05 or nh > h) and (climb < (2.2 if q.x > 2000.0 else 1.0)) and world.inside(q):
 			pos = q
 			break
 	pos = world.ground(pos)
-	if vel.length() > 0.2:
+	if vel.length() > 0.2 and not surv.aiming:
 		yaw = lerp_angle(yaw, atan2(vel.x, vel.z), 1.0 - exp(-dt * 9.0))
 	man.position = pos
 	man.rotation.y = yaw
 	man.speed = vel.length()
 	man.gaze = _gaze()
 	world.mood.run = man.speed
-	man.hand_axe.visible = s.keil and busy != "reiben"
+	man.hand_axe.visible = s.keil and busy not in ["reiben", "heben"] and s.waffe == "hand"
 	man.tired = clampf(1.0 - minf(s.kraft, minf(s.wasser, s.nahrung)) / 0.45, 0, 1)
 	man.cold = clampf(1.0 - s.waerme / 0.4, 0, 1)
-	man.pose = {"trinken": "trinken", "sammeln": "sammeln", "nachlegen": "sammeln", "reiben": "reiben", "schlagen": "schlagen", "hauen": "hauen"}.get(busy, "")
+	man.pose = {"trinken": "trinken", "heben": "heben", "zerlegen": "schlagen", "braten": "sammeln", "befreien": "sammeln", "hacken": "schlagen", "fischen": "sammeln", "fuettern": "sammeln", "ausnehmen": "schlagen", "geben": "sammeln", "erzaehlen": "sitzen", "schnee": "trinken", "reiben": "reiben", "schlagen": "schlagen", "hauen": "hauen", "malen": "malen", "flicken": "schlagen", "gruss": "", "locken": "sammeln", "scheren": "sammeln", "mahlen": "reiben", "backen": "sammeln", "saeen": "sammeln", "ernten": "sammeln", "jaeten": "sammeln"}.get(busy, "")
+	if busy == "malen":
+		man.paint = Vector3(target.pos.x, minf(target.pos.y, pos.y + 1.85), target.pos.z)
 	if busy == "trinken" and world.height(pos.x, pos.z) < -0.35:
 		man.pose = ""
 	if sleeping:
@@ -672,6 +936,8 @@ func _move(dt: float) -> void:
 
 ## Was den Blick auf sich zieht: Gefahr zuerst, dann Tiere, dann Dinge in Reichweite
 func _gaze() -> Vector3:
+	if busy == "heben":
+		return Vector3.INF
 	if leo.visible and leo.position.distance_to(pos) < 32:
 		return leo.position + Vector3(0, 0.6, 0)
 	for p in world.breaks.pieces:
@@ -712,15 +978,36 @@ func _act(dt: float) -> void:
 				man.position = pos
 		if old < busy_len * 0.54 and busy_t >= busy_len * 0.54:
 			s.kraft = maxf(0, s.kraft - 0.003)
+			surv.land()
+			if _bau:
+				surv.bauern.schlag()
 			if not _blow.is_empty():
-				world.breaks.strike(_blow, 0.26 if s.keil else 0.15)
+				world.breaks.strike(_blow, 0.36 if s.waffe == "axt" else (0.26 if s.keil and s.waffe == "hand" else 0.15))
 				match _blow.kind:
 					"holz":
-						_play("holz%d" % (randi() % 3), 0 if s.keil else -5, 1.0 if s.keil else 0.85)
+						_play("holz%d" % (randi() % 3), 0 if s.keil or s.waffe == "axt" else -5, 1.0 if s.keil or s.waffe == "axt" else 0.85)
 						_play("laub", -20)
 					"busch": _play("laub", -3)
 					_: _play("stein", -2)
-	elif busy == "schlagen":
+	elif busy == "heben": # so weit heran oder zurueck, dass die Hand hinkommt
+		var to := Vector3(target.pos.x - pos.x, 0, target.pos.z - pos.z)
+		if busy_t < busy_len * 0.3 and to.length() > 0.05:
+			pos = world.ground(pos + to.normalized() * clampf(to.length() - 0.58, -dt * 1.6, dt * 1.6))
+			man.position = pos
+	elif busy == "malen":
+		hud.progress = busy_t / busy_len
+		pos = world.ground(pos.move_toward(Vector3(target.pos.x - 0.22, pos.y, target.pos.z + 0.62), dt * 1.5))
+		man.position = pos
+		if int(old / 0.62) != int(busy_t / 0.62):
+			_play("malen", -6)
+	elif busy in ["zerlegen", "braten", "befreien", "fischen", "fuettern", "ausnehmen", "geben"]:
+		hud.progress = busy_t / busy_len
+	elif busy in ["gruss", "locken", "scheren", "backen", "saeen", "jaeten", "ernten", "mahlen", "flicken"]:
+		var takt := {"mahlen": ["mahlen", 1.5, -6], "flicken": ["holz1", 0.5, -8], "jaeten": ["laub", 0.9, -10], "ernten": ["sichel" if s.sichel else "laub", 0.95, -6], "saeen": ["reiben", 0.8, -12]}
+		if takt.has(busy) and (old == 0.0 or int(old / takt[busy][1]) != int(busy_t / takt[busy][1])):
+			_play(takt[busy][0], takt[busy][2])
+		hud.progress = busy_t / busy_len
+	elif busy in ["schlagen", "hacken"]:
 		if int(old / 0.78) != int(busy_t / 0.78):
 			_play("stein", -3)
 		hud.progress = busy_t / busy_len
@@ -742,7 +1029,12 @@ func _body(dt: float) -> void:
 	if h < -0.3:
 		warm -= 1.6
 	warm -= world.night * (0.55 if Vector2(pos.x, pos.z).distance_to(World.KOPJE) < 7 else 1.0)
-	warm += (1 - world.night) * 0.9
+	if surv.hoehle.drin: # im Berg ist es immer gleich kuehl
+		warm = (2.6 if fire else 0.0) - 0.25 + surv.warmth()
+	else:
+		warm += (1 - world.night) * 0.9 + surv.warmth()
+	if surv.eis and not surv.hoehle.drin:
+		warm = (2.6 if fire else 0.0) + surv.eis.waerme()
 	s.waerme = clampf(s.waerme + warm * dt / (day * 0.30), 0, 1)
 	var bad := 0
 	for k: String in ["wasser", "nahrung", "waerme"]:
@@ -755,12 +1047,13 @@ func _body(dt: float) -> void:
 	elif s.wasser > 0.3 and s.nahrung > 0.3:
 		s.leben = minf(1, s.leben + dt / (170.0 if sleeping else 260.0))
 	if s.leben <= 0:
-		var why := "Der Leopard war schneller." if fear > 0.5 else ("Die Kälte hat dich geholt." if s.waerme <= 0 else ("Der Durst hat dich geholt." if s.wasser <= 0 else ("Der Hunger hat dich geholt." if s.nahrung <= 0 else "Die Wunden waren zu tief.")))
+		var why := ("Die Jäger im Schnee waren schneller." if surv.eis else "Etwas im Dunkel war schneller." if surv.bauern else "Der Leopard war schneller.") if fear > 0.5 and not surv.hoehle.drin else ("Der Höhlenbär war stärker." if fear > 0.5 else ("Die Kälte hat dich geholt." if s.waerme <= 0 else ("Der Durst hat dich geholt." if s.wasser <= 0 else ("Der Hunger hat dich geholt." if s.nahrung <= 0 else "Die Wunden waren zu tief."))))
 		_die(why)
 
 ## Der Baum gibt nach: Er faellt zur Kerbe hin, also zum Schlagenden
 func _crack(_at: Vector3, _dir: Vector3) -> void:
 	_play("knarren", 2)
+	surv.count("baum")
 	if not _hint.has("faellt"):
 		_hint.faellt = true
 		hud.say(["Es knarrt. Er fällt zur Kerbe hin. Geh zur Seite!"])
@@ -805,7 +1098,7 @@ func _leopard(dt: float) -> void:
 						leo_wait = randf_range(22, 34)
 						if not _hint.has("leo"):
 							_hint.leo = true
-							hud.say(["Zwei Lichter im Gras. Sie blinzeln nicht."])
+							hud.say(["Zwei Lichter im Dunkel. Sie blinzeln nicht."])
 						_play("knurren", -13)
 						break
 			return
@@ -835,12 +1128,10 @@ func _leopard(dt: float) -> void:
 				leo.mode = "flucht"
 				leo.timer = 5
 			elif d < 1.35:
-				s.leben -= 0.26 if s.keil else 0.42
-				busy = ""
+				var got := surv.wound(0.26 if s.keil else 0.42, leo.position)
 				vel = (pos - leo.position).normalized() * 5
-				man.stagger(leo.position)
 				_play("knurren", 2, 1.25)
-				hud.say(["Du schlägst mit dem Stein zu. Er weicht zurück." if s.keil else "Krallen. Dann ist er wieder im Dunkel."])
+				hud.say(["Daneben! Du bist schneller."] if got <= 0 else ["Du schlägst mit dem Stein zu. Er weicht zurück." if s.keil else "Krallen. Dann ist er wieder im Dunkel."])
 				leo.mode = "flucht"
 				leo.timer = 6
 			elif leo.timer < 0:
@@ -860,6 +1151,7 @@ func _leopard(dt: float) -> void:
 			if leo.timer < 0 and d > 30:
 				leo.mode = "weg"
 				leo_wait = randf_range(70, 100) if s.keil else randf_range(35, 55)
+	leo.look = pos if leo.mode in ["lauern", "angriff"] else Vector3.INF
 	leo.tick(dt)
 
 func _story() -> void:
@@ -888,6 +1180,73 @@ func _story() -> void:
 			hud.say(["Die erste Nacht. Du hast sie überlebt.", "Dann siehst du es. Weit im Norden, dünn und gerade: Rauch.", "Rauch, den nicht du gemacht hast.", "Ende von Kapitel 1. Du kannst weiter im Tal leben."])
 		save_game()
 
+## Was fuer das naechste Ziel noch fehlt
+func _wanted() -> Array:
+	var l := []
+	if surv.ep:
+		return surv.ep.wanted()
+	if s.kap < 2:
+		if s.stufe == 2 and s.stein < 2:
+			l.append("stein")
+		elif s.stufe == 1 and s.beeren < 1:
+			l.append("beeren")
+		elif s.stufe in [3, 4]:
+			if s.gras < 2: l.append("gras")
+			if s.ast < 4: l.append("ast")
+	elif s.kap == 2 and surv.did("gemacht_speer") == 0:
+		if s.ast < 1: l.append("ast")
+		if s.stein < 1: l.append("stein")
+	elif s.kap == 3 and surv.did("bau_huette") == 0:
+		if s.gras < 4: l.append("gras")
+		if s.ast < 10: l.append("ast")
+	return l
+
+## Wegweiser: das naechste fehlende Ding, kleine Punkte in der Naehe, ein Glanz bei besonderen Funden
+var marks := []
+var _mark_t := 0.0
+func _mark(dt: float) -> void:
+	_mark_t -= dt
+	if _mark_t > 0:
+		return
+	_mark_t = 0.2
+	marks.clear()
+	if busy != "" or sleeping:
+		return
+	var want := _wanted()
+	var near := {}
+	for t in things:
+		if t.weg > 0:
+			continue
+		var d: float = t.pos.distance_to(pos)
+		if t.art in want and d < near.get(t.art, [1e9])[0]:
+			near[t.art] = [d, t.pos]
+		if d < 8.0 and d > 1.9:
+			marks.append([t.pos + Vector3(0, 0.22, 0), "", d])
+	for k: String in near:
+		marks.append([near[k][1] + Vector3(0, 1.35 if k in ["gras", "korn"] else 0.4, 0), NAMES[k][0] if k != "beeren" else "Beeren", near[k][0]])
+	for k: String in surv.funde.parts:
+		var d: float = surv.funde.parts[k].pos.distance_to(pos)
+		if k not in s.funde and d < (16.0 if surv.hoehle.drin else 45.0):
+			marks.append([surv.funde.parts[k].pos + Vector3(0, 0.35, 0), "Etwas glänzt", d])
+
+	for q: Array in surv.wild.zeichen():
+		marks.append([q[0], "Raben" if surv.ep else "Geier", q[1]])
+	if surv.ep:
+		for q: Array in surv.ep.zeichen():
+			marks.append([q[0], q[1], q[2]])
+	var c: Node3D = surv.hoehle
+	if c.drin:
+		var out: Vector3 = world.ground(c.AB + Vector3(0, 0, -0.5))
+		marks.append([out + Vector3(0, 1.5, 0), "Ausgang", out.distance_to(pos)])
+		if "ocker" in s.funde and c.offen() != "":
+			var p: Vector3 = c.platz("hand")
+			if p.distance_to(pos) > 3.0:
+				marks.append([p + Vector3(0, 0.6, 0), "Glatte Wand", p.distance_to(pos)])
+	else:
+		var d: float = c.tor.distance_to(pos)
+		if s.kap in [6, 14] or d < 80.0 or s.waffe == "fackel" and surv.did("hoehle") == 0:
+			marks.append([c.tor + Vector3(0, 3.0, 0), "Höhle", d])
+
 func _labels() -> void:
 	var g: String = GOALS[int(s.stufe)]
 	if s.stufe == 1 and s.beeren > 0:
@@ -896,11 +1255,14 @@ func _labels() -> void:
 		g += "\nSteine: %d von 2" % mini(s.stein, 2)
 	elif s.stufe == 3:
 		g += "\nÄste: %d von 4, Trockengras: %d von 2" % [mini(s.ast, 4), mini(s.gras, 2)]
+	if s.kap >= 2:
+		g = surv.goal_text()
 	hud.goal.text = g
+	hud.goal.visible = not surv.panel.visible
 	var t := _find() if busy == "" and not sleeping else {}
 	var tx := ""
 	if not t.is_empty():
-		tx = {"wasser": "E  Trinken", "holz": "E  Holz nachlegen", "stein": "E  Stein aufheben", "ast": "E  Ast aufheben", "gras": "E  Trockengras ausreißen", "beeren": "E  Beeren pflücken"}[t.art]
+		tx = t.text if t.has("text") else {"korn": "E  Wildes Korn pflücken", "wasser": "E  Trinken", "holz": "E  Holz nachlegen", "stein": "E  Stein aufheben", "ast": "E  Ast aufheben", "gras": "E  Trockengras ausreißen", "beeren": "E  Beeren pflücken", "dunkel": "E  Giftige Beeren pflücken" if "dunkel" in s.wissen else "E  Unbekannte Beeren pflücken", "kraut": "E  Heilkraut pflücken", "speer": "E  Speer nehmen", "pfeil": "E  Pfeil nehmen", "beute": "E  Beute zerlegen", "braten": "E  Fleisch braten", "bruder": "E  Gefangenen befreien", "fund": "E  Aufheben", "malen": "E  An die Wand malen", "eis": "E  Eis aufschlagen", "fisch": "E  Fisch stechen", "welpe": "E  Fleisch hinlegen", "mammut": "E  Mammut zerlegen", "sippe": "E  Braten geben", "erzaehlen": "E  Geschichten erzählen"}[t.art]
 	hud.prompt.text = tx
 	var l := []
 	if busy == "" and not sleeping:
@@ -908,31 +1270,59 @@ func _labels() -> void:
 			l.append("Q  Steine aneinanderschlagen")
 		if s.ast >= 4 and s.gras >= 2 and not near_fire(4.0):
 			l.append("F halten  Feuer reiben")
-		if s.beeren > 0 and s.nahrung < 0.85:
-			l.append("C  Beeren essen (%d)" % s.beeren)
-		if near_fire(6.0) and (world.night > 0.2 or s.kraft < 0.5):
+		if s.beeren + s.braten + s.fleisch + s.brot > 0 and s.nahrung < 0.85:
+			l.append("C  Essen")
+		if s.verband > 0 and s.leben < 0.7:
+			l.append("V  Wunde verbinden (%d)" % s.verband)
+		if s.schluck > 0 and s.wasser < 0.6:
+			l.append("G  Trinken (%d)" % s.schluck)
+		if surv.eis and s.schluck < 1 and s.wasser < 0.6 and not surv.hoehle.drin:
+			l.append("G  Schnee essen")
+		if (near_fire(6.0) or not surv.hut().is_empty()) and (world.night > 0.2 or s.kraft < 0.5):
 			l.append("R  Schlafen")
 	hud.acts.text = "\n".join(l)
 
+var _show := 0.0
+var _malt := 0.0
 func _camera(dt: float) -> void:
-	var focus := pos + Vector3(0, 1.32 if man.pose == "" else 0.85, 0)
-	var off := Vector3(sin(look.x) * cos(look.y), sin(look.y), cos(look.x) * cos(look.y))
+	# Beim besonderen Fund geht die Kamera sanft nach vorn, danach wieder zurueck
+	_malt = move_toward(_malt, 1.0 if busy == "malen" else 0.0, dt * 0.9)
+	_show = move_toward(_show, 1.0 if busy == "heben" and busy_t < busy_len * 0.90 else 0.0, dt * 1.1)
+	var sw := smoothstep(0.0, 1.0, _show)
+	var lk := Vector2(lerp_angle(look.x, yaw - 0.85, sw), lerpf(look.y, 0.12, sw))
+	var focus := pos + Vector3(0, 1.32 if man.pose in ["", "malen"] else (lerpf(0.75, 1.25, smoothstep(0.36, 0.62, busy_t / busy_len)) if busy == "heben" else 0.85), 0)
+	if _malt > 0.0: # beim Malen sieht man ueber die Schulter auf das Bild
+		var mw := smoothstep(0.0, 1.0, _malt)
+		lk = Vector2(lerp_angle(lk.x, 0.42, mw), lerpf(lk.y, 0.02, mw))
+		if busy == "malen":
+			focus = focus.lerp(Vector3(target.pos.x - 0.35, lerpf(focus.y, target.pos.y, 0.75), focus.z), mw)
+	var off := Vector3(sin(lk.x) * cos(lk.y), sin(lk.y), cos(lk.x) * cos(lk.y))
 	var z := zoom if playing else 5.2
-	var right := Vector3(cos(look.x), 0, -sin(look.x))
-	focus += right * (0.45 if playing else -1.7)
+	if surv.aiming:
+		z = 1.9
+	z = lerpf(lerpf(z, 2.1, sw), 2.7, smoothstep(0.0, 1.0, _malt))
+	var right := Vector3(cos(lk.x), 0, -sin(lk.x))
+	focus += right * (((0.62 if surv.aiming else 0.45) if playing else -1.7) * (1.0 - sw))
 	var want := focus + off * z
-	var gy := world.height(want.x, want.z) + 0.35
-	want.y = maxf(want.y, maxf(gy, 0.3))
+	if surv.hoehle.drin:
+		want = surv.hoehle.blick(pos + Vector3(0, 1.32, 0), want)
+	else:
+		want.y = maxf(want.y, maxf(world.height(want.x, want.z) + 0.35, 0.3))
 	if cam.position.distance_to(want) > 25 or cam.position == Vector3.ZERO:
 		cam.position = want
 	cam.position = cam.position.lerp(want, 1.0 - exp(-dt * 14.0))
-	cam.position.y = maxf(cam.position.y, maxf(world.height(cam.position.x, cam.position.z) + 0.25, 0.22))
+	if surv.hoehle.drin:
+		cam.position = surv.hoehle.blick(pos + Vector3(0, 1.32, 0), cam.position)
+	else:
+		cam.position.y = maxf(cam.position.y, maxf(world.height(cam.position.x, cam.position.z) + 0.25, 0.22))
 	if cam.position.distance_to(focus) > 0.3:
 		cam.look_at(focus)
+	if surv.sick > 0: # die Welt schwankt
+		cam.rotation.z += sin(surv._t * 1.7) * 0.07 * minf(1.0, surv.sick * 0.3)
 	var k: float = world.breaks.shake
 	if k > 0.01: # Wucht spueren
 		cam.rotation += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 0.012 * k * k
 	for m in world.leaf_mats: # Laub zwischen Kamera und Mensch ausblenden
 		m.set_shader_parameter("auge", cam.position)
 		m.set_shader_parameter("mensch", focus if playing else cam.position)
-	cam.fov = lerpf(cam.fov, 64.0 if vel.length() > 3.5 else 58.0, 1.0 - exp(-dt * 3))
+	cam.fov = lerpf(cam.fov, (46.0 - 7.0 * surv.charge) if surv.aiming else (64.0 if vel.length() > 3.5 else 58.0), 1.0 - exp(-dt * 3))

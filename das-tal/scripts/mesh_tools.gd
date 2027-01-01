@@ -4,7 +4,14 @@ class_name MeshTools
 ## rings: Array aus [Mittelpunkt, Radius x, Radius z, Farbe]
 static func loft(st: SurfaceTool, rings: Array, seg := 10, basis := Basis(), at := Vector3.ZERO, group := 0) -> void:
 	st.set_smooth_group(group)
+	var r0 := 0.001
+	for q: Array in rings:
+		r0 = maxf(r0, float(q[1]))
+	var turns := maxf(1.0, roundf(TAU * r0 / 0.55)) # so oft laeuft die Rinde herum
+	var v := 0.0
 	for i in rings.size() - 1:
+		var v0 := v
+		v += (rings[i][0] as Vector3).distance_to(rings[i + 1][0]) * turns / (TAU * r0) * 0.7
 		var a: Array = rings[i]
 		var b: Array = rings[i + 1]
 		for s in seg:
@@ -14,9 +21,62 @@ static func loft(st: SurfaceTool, rings: Array, seg := 10, basis := Basis(), at 
 				var w: float = TAU * float(int(q[1]) % seg) / seg
 				p.append(at + basis * ((r[0] as Vector3) + Vector3(cos(w) * float(r[1]), 0, sin(w) * float(r[2]))))
 			var cs := [a[3], b[3], b[3], a[3]]
+			var uv := [Vector2(float(s) / seg * turns, v0), Vector2(float(s) / seg * turns, v), Vector2(float(s + 1) / seg * turns, v), Vector2(float(s + 1) / seg * turns, v0)]
 			for k: int in [0, 2, 1, 0, 3, 2]:
 				st.set_color(cs[k])
+				st.set_uv(uv[k])
 				st.add_vertex(p[k])
+
+## Gewachsener Ast: durchgehender Schlauch durch alle Punkte, leicht knorrig. root: Wurzelansatz am ersten Ende
+static func branch(st: SurfaceTool, pts: Array, radii: Array, col: Color, seg: int, seed_: int, root := 0.0) -> void:
+	var n := FastNoiseLite.new()
+	n.seed = seed_
+	n.frequency = 1.0
+	st.set_smooth_group(0)
+	# weiche Kurve durch die Punkte
+	var ps: Array[Vector3] = []
+	var rs: Array[float] = []
+	for i in pts.size() - 1:
+		var a: Vector3 = pts[i]
+		var b: Vector3 = pts[i + 1]
+		var pre: Vector3 = pts[i - 1] if i > 0 else a * 2.0 - b
+		var post: Vector3 = pts[i + 2] if i + 2 < pts.size() else b * 2.0 - a
+		var cnt := clampi(int(a.distance_to(b) / 0.16), 2, 12)
+		for k in cnt:
+			ps.append(a.cubic_interpolate(b, pre, post, float(k) / cnt))
+			rs.append(lerpf(radii[i], radii[i + 1], float(k) / cnt))
+	ps.append(pts[-1])
+	rs.append(radii[-1])
+	var big: float = radii[0]
+	var turns := maxf(1.0, roundf(TAU * big / 0.55))
+	var rings: Array[PackedVector3Array] = []
+	var vs := PackedFloat32Array()
+	var len_ := 0.0
+	var x := Vector3.RIGHT
+	for i in ps.size():
+		var y := (ps[mini(i + 1, ps.size() - 1)] - ps[maxi(i - 1, 0)]).normalized()
+		x = (x - y * x.dot(y)).normalized()
+		var z := x.cross(y)
+		if i:
+			len_ += ps[i].distance_to(ps[i - 1])
+		vs.append(len_ * turns / (TAU * big) * 0.7)
+		var ring := PackedVector3Array()
+		var flare := root * exp(-maxf(len_ - 0.45, 0.0) * 5.0)
+		for s in seg:
+			var w := TAU * s / seg
+			var o := x * cos(w) + z * sin(w)
+			var r := rs[i] * (1.0 + n.get_noise_3dv(ps[i] * 1.1 + o * 1.3) * 0.16 + flare * (0.25 + 0.75 * maxf(0.0, cos(w * 5.0 + seed_))))
+			ring.append(ps[i] + o * r)
+		rings.append(ring)
+	for i in ps.size() - 1:
+		for s in seg:
+			var s1 := (s + 1) % seg
+			var q := [rings[i][s], rings[i + 1][s], rings[i + 1][s1], rings[i][s1]]
+			var uv := [Vector2(float(s) / seg * turns, vs[i]), Vector2(float(s) / seg * turns, vs[i + 1]), Vector2(float(s + 1) / seg * turns, vs[i + 1]), Vector2(float(s + 1) / seg * turns, vs[i])]
+			for k: int in [0, 2, 1, 0, 3, 2]:
+				st.set_color(col)
+				st.set_uv(uv[k])
+				st.add_vertex(q[k])
 
 static func tube(st: SurfaceTool, from: Vector3, to: Vector3, r0: float, r1: float, col: Color, seg := 7, col2 := Color(-1, 0, 0)) -> void:
 	var y := (to - from).normalized()
