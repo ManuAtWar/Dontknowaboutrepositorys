@@ -14,4 +14,8 @@ choose what to remember, five mini-games, automatic saving. English. Phone and d
 **Approaches:** one plain HTML file with drawn SVG (picked: opens anywhere, no build step), a game engine such
 as Godot (heavier, slow to load on phones), or text only (loses the grey-to-colour idea).
 
-**Not in this version:** teaching other dumb humans, supermarket, university, space.
+**Second version:** a supermarket (34 things in total), mistakes you wear until you sleep, people who comment on
+how you look, and Dave. You teach Dave one thing a day. At night he makes mistakes that go into your book, and you
+can learn from them: shared learning, the original idea.
+
+**Not in yet:** university, space, more people to teach.
