@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Born Dumb</title>
-<meta name="claude:search" content="A funny cartoon browser game. You play a human who knows nothing, poke at things in a flat and on a street, fail, wear the results, sleep, and choose what to remember. The grey world of a flat, a street and a supermarket gains colour, names and readable signs as you learn 34 things and teach someone even dumber. Point-and-click learning adventure with mini-games and a collectible book of failures.">
+<meta name="claude:search" content="A funny cartoon browser game. You play a human who knows nothing, poke at things in a flat and on a street, fail, wear the results, sleep, and choose what to remember. The grey world of a flat, a street and a supermarket gains colour, names and readable signs as you learn 34 things teach someone even dumber, and believe wrong ideas that change the world until you test them. Point-and-click learning adventure with mini-games and a collectible book of failures.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@500;700;900&display=swap">
 <style>
@@ -25,7 +25,7 @@ header button{padding:4px 11px}
 footer{padding:10px 12px 14px;min-height:172px;max-width:900px;width:100%;margin:auto}
 #say{font-size:17px;min-height:48px;margin:0 0 8px;text-wrap:pretty}
 #say b{font-weight:900}
-#acts{display:flex;flex-wrap:wrap;gap:8px}
+#acts{display:flex;flex-wrap:wrap;gap:8px;max-height:min(178px,29vh);overflow-y:auto;padding:2px 2px 6px}#acts.more{-webkit-mask-image:linear-gradient(#000 70%,#0002);mask-image:linear-gradient(#000 70%,#0002)}#acts .idea{background:#ffb3d6}
 #acts button small{display:block;font-weight:500;font-size:13px;line-height:1.1}
 .over{position:absolute;inset:0;z-index:5;display:none;overflow:auto;padding:20px 16px 28px}
 .over.on{display:block}
@@ -53,7 +53,7 @@ li{padding:8px 0;border-bottom:2px solid #23194222}li b{font-weight:900}li.no{op
 #world .sway,#world .bob,#world .cloud,#world .rain,#world .car,#world .steam{transform-box:fill-box;transform-origin:50% 100%}
 @media(prefers-reduced-motion:no-preference){.sway{animation:sway 4s ease-in-out infinite alternate}.bob{animation:bob 1.1s steps(2) infinite}.cloud{animation:cloud 40s linear infinite alternate}.rain{animation:rain .6s linear infinite}.car{animation:car 5s linear infinite}.steam{animation:steam 2.4s ease-out infinite}.tele{animation:tele 2.2s steps(2) infinite}}
 @keyframes sway{from{transform:rotate(-1.6deg)}to{transform:rotate(1.8deg)}}@keyframes bob{50%{transform:translate(3px,3px) rotate(5deg)}}@keyframes cloud{to{transform:translateX(160px)}}@keyframes rain{from{transform:translateY(-14px)}to{transform:translateY(14px)}}
-@keyframes car{0%{transform:translateY(-62px) scale(.15);opacity:0}8%{opacity:1}55%,100%{transform:translateY(40px) scale(1.5)}56%,100%{opacity:0}}@keyframes steam{from{transform:translateY(6px);opacity:.9}to{transform:translateY(-34px) scale(1.5);opacity:0}}@keyframes tele{50%{transform:translateY(3px)}}
+@keyframes car{0%{transform:translateY(-62px) scale(.15);opacity:0}6%{opacity:1}55%{transform:translateY(70px) scale(1.6);opacity:1}60%,100%{transform:translateY(130px) scale(1.9);opacity:0}}@keyframes steam{from{transform:translateY(6px);opacity:.9}to{transform:translateY(-34px) scale(1.5);opacity:0}}@keyframes tele{50%{transform:translateY(3px)}}
 @media(max-height:560px){footer{min-height:120px;padding-block:6px}#say{min-height:24px;margin-bottom:4px}}
 </style></head><body>
 <header><div id="rank"></div><div id="energy" role="img"></div>
@@ -251,6 +251,23 @@ till:[1390,'pay','Beeping table','Checkout',[-95,-165,190,167],()=>`<path d="M30
  ['belt','Lie on the moving carpet','f','','It takes you to the beep. You are not in the system.','boom'],
  ['beep','Beep back at it','f','','You beep. It beeps. You beep. The cashier asks you to take the relationship elsewhere.','love']]]
 }};
+/* ---------- Wrong ideas ----------
+   id: [idea, mistakes that plant it, object, what it does for you, [use label, text, effect, bonus], [test label, truth, effect], what Dave says, what the street says, drawing] */
+const BL={
+biz:['Pigeons are tiny businessmen',['pigeon.fly'],'pigeon','He lends you things.',['Ask him for a loan','He thinks. He nods. He gives you a crumb at a very fair rate. You feel rich.','love','en2'],['Ask to see his office','It is a bin. He sleeps in it. He is a BIRD. You still owe him a crumb.','oh'],'I work for a pigeon.','The pigeon raised my rent.',()=>`<g class="bob"><path d="M-2-66H28M4-66V-88H22V-66" fill="#231942"/><path d="M4-72H22" stroke="#ff5a3c"/><path d="M14-46L8-26L14-18L20-26Z" fill="#ff5a3c"/></g><rect x="26" y="-22" width="30" height="21" rx="4" fill="#8a5a33"/><path d="M35-22v-6h12v6" fill="none"/>`],
+sun:['My lamp controls the sun',['lamp.moth','lamp.hat'],'lamp','You can switch the day off and on.',['Switch the sun off and on','Dark! Light! It is morning again, because you said so. You feel fresh.','happy','sun'],['Switch it off and look outside','It is still bright out there. The sun never even noticed you. Rude, but fair.','oh'],'Please do not turn me off.','Who switched off Tuesday?',()=>`<path d="M0-196V-214M-34-188L-46-202M34-188L46-202M-52-160H-68M52-160H68" stroke="#ffcf33" stroke-width="7"/><circle cx="-12" cy="-152" r="3" fill="#231942"/><circle cx="12" cy="-152" r="3" fill="#231942"/><path d="M-10-140Q0-130 10-140" fill="none"/>`],
+lava:['The floor is lava',['stove.sit'],'stove','You hop everywhere, and it makes you fast.',['Warm your hands on the floor','Cosy. Dangerous. You do a little victory hop.','burn','en1'],['Touch the floor with one toe','Cold. It is wood. It has been wood the whole time. You have hopped for days.','oh'],'Ow. Ow. Ow. Ow.','Mind the lava, love!',()=>''],
+coats:['The coats are my family',['wardrobe.scare'],'wardrobe','Grandma Coat gives advice.',['Ask Grandma Coat','She says nothing, warmly.','love','hint'],['Look for their legs','No legs. No Grandma. Just sleeves. You hug one anyway, to be polite.','oh'],'Your gran is very flat.','How is your dear coat?',()=>`<path d="M-46-150Q-30-178-14-150V-70H-46Z" fill="#b25fd0"/><path d="M14-150Q30-178 46-150V-70H14Z" fill="#5b7fd6"/><circle cx="-36" cy="-138" r="6" fill="#ffffff"/><circle cx="-22" cy="-138" r="6" fill="#ffffff"/><circle cx="24" cy="-138" r="6" fill="#ffffff"/><circle cx="38" cy="-138" r="6" fill="#ffffff"/><circle cx="-36" cy="-137" r="2"/><circle cx="-22" cy="-137" r="2"/><circle cx="24" cy="-137" r="2"/><circle cx="38" cy="-137" r="2"/><path d="M-36-122Q-29-114-22-122M24-120Q31-126 38-120" fill="none"/>`],
+well:['The toilet grants wishes',['toilet.foot'],'toilet','Wishes work. Sometimes.',['Make a wish','','wet','wish'],['Ask where the wishes go','You follow the pipe with your finger. Down. Out. Away. Every single wish. Oh no.','oh'],'I wished for two knees!','I lost a ring. Any news?',()=>`<path d="M16-118l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1zM48-100l3 6 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z" fill="#ffcf33"/><circle cx="4" cy="-62" r="6" fill="#ffcf33"/><circle cx="26" cy="-60" r="6" fill="#ffcf33"/>`],
+cows:['Cars are angry cows',['road.lie'],'road','You can talk to them.',['Moo at them, softly','They slow down a little. You speak fluent cow. Crossing feels easier now.','love','cow'],['Try to milk one','It is metal. It has a driver. The driver has questions. Not a cow.','oh'],'I rode a cow to work.','My cow failed its inspection.',()=>''],
+boss:['The fish runs the shop',['tank.swim'],'tank','He likes you. You can tell.',['Ask the boss for a raise','He opens his mouth. He closes it. That was a yes. You feel promoted.','happy','en2'],['Ask him to sign something','He cannot hold a pen. He cannot even hold a meeting. The real boss is a tired man called Ralph.','oh'],'Mr Fish fired me. Twice.','I want to speak to the fish!',()=>`<path d="M-26-94L-32-74L-26-66L-20-74Z" fill="#ff5a3c"/><path d="M-30-122H-2M-26-122V-138H-6V-122" fill="#231942"/><rect x="-50" y="-44" width="100" height="26" rx="4" fill="#ffcf33"/>${txt('BOSS',0,-25,20)}`],
+cloud:['The cloud is just sad',['puddle.shout'],'puddle','It listens to you.',['Tell it a joke','It rumbles. That was a laugh! Probably! You feel like a good friend.','love','en1'],['Ask what is wrong','It is water. It is only water that went up and got heavy. It was never about you.','oh'],'I hugged fog today.','Somebody cheer it up!',()=>`<circle cx="-16" cy="-210" r="6" fill="#ffffff"/><circle cx="16" cy="-210" r="6" fill="#ffffff"/><circle cx="-16" cy="-208" r="2"/><circle cx="16" cy="-208" r="2"/><path d="M-24-222L-10-218M24-222L10-218M-10-194Q0-202 10-194" fill="none"/>`],
+twin:['There are two of me',['mirror.kiss','mirror.fight'],'mirror','Two of you can do more in a day.',['High-five the other one','Cold hand. Perfect timing. Best team in the flat.','happy','en2'],['Ask him to go first','He waits for you. You wait for him. Forty minutes. It is glass. You have been alone with glass.','oh'],'Hi. And hi.','Oh, you brought your brother!',()=>'']
+};
+const BID=Object.keys(BL),bel=i=>S.bel[i],nB=()=>Object.keys(S.bel).length;
+/* extra buttons that only exist while you believe something */
+const extra=i=>BID.filter(b=>bel(b)&&BL[b][2]===i).flatMap(b=>[['~'+b,BL[b][4][0],'p','',BL[b][4][1],BL[b][4][2],b]].concat(S.day>S.bel[b].d?[['?'+b,BL[b][5][0],'x','',BL[b][5][1],BL[b][5][2],b]]:[])),actsOf=i=>extra(i).concat(ob(i)[6]);
+function plant(key){const b=BID.find(b=>BL[b][1].includes(key));if(b&&!bel(b)&&!S.bust[b]&&!inMem('~'+b)){S.mem.push({s:'~'+b,k:'b',t:''});return 1}}
 const OO=i=>OB.flat[i]||OB.street[i]||OB.market[i];
 /* mistakes made in mini-games */
 const GF={balance:['Meet the floor','You stood up. The floor came to say hi, fast.','bed'],simon:['Say something terrible','You said a word. The tiny people gasped. You do not know which word.','tv'],pour:['Flood the kitchen','Half the tea is in the cup. The other half is in your sock.','stove'],cross:['Argue with a car','Honk beats shouting. You fly a little. It is almost nice.','road'],scan:['Buy a brick','You paid for a brick, a sock and a rubber duck. Dinner will be difficult.','till'],read:['Read it wrong','You read it as BEARD. You walk in and ask for a fresh one.','sign']};
@@ -261,13 +278,13 @@ const NF=Object.keys(FA).length;
 const LIM={flat:[40,1860],street:[60,2420],market:[70,1560]};
 
 /* ---------- State ---------- */
-const KEY='born-dumb-1',fresh=()=>({v:1,day:1,en:7,sc:'flat',x:230,kn:{},fails:{},mem:[],log:[],prac:{},ate:{},won:0,mute:0,begun:0,dave:[],dd:0,wear:{}});
+const KEY='born-dumb-1',fresh=()=>({v:1,day:1,en:7,sc:'flat',x:230,kn:{},fails:{},mem:[],log:[],prac:{},ate:{},won:0,mute:0,begun:0,dave:[],dd:0,wear:{},bel:{},bust:{},dark:0});
 let S=fresh();
 const okS=s=>s&&s.v===1&&OB[s.sc]&&isFinite(s.x)&&Array.isArray(s.mem)&&Array.isArray(s.log)&&(!s.dave||Array.isArray(s.dave));
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(okS(s))S=Object.assign(fresh(),s)}catch(e){}
 const knows=s=>!!S.kn[s],nK=()=>SID.filter(knows).length,ready=s=>need(s).every(knows),inMem=s=>S.mem.some(m=>m.s===s);
-const maxE=()=>7+(nK()>=8)+(nK()>=16)+(nK()>=24),slots=()=>3+(nK()>=8)+(nK()>=16)+(nK()>=24);
+const maxE=()=>7+(nK()>=8)+(nK()>=16)+(nK()>=24),slots=()=>3+(nK()>=8)+(nK()>=16)+(nK()>=24)+(Object.keys(S.bust).length/3|0);
 const ob=i=>OB[S.sc][i],nameOf=o=>knows(o[1])?o[3]:o[2];
 const read=t=>knows('reading')?t:t.replace(/[A-Z]/g,c=>'ᘐᗝᔕᓬᘈᗱᔑᕮᘉᗕ'[c.charCodeAt(0)%10]);
 const RK=[[0,'Potato'],[3,'Warm potato'],[7,'Large toddler'],[12,'Almost a person'],[18,'Person-shaped'],[25,'Suspiciously able'],[34,'Knows everything']];
@@ -297,14 +314,16 @@ function bg(){
  <rect x="220" y="222" width="1330" height="110" fill="#c9dcd4"/><rect x="-600" y="326" width="3400" height="14" fill="#ff5a3c"/><rect x="-600" y="340" width="3400" height="90" fill="#f5efe0"/>${Array.from({length:22},(_,i)=>`<path d="M${i*90-100} 340l-${40} 90" stroke="#d9cfb8" stroke-width="3"/>`).join('')}<path d="M-600 378H2800" stroke="#d9cfb8" stroke-width="3"/>`;return knows('numbers')?r:dull(r)}
  const sky=`<linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#5cc3f0"/><stop offset="1" stop-color="#d8f3ee"/></linearGradient><rect x="-600" width="3400" height="345" fill="url(#sk)"/><circle cx="640" cy="70" r="34" fill="#ffcf33"/><circle cx="640" cy="70" r="52" fill="#ffcf33" opacity=".3"/>${[[120,70],[420,46],[900,84],[1480,54],[1900,80],[2260,48]].map(([x,y])=>`<path class="cloud" d="M${x} ${y}q-4-22 20-22q12-22 34-8q26-4 24 16q18 2 14 14z" fill="#ffffff" opacity=".9"/>`).join('')}`;
  const town=`${Array.from({length:26},(_,i)=>{const h=110+(i*67%90),x=i*118-160;return `<path d="M${x} 340V${340-h}l50-34 50 34V340Z" fill="${['#f2a07b','#f7c86f','#8cc9c0','#d9a5dc'][i%4]}"/><rect x="${x+20}" y="${360-h}" width="20" height="26" fill="#fff3cf"/><rect x="${x+60}" y="${360-h}" width="20" height="26" fill="#fff3cf"/>`}).join('')}`;
- const road=`<rect x="-600" y="336" width="3400" height="90" fill="#d9c9b4"/><path d="M-600 340H2800" stroke="#b9a58c" stroke-width="8"/>`,river=`<path d="M1570 336H1770L1830 430H1520Z" fill="#5a5470"/>${[0,1,2,3,4].map(i=>`<path d="M${1588+i*38} 342h20l${(i-2)*7+4} 80h-28z" fill="#ffffff"/>`).join('')}<g class="car"><rect x="1630" y="330" width="80" height="44" rx="12" fill="#ff5a3c" stroke="${I}" stroke-width="4"/><path d="M1642 334l8-24h40l8 24z" fill="#bfe3ff" stroke="${I}" stroke-width="4"/><circle cx="1645" cy="352" r="7" fill="#ffe9a3"/><circle cx="1695" cy="352" r="7" fill="#ffe9a3"/></g>`;
- return (knows('weather')?sky:dull(sky))+(knows('reading')?town:dull(town))+(knows('walk')?road:dull(road))+(knows('traffic')?river:dull(river));
+ const road=`<rect x="-600" y="336" width="3400" height="90" fill="#d9c9b4"/><path d="M-600 340H2800" stroke="#b9a58c" stroke-width="8"/>`,river=`<path d="M1570 336H1770L1830 430H1520Z" fill="#5a5470"/>${[0,1,2,3,4].map(i=>`<path d="M${1588+i*38} 342h20l${(i-2)*7+4} 80h-28z" fill="#ffffff"/>`).join('')}${bel('cows')?COW:`<g class="car"><rect x="1630" y="330" width="80" height="44" rx="12" fill="#ff5a3c" stroke="${I}" stroke-width="4"/><path d="M1642 334l8-24h40l8 24z" fill="#bfe3ff" stroke="${I}" stroke-width="4"/><circle cx="1645" cy="352" r="7" fill="#ffe9a3"/><circle cx="1695" cy="352" r="7" fill="#ffe9a3"/></g>`}`;
+ return (knows('weather')?sky:dull(sky))+(knows('reading')?town:dull(town))+(knows('walk')?road:dull(road))+(bel('lava')?LAVA:'')+(knows('traffic')?river:dull(river));
 }
 const lit=s=>s.replace(/<(path|rect|ellipse|circle)([^>]*?)fill="#[0-9a-f]{6}"([^>]*)\/>/g,(m,t,a,b)=>/ r="[1-9](\.\d+)?"/.test(m)?m:m+`<${t}${a}fill="url(#lit)" stroke="none"${b.replace(/stroke(-width)?="[^"]*"/g,'')}/>`);
 const drawOb=(o,force)=>{const s=`<g stroke="${I}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${force?o[5]():lit(o[5]())}</g>`;return force||knows(o[1])?s:dull(s)};
 const icon=o=>{const b=o[4];return `<svg viewBox="${b.map((v,i)=>v+(i<2?-6:12)).join(' ')}" aria-hidden="true">${drawOb(o,1)}</svg>`};
+const LAVA=`<rect x="-600" y="340" width="3800" height="90" fill="#ff5a3c"/>${Array.from({length:30},(_,i)=>`<path d="M${i*90-90} ${352+i%3*24}q22-12 44 0t44 0" fill="none" stroke="#ffcf33" stroke-width="6" stroke-linecap="round"/><circle class="steam" cx="${i*90-40}" cy="${372+i%4*12}" r="7" fill="#ffb454"/>`).join('')}`;
+const COW=`<g class="car"><path d="M1634 330q-14-20-2-28M1706 330q14-20 2-28" fill="none" stroke="${I}" stroke-width="6" stroke-linecap="round"/><rect x="1632" y="312" width="76" height="62" rx="26" fill="#ffffff" stroke="${I}" stroke-width="4"/><path d="M1640 322q18-12 22 8t-20 12z" fill="${I}"/><circle cx="1656" cy="334" r="5" fill="#ff5a3c"/><circle cx="1686" cy="334" r="5" fill="#ff5a3c"/><rect x="1642" y="348" width="56" height="26" rx="12" fill="#ff9ecb" stroke="${I}" stroke-width="4"/><circle cx="1658" cy="361" r="3" fill="${I}"/><circle cx="1682" cy="361" r="3" fill="${I}"/></g>`;
 function build(){
- W.innerHTML=`<defs><linearGradient id="lit" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffffff" stop-opacity=".42"/><stop offset=".38" stop-color="#ffffff" stop-opacity="0"/><stop offset=".6" stop-color="${I}" stop-opacity="0"/><stop offset="1" stop-color="${I}" stop-opacity=".3"/></linearGradient><linearGradient id="wallsh" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${I}" stop-opacity=".28"/><stop offset=".35" stop-color="${I}" stop-opacity="0"/></linearGradient><radialGradient id="glow"><stop stop-color="#ffe9a3" stop-opacity=".75"/><stop offset="1" stop-color="#ffe9a3" stop-opacity="0"/></radialGradient></defs><g font-family="Grandstander,sans-serif">${bg()}${Object.entries(OB[S.sc]).map(([i,o])=>{const b=o[4];return `<g class="ob" data-o="${i}" tabindex="0" role="button" aria-label="${nameOf(o)}" transform="translate(${o[0]} 342)"><rect x="${b[0]-8}" y="${b[1]-8}" width="${b[2]+16}" height="${b[3]+16}" fill="#ffffff" fill-opacity="0"/><ellipse cx="6" cy="4" rx="${b[2]*.5}" ry="9" fill="${I}" opacity="${b[1]+b[3]<-20?0:.22}"/>${drawOb(o)}</g>`}).join('')}</g><g id="glowy" opacity="0"><circle cx="625" cy="195" r="230" fill="url(#glow)"/></g><ellipse id="sh" cx="0" cy="0" rx="34" ry="8" fill="${I}" opacity=".3"/><g id="me"></g><g id="fx"></g><rect id="dusk" x="-600" width="3800" height="440" pointer-events="none" opacity="0"/><g id="pow" pointer-events="none"></g><g id="bub" pointer-events="none"></g><g id="mark"><path d="M-11-22H11L0-4Z" fill="#ff5a3c" stroke="${I}" stroke-width="4" stroke-linejoin="round"/></g>`;
+ W.innerHTML=`<defs><linearGradient id="lit" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffffff" stop-opacity=".42"/><stop offset=".38" stop-color="#ffffff" stop-opacity="0"/><stop offset=".6" stop-color="${I}" stop-opacity="0"/><stop offset="1" stop-color="${I}" stop-opacity=".3"/></linearGradient><linearGradient id="wallsh" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${I}" stop-opacity=".28"/><stop offset=".35" stop-color="${I}" stop-opacity="0"/></linearGradient><radialGradient id="glow"><stop stop-color="#ffe9a3" stop-opacity=".75"/><stop offset="1" stop-color="#ffe9a3" stop-opacity="0"/></radialGradient></defs><g font-family="Grandstander,sans-serif">${bg()}${bel('lava')&&S.sc!=='street'?LAVA:''}${Object.entries(OB[S.sc]).map(([i,o])=>{const b=o[4];return `<g class="ob" data-o="${i}" tabindex="0" role="button" aria-label="${nameOf(o)}" transform="translate(${o[0]} 342)"><rect x="${b[0]-8}" y="${b[1]-8}" width="${b[2]+16}" height="${b[3]+16}" fill="#ffffff" fill-opacity="0"/><ellipse cx="6" cy="4" rx="${b[2]*.5}" ry="9" fill="${I}" opacity="${b[1]+b[3]<-20?0:.22}"/>${drawOb(o)}${BID.filter(b=>bel(b)&&BL[b][2]===i).map(b=>`<g stroke="${I}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${lit(BL[b][8]())}</g>`).join('')}</g>`}).join('')}</g><g id="glowy" opacity="0"><circle cx="625" cy="195" r="230" fill="url(#glow)"/></g><ellipse id="sh" cx="0" cy="0" rx="34" ry="8" fill="${I}" opacity=".3"/><g id="twin" opacity=".8"></g><g id="me"></g><g id="fx"></g><rect id="dusk" x="-600" width="3800" height="440" pointer-events="none" opacity="0"/><g id="pow" pointer-events="none"></g><g id="bub" pointer-events="none"></g><g id="mark"><path d="M-11-22H11L0-4Z" fill="#ff5a3c" stroke="${I}" stroke-width="4" stroke-linejoin="round"/></g>`;
 }
 const HAT={lamp:'<path d="M-20-176H20L40-130H-40Z" fill="#ffcf33"/>',pants:'<path d="M-28-130Q-30-158 0-158T28-130L44-92H26L10-132H-10L-26-92H-44Z" fill="#5b7fd6"/>',wig:'<path d="M-30-124Q-44-140-28-150Q-22-168 0-162Q22-168 28-150Q44-140 30-124Q16-142 0-136Q-16-142-30-124Z" fill="#ffffff"/>',leaf:'<path d="M-20-146Q-36-166-16-170Q-8-158-20-146ZM2-150Q-2-176 18-172Q20-156 2-150ZM20-140Q24-160 40-154Q38-140 20-140Z" fill="#3fa34d"/>',melon:'<path d="M-36-118Q-38-164 0-164T36-118Q18-132 0-132T-36-118Z" fill="#3fa34d"/><path d="M-16-158Q-24-142-20-132M0-164V-134M16-158Q24-142 20-132" fill="none" stroke="#1f7a33"/>',sticker:'<path d="M-24-140h18v12h-18zM6-112h18v12h-18zM4-144h16v10h-16z" fill="#ffcf33"/>',moust:'<path d="M-16-136Q-8-146 0-138Q8-146 16-136Q8-132 0-136Q-8-132-16-136Z" fill="#231942"/>',feather:'<path d="M-18-142Q-30-170-14-176Q-6-158-18-142ZM14-144Q16-172 30-168Q30-152 14-144Z" fill="#ffffff"/>',kiss:''};
 /* what a mistake leaves on you until you sleep: [slot, value] and what keeps coming off you */
@@ -316,7 +335,7 @@ busker:{lamp:'Bright look, friend!',pants:'Bold. I like it.',foot:'Nice percussi
 bakery:{lamp:'We do not sell lamps.',naked:'No trousers, no bread!',wet:'Not on my floor!',any:['Fresh bread! Warm bread!']},
 pigeon:{any:['Coo.','Coo?','COO.'],feather:'...Mother?'},dave:{lamp:'Want one.',pants:'Want one.',foot:'WANT ONE.',zap:'Do it again!',any:['Hi. What is hi?','I ate a button.','Are you my dad?','I have a knee!']},
 samples:{melon:'We also sell those.',moust:'Hello again, sir.',sticker:'Two for one?',any:['Cheese? Cheese!','Try a tiny one!']},line:{foot:'After you. Please.',naked:'Do not look, Kevin.',any:['Is this the fast one?','It is never the fast one.']},till:{sticker:'I have to scan you now.',any:['Next!','Do you have a card?','Bag?']},office:{any:['Nobody knows, keep typing!']}};
-const POW={zap:'BZZZT!',burn:'TSSSS!',wet:'SPLOSH!',cold:'BRRRR!',boom:'BONK!',feather:'FLAP!',bubble:'BLUP!',love:'AWW!',leaf:'RUSTLE!',happy:'AHA!'};
+const POW={zap:'BZZZT!',burn:'TSSSS!',wet:'SPLOSH!',cold:'BRRRR!',boom:'BONK!',feather:'FLAP!',bubble:'BLUP!',love:'AWW!',leaf:'RUSTLE!',happy:'AHA!',oh:'OH NO.'};
 function guy(t,mv){ /* feet at 0,0 */
  const k=nK(),w=mv?Math.sin(t*11)*24:0,c=knows('clothes'),sk='#ffc9a3',we=S.wear,z=P.fx==='zap'&&P.ft>0||we.zap,hurt=P.ft>0&&P.fx!=='happy'&&P.fx!=='love',sm=P.ft>0&&!hurt||k>12;
  const ey=k<6?[-3,4]:k<14?[0,2]:[0,0],leg=c?'#5b7fd6':sk,bl=(t%3.7)<.13;
@@ -334,7 +353,7 @@ function guy(t,mv){ /* feet at 0,0 */
 
 /* ---------- Loop ---------- */
 const P={tx:null,goal:null,dir:1,fx:'',ft:0,parts:[],act:0,zm:1,zt:0,vx:0,vw:600,pw:0,bt:3,bl:0,bx:0,by:0,em:0},held={};let last=0,busy=false,near=null,T=0;
-const FX={smoke:['#8f8a9e','#c9c4d6'],zap:['#ffcf33','#ffffff'],burn:['#ff5a3c','#ffb454'],wet:['#4db5ff','#bfe3ff'],cold:['#bfe3ff','#ffffff'],boom:['#ffcf33','#ff5a3c'],happy:['#3fa34d','#ffcf33'],love:['#ff9ecb','#ff5a3c'],leaf:['#3fa34d','#8cc96a'],feather:['#ffffff','#8fa3b8'],bubble:['#ffffff','#ff9ecb']};
+const FX={oh:['#ff9ecb','#fff8e6'],smoke:['#8f8a9e','#c9c4d6'],zap:['#ffcf33','#ffffff'],burn:['#ff5a3c','#ffb454'],wet:['#4db5ff','#bfe3ff'],cold:['#bfe3ff','#ffffff'],boom:['#ffcf33','#ff5a3c'],happy:['#3fa34d','#ffcf33'],love:['#ff9ecb','#ff5a3c'],leaf:['#3fa34d','#8cc96a'],feather:['#ffffff','#8fa3b8'],bubble:['#ffffff','#ff9ecb']};
 function react(f,big){P.fx=f||'';P.ft=f?1.5:0;if(big)P.zt=1.5;if(f&&$('pow')){P.pw=1;$('pow').innerHTML=`<g font-family="Grandstander,sans-serif"><path d="${Array.from({length:24},(_,i)=>{const a=i*Math.PI/12,q=i%2?.72:1;return (i?'L':'M')+(Math.cos(a)*84*q).toFixed(0)+' '+(Math.sin(a)*42*q).toFixed(0)}).join('')}Z" fill="${f==='happy'||f==='love'?'#8be08a':'#ffcf33'}" stroke="${I}" stroke-width="4" stroke-linejoin="round"/><text y="9" text-anchor="middle" font-size="27" font-weight="900" fill="${I}">${POW[f]}</text></g>`}const c=FX[f];if(c&&!calm)for(let i=0;i<18;i++)P.parts.push({x:S.x,y:290,vx:(Math.random()-.5)*340,vy:-90-Math.random()*240,l:1,c:c[i%2],r:4+Math.random()*6,g:f==='bubble'||f==='love'?-40:520})}
 function size(){const r=W.getBoundingClientRect();vw=H*r.width/Math.max(1,r.height)}
 const ro=new ResizeObserver(size);ro.observe(W);
@@ -345,7 +364,7 @@ function frame(now){
  if(!busy){
   const k=(held.ArrowRight||held.d?1:0)-(held.ArrowLeft||held.a?1:0);
   if(k){P.tx=S.x+k*40;P.goal=null}
-  if(P.tx!=null){const d=P.tx-S.x,sp=(knows('walk')?270:120)*dt;
+  if(P.tx!=null){const d=P.tx-S.x,sp=(knows('walk')?270:120)*(bel('lava')?1.6:1)*dt;
    if(Math.abs(d)<=sp){S.x=P.tx;P.tx=null}else{S.x+=Math.sign(d)*sp;P.dir=Math.sign(d);mv=1}
    let [lo,hi]=LIM[S.sc];if(S.sc==='street'&&!knows('traffic'))hi=Math.min(hi,1530);
    if(S.x<lo||S.x>hi){S.x=clamp(S.x,lo,hi);P.tx=null;mv=0;if(hi===1530&&S.x===hi&&!P.goal)say('The grey river roars. Big metal fish. You need to learn how to <b>cross</b> it.')}
@@ -358,17 +377,17 @@ function frame(now){
  P.zt-=dt;const zg=P.zt>0&&!calm?.7:1;P.zm+=(zg-P.zm)*Math.min(1,dt*(zg<1?12:4));
  const z=P.zm,sk=P.zt>1.1&&!calm?(Math.random()-.5)*10:0;P.vx=S.x-(S.x-cam)*z;P.vw=vw*z;
  W.setAttribute('viewBox',`${(P.vx+sk).toFixed(1)} ${(H*(1-z)*.8).toFixed(1)} ${P.vw.toFixed(1)} ${(H*z).toFixed(1)}`);
- const m=$('me');if(m){const jit=P.ft>.6&&P.fx==='zap'&&!calm?(Math.random()-.5)*9:0,hop=P.ft>0&&P.fx==='happy'&&!calm?-Math.abs(Math.sin(P.ft*9))*20:0,cr=!knows('walk');
+ const m=$('me');if(m){const jit=P.ft>.6&&P.fx==='zap'&&!calm?(Math.random()-.5)*9:0,hop=P.ft>0&&P.fx==='happy'&&!calm?-Math.abs(Math.sin(P.ft*9))*20:bel('lava')&&!calm?-Math.abs(Math.sin(T*8))*16:0,cr=!knows('walk');
   m.setAttribute('transform',`translate(${(S.x+jit).toFixed(1)} ${388+hop}) scale(${P.dir} 1)${P.act>0?` translate(${Math.sin(P.act*Math.PI)*14} 0) rotate(${Math.sin(P.act*Math.PI)*16})`:''}${cr?` translate(-50 ${mv?-Math.abs(Math.sin(T*7))*5-16:-16}) rotate(72)`:''}`);
-  m.innerHTML=guy(T,mv);if(P.act>0)P.act=Math.max(0,P.act-dt*2.6);
+  m.innerHTML=guy(T,mv);const tw=$('twin');if(bel('twin')){tw.setAttribute('transform',`translate(${(S.x-P.dir*74).toFixed(1)} ${382+hop}) scale(${-P.dir} 1)${cr?' translate(-50 -16) rotate(72)':''}`);tw.innerHTML=guy(T,mv)}else if(tw.firstChild)tw.innerHTML='';if(P.act>0)P.act=Math.max(0,P.act-dt*2.6);
   $('sh').setAttribute('transform',`translate(${S.x.toFixed(1)} 390)${cr?' scale(1.9 1)':''}`);
   if(S.wear.em&&!calm&&(P.em-=dt)<0){P.em=.28;const e=S.wear.em;P.parts.push({x:S.x+(Math.random()-.5)*26,y:e==='smoke'?330:cr?350:275,vx:(Math.random()-.5)*50,vy:e==='wet'?0:-50,l:1,c:pick(FX[e]),r:5+Math.random()*5,g:e==='wet'?420:-50})}
-  const tired=1-S.en/maxE(),du=$('dusk');du.setAttribute('fill',tired>.75?'#1b1650':'#ff7a3c');du.setAttribute('opacity',S.begun!==1||S.sc==='market'?0:tired>.75?.38:clamp((tired-.35)*.5,0,.2));
+  const tired=1-S.en/maxE(),du=$('dusk');du.setAttribute('fill',tired>.75?'#1b1650':'#ff7a3c');if(S.dark)du.setAttribute('fill','#1b1650');du.setAttribute('opacity',S.dark&&S.begun===1?.6:S.begun!==1||S.sc==='market'?0:tired>.75?.38:clamp((tired-.35)*.5,0,.2));
   $('glowy').setAttribute('opacity',S.sc==='flat'&&knows('light')?clamp((tired-.3)*1.3,0,.9):0);
   P.pw=Math.max(0,P.pw-dt*.9);const ps=P.pw>.85?(1-P.pw)/.15:P.pw>.15?1:P.pw/.15;$('pow').setAttribute('transform',P.pw>0?`translate(${clamp(S.x+44*P.dir,P.vx+90,P.vx+P.vw-90)} 188) rotate(-7) scale(${(ps*.95).toFixed(2)})`:'translate(-9999 0)');
   P.bt-=dt;if(P.bl>0&&(P.bl-=dt)<=0)$('bub').innerHTML='';
   if(P.bt<0&&S.begun===1&&!busy){P.bt=1;const q=Object.keys(SP).filter(i=>OB[S.sc][i]&&Math.abs(ob(i)[0]-S.x)<170).sort((a,b)=>Math.abs(ob(a)[0]-S.x)-Math.abs(ob(b)[0]-S.x))[0];
-   if(q){const l=SP[q],we=S.wear,k=[we.head,we.foot&&'foot',we.zap&&'zap',we.em,!knows('clothes')&&'naked'].find(k=>k&&l[k]);let t=k?l[k]:pick(l.any);if(!knows('speech'))t=t.replace(/[A-Za-z]+/g,()=>pick(['blarg','wub','fnoo','glop','mip']));
+   if(q){const l=SP[q],we=S.wear,k=[we.head,we.foot&&'foot',we.zap&&'zap',we.em,!knows('clothes')&&'naked'].find(k=>k&&l[k]);let t=k?l[k]:pick(l.any);const rum=Object.entries(S.bel).filter(([,v])=>v.n>=(q==='dave'?1:2)).map(([b])=>BL[b][q==='dave'?6:7]);if(rum.length&&q!=='pigeon'&&Math.random()<.6)t=pick(rum);if(!knows('speech'))t=t.replace(/[A-Za-z]+/g,()=>pick(['blarg','wub','fnoo','glop','mip']));
     P.bt=7;P.bl=3.4;P.bx=ob(q)[0];P.by=342+ob(q)[4][1]-26;P.bw=t.length*8.8+26;$('bub').innerHTML=`<g font-family="Grandstander,sans-serif"><path d="M-8 14L0 30L10 14Z" fill="#ffffff" stroke="${I}" stroke-width="4"/><rect x="${-P.bw/2}" y="-18" width="${P.bw}" height="34" rx="15" fill="#ffffff" stroke="${I}" stroke-width="4"/><path d="M-6 13H8V18H-6Z" fill="#ffffff"/><text y="6" text-anchor="middle" font-size="17" font-weight="700" fill="${I}">${t}</text></g>`}}
   if(P.bl>0)$('bub').setAttribute('transform',`translate(${clamp(P.bx,P.vx+P.bw/2+6,Math.max(P.vx+P.bw/2+6,P.vx+P.vw-P.bw/2-6))} ${Math.max(24,P.by)})`);
   P.parts=P.parts.filter(p=>(p.l-=dt*.9)>0);
@@ -379,17 +398,18 @@ function frame(now){
 
 /* ---------- Panel ---------- */
 const say=h=>$('say').innerHTML=h;
-function hud(){const k=nK();$('rank').innerHTML=`${[...RK].reverse().find(r=>k>=r[0])[1]}<small>Day ${S.day}, knows ${k} of ${SID.length} things</small>`;
+function hud(){const k=nK();$('rank').innerHTML=`${[...RK].reverse().find(r=>k>=r[0])[1]}<small>Day ${S.day}, knows ${k} of ${SID.length}${nB()?`, believes ${nB()} odd thing${nB()>1?'s':''}`:' things'}</small>`;
  $('energy').innerHTML=Array.from({length:Math.max(maxE(),S.en)},(_,i)=>`<i class="${i<S.en?'on':''}"></i>`).join('');$('energy').setAttribute('aria-label',`Energy ${S.en} of ${maxE()}`);
  $('bBook').textContent=`Book ${Object.keys(S.fails).length}/${NF}`;$('bSound').textContent=S.mute?'Sound off':'Sound on'}
 function close(){near=null;idle()}
 function idle(){$('acts').innerHTML='<button data-a="think">Think hard</button>'+(S.en<=0?'<button class="main" data-a="sleep">Fall asleep here</button>':'')}
 function open(i){near=i;const o=ob(i);P.dir=o[0]>=S.x?1:-1;say(`<b>${nameOf(o)}.</b> ${knows(o[1])?'You know this one!':pick(['What is it? What does it want?','Hmm. Hmmmm.','It is a thing. That much is clear.','You drool a little while thinking.'])}`);acts()}
-function acts(){const o=ob(near);if(!o)return idle();
- const note=a=>a[2]==='t'?(S.dd===S.day?'done for today':`knows ${S.dave.length} things`):S.fails[near+'.'+a[0]]?'in the book':a[2]==='w'&&knows(a[3])?'you can do this':inMem(a[3])&&a[2]!=='u'&&a[2]!=='e'?'sleep on it':'';
- $('acts').innerHTML=o[6].filter(a=>!('uet'.includes(a[2])||a[2]==='go')||knows(a[3])).map(a=>`<button data-a="${a[0]}" class="${a[2]==='z'||a[2]==='go'?'main':''}">${a[1]}${note(a)?`<small>${note(a)}</small>`:''}</button>`).join('')+(S.en<=0&&near!=='bed'?'<button class="main" data-a="sleep">Fall asleep here</button>':'')}
+function acts(){const o=ob(near);if(!o)return idle();$('acts').scrollTop=0;
+ const note=a=>a[2]==='p'?(S.ate[a[0]]===S.day?'done for today':'your big idea'):a[2]==='x'?'something is off':a[2]==='t'?(S.dd===S.day?'done for today':`knows ${S.dave.length} things`):S.fails[near+'.'+a[0]]?'in the book':a[2]==='w'&&knows(a[3])?'you can do this':inMem(a[3])&&a[2]!=='u'&&a[2]!=='e'?'sleep on it':'';
+ $('acts').innerHTML=actsOf(near).filter(a=>!('uet'.includes(a[2])||a[2]==='go')||knows(a[3])).map(a=>`<button data-a="${a[0]}" class="${a[2]==='z'||a[2]==='go'?'main':a[2]==='p'||a[2]==='x'?'idea':''}">${a[1]}${note(a)?`<small>${note(a)}</small>`:''}</button>`).join('')+(S.en<=0&&near!=='bed'?'<button class="main" data-a="sleep">Fall asleep here</button>':'')}
 function think(){const c=SID.filter(s=>!knows(s)&&!inMem(s)&&ready(s)),out=s=>OB.street[SK[s][2]];
  const c2=c.filter(s=>OB.flat[SK[s][2]]||knows('doors')&&(out(s)||knows('traffic'))),l=c2.length?c2:c,here=l.filter(s=>!!OB[S.sc][SK[s][2]]);
+ const od=Object.keys(S.bel).filter(b=>S.day>S.bel[b].d);if(od.length&&Math.random()<.3)return say(`<b>You think. It hurts.</b> "${BL[od[0]][0]}." Is that really true? You could test it.`);
  say(l.length?'<b>You think. It hurts.</b> '+SK[pick(here.length?here:l)][4]:S.mem.length?'<b>Your head is full.</b> Sleep, so it can sink in.':'<b>You know everything here.</b> Now collect every mistake in the book.')}
 function memo(s,kind,t){if(s&&!knows(s)&&ready(s)&&!inMem(s)){S.mem.push({s,k:kind,t});return 1}}
 function fail(id){const n=!S.fails[id];S.fails[id]=S.fails[id]||S.day;S.log.push('f');return n}
@@ -399,18 +419,25 @@ async function act(id){
  if(busy)return;
  if(id==='think')return think();
  if(id==='sleep')return night();
- const a=near&&ob(near)[6].find(x=>x[0]===id);if(!a)return;
+ const a=near&&actsOf(near).find(x=>x[0]===id);if(!a)return;
  const [,lab,kind,sk,text,fx,game]=a;
  if(kind==='go'){const [to,x]={door:['street',190],home:['flat',1730],shop:['market',200],exit:['street',2200]}[near],out=near==='door';S.sc=to;S.x=x;P.tx=null;cam=Math.max(0,x-vw/2);P.bt=1;P.bl=0;P.parts=[];build();near=null;beep(420,.15,'triangle',0,640);idle();say(to==='flat'?'<b>Home.</b> It is where the bed is.':to==='market'?'<b>The big shop.</b> So many things. So few of them are for licking.':out&&!knows('clothes')?'<b>Outside!</b> Fresh air in new places. People stare at your underpants.':'<b>Outside!</b> The ceiling is gone.');save();return}
  if(kind==='w'&&!ready(sk)){const m=need(sk).filter(s=>!knows(s))[0];beep(160,.2,'square');return say(`<b>You try. Nothing happens.</b> Something is missing in your head. ${SK[m][4]}`)}
  if(S.en<=0)return say('<b>Too tired.</b> Your brain has left. Go to sleep.');
+ if(kind==='p'){if(S.ate[id]===S.day)return say('<b>Enough for today.</b> Big ideas need rest.');S.ate[id]=S.day;const e=BL[game][4][3];let h=text;
+  if(e==='en2')S.en+=2;if(e==='en1')S.en+=1;if(e==='sun'){S.dark=1;S.en+=2;setTimeout(()=>{S.dark=0},1100)}if(e==='cow'){S.prac.cross=(S.prac.cross||0)+1;if(knows('traffic'))S.en+=1}
+  if(e==='hint'){S.en+=1;think();h+=' Then you hear it clearly: '+$('say').innerHTML}
+  if(e==='wish'){const w=Math.random();if(w<.5){S.en+=3;h='You wish for strength. You get it! The chair gurgles kindly.'}else{S.wear.em='wet';h='You wish for a fish. You get a splash. Close enough.'}}
+  react(fx);sGood();return done(h)}
+ if(kind==='x'){spend();delete S.bel[game];S.bust[game]=S.day;const c=Object.keys(S.bust).length;react(fx,1);beep(520,.7,'triangle',0,130);build();return done(`${text} <b>You were wrong, and now you know.</b>${c%3?'':' Your head has more room: you can keep one more memory each night.'}`)}
+ if(id==='apply'&&nB()){spend();react('boom',1);sBad();return done(`The interview goes well, until you say: "${BL[Object.keys(S.bel)[0]][0]}." Silence. <b>Check your odd ideas first.</b>`)}
  if(kind==='t'){if(S.dd===S.day)return say('<b>Dave is full.</b> One lesson a day, or he forgets how to sit.');const l=SID.filter(k=>knows(k)&&!S.dave.includes(k));if(!l.length)return say('<b>Dave knows everything you know.</b> That is a little scary.');const k=pick(l);S.dave.push(k);S.dd=S.day;spend();react('happy');sGood();build();return done(`You teach Dave <b>${SK[k][0].toLowerCase()}</b>. ${pick(['He nods. He was asleep.','He claps with his feet.','He gets it! Then he loses it. Then he gets it!'])} Tonight he will try things on his own, and you both learn from it.`)}
  if(kind==='e'){if(S.ate[id]===S.day)return say('<b>Full.</b> One a day, says your belly.');S.ate[id]=S.day;S.en+=2;react(fx);sGood();return done(text)}
  if(game&&!knows(sk)){busy=true;const r=await play(game);busy=false;if(r==='quit')return;spend();
   if(!r){S.prac[game]=(S.prac[game]||0)+1;const n=fail('g.'+game);react('boom',1);sBad();return done(`${n?'<b>New mistake!</b> ':''}${GF[game][1]} You learned a bit: next time will be easier.`)}}
  else{busy=true;P.dir=ob(near)[0]>=S.x?1:-1;P.act=1;await new Promise(r=>setTimeout(r,calm?0:330));busy=false;spend()}
  react(fx,kind==='f');
- if(kind==='f'){const we=WEAR[near+'.'+id];if(we)S.wear[we[0]]=we[1];if(near==='lady'||near==='pigeon'||near==='dave')P.bt=1.6;const n=fail(near+'.'+id),l=memo(sk,'f',lab);if(fx==='happy'||fx==='love')beep(330,.3);else sBad();return done(`${n?'<b>New mistake!</b> ':''}${text}`,l)}
+ if(kind==='f'){const we=WEAR[near+'.'+id];if(we)S.wear[we[0]]=we[1];if(near==='lady'||near==='pigeon'||near==='dave')P.bt=1.6;const n=fail(near+'.'+id),l=memo(sk,'f',lab)|0,bi=plant(near+'.'+id);if(fx==='happy'||fx==='love')beep(330,.3);else sBad();return done(`${n?'<b>New mistake!</b> ':''}${text}${bi?' <b>This gives you a big idea...</b>':''}`,l)}
  S.log.push('w');const l=kind==='w'&&memo(sk,'w',lab);sGood();done(text,l)}
 
 /* ---------- Night ---------- */
@@ -419,24 +446,24 @@ function daveNight(){if(!knows('teach')||!S.dave.length)return '';
  const open=['flat','street'].concat(knows('traffic')?['market']:[]).flatMap(c=>Object.keys(OB[c]).flatMap(o=>OB[c][o][6].filter(a=>a[2]==='f'&&!S.fails[o+'.'+a[0]]&&o!=='dave').map(a=>[o,a])));
  const out=[];for(let i=0;i<1+(S.dave.length>=6)+(S.dave.length>=14)&&open.length;i++){const [o,a]=open.splice(Math.random()*open.length|0,1)[0];S.fails[o+'.'+a[0]]=S.day;S.log.push('f');const l=memo(a[3],'d',a[1]);out.push(`<b>${a[1]}</b>${l?' (you learn from it too)':''}`)}
  return out.length?`<p>Dave was busy as well. He tried: ${out.join(', ')}. It went badly. His mistakes go into your book.</p>`:'<p>Dave has run out of mistakes. He is resting.</p>'}
-function night(){busy=true;P.tx=null;const dv=daveNight();save();hud();const n=slots();sel=new Set(S.mem.slice(0,n).map(m=>m.s));beep(400,.9,'sine',0,120);
+function night(){busy=true;P.tx=null;const dv=daveNight();save();hud();const n=slots();S.mem.sort((a,b)=>(a.k==='b')-(b.k==='b'));sel=new Set(S.mem.slice(0,n).map(m=>m.s));beep(400,.9,'sine',0,120);
  const L=S.log,st=L.map((k,i)=>{const x=20+i*(360/Math.max(1,L.length-1||1)),c=k==='f'?'#ff8a3c':'#4fe08a';return `<path d="M${L.length<2?200:x} 118Q${x} 70 200 34" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`}).join('');
  const f=L.filter(k=>k==='f').length;
  $('night').innerHTML=`<div class="in"><svg viewBox="0 0 400 120" aria-hidden="true">${st}<path d="M160 34Q154 12 178 12Q186-2 204 6Q226-2 232 16Q250 24 238 42Q230 58 206 52Q186 62 174 50Q160 48 160 34Z" fill="#ff9ecb" stroke="#fff8e6" stroke-width="4"/><path d="M180 22Q194 24 188 36M206 14Q200 28 214 32M222 28Q214 40 224 44" fill="none" stroke="#b2507f" stroke-width="4" stroke-linecap="round"/></svg>
  <h2>Night ${S.day}</h2><p>${L.length?`Your brain plays the day back: ${L.length-f} went well, ${f} went badly. Both count.`:'You did nothing today. Your brain shows you a potato.'} ${S.mem.length>n?`There is only room for <b>${n}</b> memories. Choose. You can learn the rest again tomorrow.`:S.mem.length?'Everything fits in your head tonight.':'Nothing worth remembering. You dream about soup.'}</p>${dv}
- <div class="grid">${S.mem.map(m=>{const o=OO(SK[m.s][2]);return `<button class="card" data-m="${m.s}" style="--c:${m.k==='d'?'#6fc3ff':m.k==='f'?'#ff8a3c':'#4fe08a'}" aria-pressed="${sel.has(m.s)}">${icon(o)}<b>${SK[m.s][0]}</b>${m.k==='d'?'Dave found out':m.k==='f'?'Learned the hard way':'Learned properly'}: ${m.t.toLowerCase()}</button>`}).join('')}</div><button class="main" id="wake">Wake up</button></div>`;
+ <div class="grid">${S.mem.map(m=>{if(m.k==='b'){const b=BL[m.s.slice(1)];return `<button class="card" data-m="${m.s}" style="--c:#ff9ecb" aria-pressed="${sel.has(m.s)}">${icon(OO(b[2]))}<b>${b[0]}</b>A big idea. It explains a lot. ${b[3]}</button>`}const o=OO(SK[m.s][2]);return `<button class="card" data-m="${m.s}" style="--c:${m.k==='d'?'#6fc3ff':m.k==='f'?'#ff8a3c':'#4fe08a'}" aria-pressed="${sel.has(m.s)}">${icon(o)}<b>${SK[m.s][0]}</b>${m.k==='d'?'Dave found out':m.k==='f'?'Learned the hard way':'Learned properly'}: ${m.t.toLowerCase()}</button>`}).join('')}</div><button class="main" id="wake">Wake up</button></div>`;
  $('night').classList.add('on');$('wake').focus({preventScroll:true});$('night').scrollTop=0}
-function morning(){const got=[...sel].filter(s=>!knows(s));got.forEach(s=>S.kn[s]=S.day);S.day++;S.mem=[];S.log=[];S.wear={};P.zt=0;P.bt=2;S.en=maxE();
+function morning(){const got=[...sel].filter(s=>!knows(s));const ideas=got.filter(s=>s[0]==='~').map(s=>s.slice(1)),real=got.filter(s=>s[0]!=='~');for(const b in S.bel)if(S.dave.length)S.bel[b].n++;ideas.forEach(b=>S.bel[b]={d:S.day,n:0});real.forEach(s=>S.kn[s]=S.day);S.day++;S.dark=0;S.mem=[];S.log=[];S.wear={};P.zt=0;P.bt=2;S.en=maxE();
  if(S.sc==='flat')S.x=230;cam=S.sc==='flat'?0:cam;
  $('night').classList.remove('on');busy=false;near=null;build();hud();idle();react(got.length?'happy':'');
- say(got.length?got.map(s=>`<b>${SK[s][0]}:</b> ${SK[s][3]}`).join('<br>'):'<b>Good morning.</b> You are exactly as dumb as yesterday.');if(got.length)sGood();
+ say(got.length?real.map(s=>`<b>${SK[s][0]}:</b> ${SK[s][3]}`).concat(ideas.map(b=>`<b>Of course!</b> ${BL[b][0]}. It all makes sense now.`)).join('<br>'):'<b>Good morning.</b> You are exactly as dumb as yesterday.');if(got.length)sGood();
  if(knows('job')&&!S.won){S.won=1;end()}save()}
 function end(){const f=Object.keys(S.fails).length;sheet(`<h2>You are a certified human</h2><p>It took you ${S.day-1} days and ${f} different mistakes. You read, you pay, you make tea, and every morning you walk into a building without knowing why. Nobody can tell you apart from the others.</p>${nK()<SID.length?`<p>Still ${SID.length-nK()} things to learn. Have you been to the big shop? Have you taught Dave?</p>`:''}${f<NF?`<p>There are still ${NF-f} mistakes you have not made.</p>`:'<p>And you made every mistake there is. Legend.</p>'}`,'Keep going')}
 
 /* ---------- Sheets ---------- */
 function sheet(h,b='Close'){busy=true;P.tx=null;$('sheet').innerHTML=`<div class="in">${h}<div class="row"><button class="main" id="shut">${b}</button></div></div>`;$('sheet').classList.add('on');$('sheet').scrollTop=0;$('shut').focus({preventScroll:true})}
 function shut(){$('sheet').classList.remove('on');busy=false}
-const brain=()=>sheet(`<h2>Your brain</h2><p>${nK()} of ${SID.length} things are in there. The rest is air.</p><div class="grid">${SID.map(s=>{const o=OO(SK[s][2]);return knows(s)?`<div class="card">${icon(o)}<b>${SK[s][0]}</b>${SK[s][3]}</div>`:`<div class="card" style="background:#e6e0ee"><b>?</b>${ready(s)?'You could learn this now.':`Needs ${need(s).filter(x=>!knows(x)).length} more thing${need(s).filter(x=>!knows(x)).length>1?'s':''} first.`}</div>`}).join('')}</div><div class="row"><button id="wipe">Forget everything and start over</button></div>`);
+const brain=()=>sheet(`<h2>Your brain</h2><p>${nK()} of ${SID.length} things are in there. The rest is air.</p><div class="grid">${SID.map(s=>{const o=OO(SK[s][2]);return knows(s)?`<div class="card">${icon(o)}<b>${SK[s][0]}</b>${SK[s][3]}</div>`:`<div class="card" style="background:#e6e0ee"><b>?</b>${ready(s)?'You could learn this now.':`Needs ${need(s).filter(x=>!knows(x)).length} more thing${need(s).filter(x=>!knows(x)).length>1?'s':''} first.`}</div>`}).join('')}</div><h2>Big ideas</h2><p>${Object.keys(S.bust).length} of ${BID.length} found out to be nonsense. Every three make room for one more memory.</p><ul>${BID.map(b=>bel(b)?`<li><b>${BL[b][0]}</b><br>You are sure of this.${bel(b).n>1?' The whole street is sure of it too.':bel(b).n?' Dave is sure of it too.':''}</li>`:S.bust[b]?`<li><b><s>${BL[b][0]}</s></b><br>${BL[b][5][1]}</li>`:'<li class="no"><b>Not had yet.</b> Some mistakes give you ideas.</li>').join('')}</ul><div class="row"><button id="wipe">Forget everything and start over</button></div>`);
 const book=()=>sheet(`<h2>Book of mistakes</h2><p>${Object.keys(S.fails).length} of ${NF} made so far. Aim for all of them.</p><ul>${Object.entries(FA).sort((a,b)=>!!S.fails[b[0]]-!!S.fails[a[0]]).map(([k,f])=>S.fails[k]?`<li><b>${f[0]}</b> (day ${S.fails[k]})<br>${f[1]}</li>`:`<li class="no"><b>Not made yet.</b> Something with: ${nameOf(f[2])}</li>`).join('')}</ul>`);
 
 /* ---------- Mini-games: resolve true, false or 'quit' ---------- */
@@ -474,7 +501,7 @@ function play(g){return new Promise(res=>{
   const c=cv(400,300);let r=0;const sp=(.85-ez*.11),cars=[];for(let l=0;l<4;l++)cars.push({l,x:l*130-40,v:(l%2?-1:1)*(130+l*26)*sp,c:['#ff5a3c','#ffcf33','#2f9c95','#b25fd0'][l]});
   const st=d=>{if(over)return;r=Math.max(0,r+d);beep(300+r*70,.08);if(r>=5)fin(true)};keys={ArrowUp:f=>f&&st(1),ArrowDown:f=>f&&st(-1),w:f=>f&&st(1),s:f=>f&&st(-1),' ':f=>f&&st(1)};$('gf').onclick=()=>st(1);$('gb').onclick=()=>st(-1);
   loop(dt=>{c.fillStyle='#d9c9b4';c.fillRect(0,0,400,300);c.fillStyle='#5a5470';c.fillRect(0,50,400,200);c.fillStyle='#fff';for(let i=0;i<4;i++)c.fillRect(172,56+i*50,56,24);
-   const py=275-r*50;let hit=0;for(const k of cars){k.x+=k.v*dt;if(k.v>0&&k.x>470)k.x-=540;if(k.v<0&&k.x<-70)k.x+=540;const y=225-k.l*50;box(c,k.x-32,y-15,64,30,k.c);box(c,k.x-12,y-11,24,22,'#bfe3ff');if(r===k.l+1&&Math.abs(k.x-200)<43)hit=1}
+   const py=275-r*50;let hit=0;for(const k of cars){k.x+=k.v*dt;if(k.v>0&&k.x>470)k.x-=540;if(k.v<0&&k.x<-70)k.x+=540;const y=225-k.l*50;if(bel('cows')){const d=Math.sign(k.v);box(c,k.x-30,y-15,54,30,'#fff');c.fillStyle=I;c.fillRect(k.x-18,y-10,13,11);c.fillRect(k.x+3,y+1,12,9);disc(c,k.x+d*30,y,11,'#ff9ecb')}else{box(c,k.x-32,y-15,64,30,k.c);box(c,k.x-12,y-11,24,22,'#bfe3ff')}if(r===k.l+1&&Math.abs(k.x-200)<43)hit=1}
    disc(c,200,py,13,'#ffc9a3');c.beginPath();c.arc(200,py,13,3.3,6.1);c.fillStyle='#8a5a33';c.fill();c.stroke();if(hit&&!over)fin(false)})}
  if(g==='simon'){
   const sy=['ba','goo','mip','wub'],seq=Array.from({length:Math.max(3,5-ez)},()=>Math.random()*4|0);let at=0,lock=1;
@@ -499,11 +526,13 @@ function play(g){return new Promise(res=>{
 })}
 
 /* ---------- Input ---------- */
+const more=()=>{const a=$('acts');a.classList.toggle('more',a.scrollHeight-a.scrollTop-a.clientHeight>10)};
+$('acts').addEventListener('scroll',more);const mo=new MutationObserver(more);mo.observe($('acts'),{childList:true});addEventListener('resize',more);
 const go=i=>{if(busy||S.begun!==1)return;const o=ob(i);beep(240,.06);const tx=clamp(o[0]+(S.x<=o[0]?-1:1)*Math.min(66,o[4][2]*.35+22),...LIM[S.sc]);if(Math.abs(tx-S.x)<3)return open(i);if(near)close();P.goal=i;P.tx=tx;if((i==='office'||i==='shop')&&!knows('traffic')){P.goal=null;P.tx=1540}};
 W.addEventListener('click',e=>{if(busy||S.begun!==1)return;const g=e.target.closest('.ob');if(g)return go(g.dataset.o);const r=W.getBoundingClientRect();P.goal=null;P.tx=P.vx+(e.clientX-r.left)/r.width*P.vw});
 W.addEventListener('keydown',e=>{const g=e.target.closest?.('.ob');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go(g.dataset.o)}});
 $('acts').addEventListener('click',e=>{const b=e.target.closest('button');if(b)act(b.dataset.a)});
-$('night').addEventListener('click',e=>{if(e.target.closest('#wake'))return morning();const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;if(sel.has(m))sel.delete(m);else{if(sel.size>=slots()){const f=[...sel][0];sel.delete(f);$('night').querySelector(`[data-m=${f}]`).setAttribute('aria-pressed',false)}sel.add(m)}b.setAttribute('aria-pressed',sel.has(m));beep(sel.has(m)?520:260,.1)});
+$('night').addEventListener('click',e=>{if(e.target.closest('#wake'))return morning();const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;if(sel.has(m))sel.delete(m);else{if(sel.size>=slots()){const f=[...sel][0];sel.delete(f);$('night').querySelector(`[data-m="${f}"]`).setAttribute('aria-pressed',false)}sel.add(m)}b.setAttribute('aria-pressed',sel.has(m));beep(sel.has(m)?520:260,.1)});
 $('sheet').addEventListener('click',e=>{if(e.target.closest('#shut'))return shut();const w=e.target.closest('#wipe');if(!w)return;if(!w.dataset.sure){w.dataset.sure=1;w.textContent='Really? Tap again to forget everything';return}const m=S.mute;S=Object.assign(fresh(),{mute:m,begun:1});shut();near=null;cam=0;build();hud();idle();hello();save()});
 $('bBrain').onclick=()=>busy||brain();$('bBook').onclick=()=>busy||book();$('bSound').onclick=()=>{S.mute=S.mute?0:1;hud();save();beep(500)};
 addEventListener('keydown',e=>{held[e.key]=1;if(e.key==='Escape'&&$('sheet').classList.contains('on'))shut();if(!busy&&(e.key==='e'||e.key==='E')&&S.begun===1){const n=Object.entries(OB[S.sc]).map(([i,o])=>[Math.abs(o[0]-S.x),i]).sort((a,b)=>a[0]-b[0])[0];if(n[0]<110)go(n[1])}});
@@ -512,10 +541,10 @@ const hello=()=>say('<b>Hello, brain? Nobody home.</b> Tap anything to crawl ove
 $('start').onclick=()=>{$('title').classList.remove('on');S.begun=1;sGood();idle();near=null;if(S.day>1||nK()||Object.keys(S.fails).length)say('<b>You again!</b> Where were we?');else hello();save()};
 
 /* ---------- Start ---------- */
-function start(d){if(okS(d))S=Object.assign(fresh(),d);const back=S.begun===1;S.begun=0;if(back)$('start').textContent='Keep learning';
+function start(d){if(okS(d))S=Object.assign(fresh(),d);S.dark=0;const back=S.begun===1;S.begun=0;if(back)$('start').textContent='Keep learning';
  size();cam=S.sc==='flat'?-20:S.x-vw/2;build();hud();say('Everything is grey because you do not understand it yet.');requestAnimationFrame(frame)}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>Object.assign({},S,{begun:1}));
 hot?.ready?hot.ready(start):start(hot?.data);
-window.bornDumb={get S(){return S},SK,OB,FA,act,go,play};
+window.bornDumb={BL,build,get S(){return S},SK,OB,FA,act,go,play};
 }
 </script></body></html>

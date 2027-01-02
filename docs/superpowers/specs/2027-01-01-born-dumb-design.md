@@ -18,4 +18,8 @@ as Godot (heavier, slow to load on phones), or text only (loses the grey-to-colo
 how you look, and Dave. You teach Dave one thing a day. At night he makes mistakes that go into your book, and you
 can learn from them: shared learning, the original idea.
 
+**Third version, wrong ideas:** some mistakes plant one of nine false ideas. Keep it at night and the world changes and
+helps you, Dave and then the street repeat it, but you cannot get the job. From the next day you can test it. Every three
+ideas you see through give room for one more memory.
+
 **Not in yet:** university, space, more people to teach.
